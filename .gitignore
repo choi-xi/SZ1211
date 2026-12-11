@@ -14,3 +14,4 @@ dist/
 .env.*
 # 真实运行输出（独立 run_id 目录）
 runs/
+.server.pid

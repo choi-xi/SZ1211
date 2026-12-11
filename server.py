@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, unquote
 from pathlib import Path
 import json, threading, mimetypes, uuid, traceback, copy
+import socket, os, sys, time, atexit, signal, subprocess
 import pandas as pd
 import research as r
 
@@ -35,6 +36,121 @@ def launch(plan,transfer_from=None):
             with LOCK:r.dump(d/"job.json",job)
     threading.Thread(target=worker,daemon=True).start()
     return rid
+
+ROOT_STR = str(ROOT)
+ROOT_ALT = ROOT_STR.replace("\\", "/")
+PID_FILE = ROOT / ".server.pid"
+_SERVER = None
+
+class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
+    """Bind one port exclusively on Windows; prevent duplicate listeners."""
+    allow_reuse_address = False
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+def _run(argv, timeout=6):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace",
+                              timeout=timeout).stdout.strip()
+    except Exception:
+        return ""
+
+def _pid_alive(pid):
+    out = _run(["tasklist", "/FI", f"PID eq {pid}", "/NH"])
+    return str(pid) in out
+
+def _process_name(pid):
+    out = _run(["tasklist", "/FI", f"PID eq {pid}", "/NH"])
+    low = out.lower()
+    if "pythonw.exe" in low: return "pythonw.exe"
+    if "python.exe" in low: return "python.exe"
+    return ""
+
+def _command_line(pid):
+    ps = ["powershell", "-NoProfile", "-Command",
+          f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine"]
+    return _run(ps, timeout=8)
+
+def _is_project_server(pid):
+    name = _process_name(pid)
+    if name not in ("python.exe", "pythonw.exe"):
+        return False
+    cmd = _command_line(pid)
+    if not cmd:
+        return False
+    has_script = "server.py" in cmd.replace("/", "\\")
+    has_root = ROOT_STR in cmd or ROOT_ALT in cmd
+    return has_script and has_root
+
+def _listening_pids(port):
+    out = _run(["netstat", "-ano", "-p", "TCP"], timeout=8)
+    pids = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0] != "TCP":
+            continue
+        if parts[3] != "LISTENING" or not parts[1].endswith(f":{port}"):
+            continue
+        try:
+            pids.add(int(parts[4]))
+        except ValueError:
+            pass
+    return pids
+
+def _kill(pid):
+    _run(["taskkill", "/PID", str(pid), "/F"])
+
+def terminate_old(port):
+    """Stop only this project's server.py processes listening on port."""
+    stopped = 0
+    try:
+        data = json.loads(PID_FILE.read_text(encoding="utf-8"))
+        old = int(data.get("pid", 0))
+        if old and old != os.getpid() and _pid_alive(old):
+            _kill(old)
+            print(f"[cleanup] stopped old server PID={old} (pid file)", flush=True)
+            stopped += 1
+    except Exception:
+        pass
+
+    for pid in sorted(_listening_pids(port)):
+        if pid == os.getpid():
+            continue
+        if not _is_project_server(pid):
+            print(f"[cleanup] skipped PID={pid} on port {port} (not identified as this project)", flush=True)
+            continue
+        _kill(pid)
+        print(f"[cleanup] stopped old server PID={pid} (port {port})", flush=True)
+        stopped += 1
+    try:
+        if PID_FILE.exists():
+            PID_FILE.unlink()
+    except Exception:
+        pass
+    return stopped
+
+def write_pid(port):
+    PID_FILE.write_text(json.dumps({"pid": os.getpid(), "port": port}), encoding="utf-8")
+
+def cleanup_pid():
+    try:
+        data = json.loads(PID_FILE.read_text(encoding="utf-8"))
+        if int(data.get("pid", 0)) == os.getpid():
+            PID_FILE.unlink()
+    except Exception:
+        pass
+
+def _signal_handler(signum, frame):
+    cleanup_pid()
+    if _SERVER is not None:
+        try:
+            _SERVER.server_close()
+        except Exception:
+            pass
+    sys.exit(0)
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self,obj,status=200):
@@ -98,11 +214,39 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({"run_id":launch(p,src["run_id"])})
             return self.respond({"error":"未知API"},404)
         except Exception as exc:return self.respond({"error":str(exc)},400)
-def serve(port=8000):
-    srv=ThreadingHTTPServer(("127.0.0.1",port),Handler)
+def serve(port=8011):
+    global _SERVER
+    for attempt in range(3):
+        terminate_old(port)
+        try:
+            _SERVER=ExclusiveThreadingHTTPServer(("127.0.0.1",port),Handler)
+            break
+        except OSError as exc:
+            if attempt == 2:
+                print(f"FAILED to bind 127.0.0.1:{port}: {exc}. "
+                      "Close the program using this port or set PORT to another value.",
+                      file=sys.stderr, flush=True)
+                sys.exit(1)
+            time.sleep(1)
+    write_pid(port)
+    atexit.register(cleanup_pid)
+    signal.signal(signal.SIGINT, _signal_handler)
+    signal.signal(signal.SIGTERM, _signal_handler)
     print(f"Urban Spatial Lab: http://127.0.0.1:{port}",flush=True)
-    srv.serve_forever()
+    try:
+        _SERVER.serve_forever()
+    finally:
+        cleanup_pid()
+        _SERVER.server_close()
 if __name__=="__main__":
     import argparse
-    ap=argparse.ArgumentParser();ap.add_argument("--port",type=int,default=8000);args=ap.parse_args()
-    serve(args.port)
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--port",type=int,default=8011)
+    ap.add_argument("--stop",action="store_true",help="stop this project's server on the given port and exit")
+    args=ap.parse_args()
+    if args.stop:
+        n=terminate_old(args.port)
+        print(f"[stopped {n} process(es)]" if n else
+              f"Port {args.port} is not occupied by this project's server.py.",flush=True)
+    else:
+        serve(args.port)

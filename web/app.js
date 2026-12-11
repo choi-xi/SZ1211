@@ -113,15 +113,21 @@ async function fallbackDraw(frame,centers,token){
     return true
 }
 function fitCamera(fc,force=false){
-    if(!viewer||cameraInitialized&&!force)return;
-    // Slight eastward camera shift leaves the study region in the unobstructed left workspace.
+    if(!viewer||(cameraInitialized&&!force))return;
+    // Cover the full viewport with the single-tile basemap while keeping its geographic rectangle unchanged.
     const [w,s,e,n]=display.rectangle;
-    const mobile=innerWidth<=720;
-    viewer.camera.setView({destination:Cesium.Rectangle.fromDegrees(w+.09,s+.02,e-.03,n-.04)});
-    if(!mobile&&!document.body.classList.contains("panel-collapsed")){
-        const c=viewer.camera.positionCartographic;
-        viewer.camera.setView({destination:Cesium.Cartesian3.fromRadians(c.longitude+.14*Math.PI/180,c.latitude,c.height),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});
-    }
+    const lat=(s+n)/2*Math.PI/180;
+    const Wm=(e-w)*111320*Math.cos(lat);
+    const Hm=(n-s)*111320;
+    const cv=viewer.scene.canvas;
+    const aspect=Math.max(0.1,cv.clientWidth/Math.max(1,cv.clientHeight));
+    const fovy=viewer.camera.frustum.fovy||viewer.camera.frustum.fov;
+    const t=Math.tan(fovy/2);
+    const height=Math.min(Hm/(2*t),Wm/(2*t*aspect))*0.985;
+    viewer.camera.setView({
+        destination:Cesium.Cartesian3.fromDegrees((w+e)/2,(s+n)/2,height),
+        orientation:{heading:0,pitch:-Math.PI/2,roll:0}
+    });
     cameraInitialized=true;tilted=false;viewer.scene.requestRender()
 }
 async function cesiumLayer(fc,kind){
@@ -191,7 +197,7 @@ async function swapImagery(frame,token,centers,fc){
         if(centerLayer)centerLayer.show=true;
         if(boundaryLayer)boundaryLayer.show=showBoundary;
         scene.requestRender();$("fallback").hidden=true;$("engine").textContent="CesiumJS · 本地底图";
-        $("map-state").textContent="CesiumJS · 本地低饱和底图";
+        $("map-state").textContent="";
         return true
     }finally{
         if(!committed&&viewer){

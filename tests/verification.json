@@ -47,7 +47,8 @@
       "docs/acceptance/09-market-2023.png",
       "docs/acceptance/10-history-2023.png",
       "docs/acceptance/11-v02-layout.png",
-      "docs/acceptance/12-v02-cesium-1980.png"
+      "docs/acceptance/12-v02-cesium-1980.png",
+      "docs/acceptance/13-basemap-fill.png"
     ]
   },
   "javascript_syntax": "pass",
@@ -55,13 +56,24 @@
   "browser_test_py": "not run: playwright/chromium not installed in this environment; agent-browser used instead",
   "cesium_webgl": "basic WebGL initialization verified in agent-browser with local Chrome: engine shows CesiumJS · 本地底图, #map canvas present, #fallback hidden. Full two-round playback, rapid drag, 16:9 occlusion and visual quality still require user manual verification on GPU machine.",
   "basemap": "local low-saturation no-text basemap and 12 pre-rendered real observation frames merged from V0.2; not visually verified under WebGL in automation, no GCJ-02 imagery and no Ion default basemap are used.",
-  "offline_cesium": "complete cesium@1.147 installed at web/vendor/cesium (Cesium.js, Assets, ThirdParty, Workers, Widgets); runtime uses local resources when catalog.cesium_local=true; WebGL not verified automatically.",
+  "offline_cesium": "complete cesium@1.147 installed at web/vendor/cesium (Cesium.js, Assets, ThirdParty, Workers, Widgets); runtime uses local resources when catalog.cesium_local=true; basic WebGL initialization verified automatically.",
   "frontend_v02": {
     "merged_from": "materials/shenzhen_cesium_demo_v02.zip",
     "files": ["web/index.html", "web/app.css", "web/app.js", "web/maps/basemap-muted.png", "web/maps/display.json", "web/maps/frame_*.png"],
     "layout": "full-screen map, 49px floating glass rail, panel-top capsule nav, collapsible right panel, 68px timeline",
     "geojson_hashes_verified_unchanged": 13,
     "server_py_not_replaced": true
+  },
+  "ui_tweaks": {
+    "status": "applied",
+    "changes": [
+      "CSS hide #map-badge and header .status without removing DOM/JS writes",
+      "panel top moved from 85px to 16px to align with upper-left identity",
+      "fitCamera uses display.rectangle and viewport aspect ratio to cover the viewport with the single-tile basemap; no display.json/PNG/data changes"
+    ],
+    "automation_verified": "#map-badge display:none; header .status display:none; panel top=16px equals header top=16px; #map canvas present; SVG fallback hidden; 12 year dots present",
+    "screenshot": "docs/acceptance/13-basemap-fill.png",
+    "manual_check_required": "basemap edge coverage, panel occlusion and multi-resolution framing on GPU browser"
   },
   "deepseek_live": "not applicable: 6号 Agent placeholder only, no key, no model call",
   "cross_rent_cross_city": "blocked: 345号 rent data and 6号 Agent not provided",

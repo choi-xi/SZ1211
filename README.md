@@ -30,6 +30,24 @@ $env:PORT=8020; .\run.bat
 
 > PowerShell 必须用 `.\run.bat`，不是 `run.bat`。不要直接双击 `web/index.html`：页面需从本地服务读取 API 与图片。
 
+### 启动 / 停止 / 故障排查
+
+- `run.bat` 启动时会**自动停止本项目的旧 server.py**（通过 `.server.pid` 或端口+命令行精确识别），再独占绑定端口；不会再出现多个监听导致 `ERR_EMPTY_RESPONSE (-324)`。
+- 若端口被其他程序占用且无法确认是本项目服务，服务器会明确报错并退出，不会伪装启动成功。此时换端口：
+
+```powershell
+$env:PORT=8012; .\run.bat
+```
+
+- 手动停止当前端口上的本项目服务：
+
+```powershell
+.\stop.bat
+```
+
+- 如果浏览器仍显示旧页面空响应，执行 `.\stop.bat` 后重新 `.\run.bat`，并确认地址与终端打印的端口一致。
+- `.server.pid` 只是本地 PID 记录，已加入 `.gitignore`，不要提交。
+
 ## 3. 四个页面
 
 | 页面 | 内容 |

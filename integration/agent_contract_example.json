@@ -1,0 +1,19 @@
+{
+  "_note": "拟定接口形状；占位示例，不是执行结果",
+  "run_id": "<run_id>",
+  "state": "awaiting_confirmation",
+  "events": [
+    {
+      "step": "inspect_data",
+      "tool": "<actual_tool_name>",
+      "state": "awaiting_confirmation",
+      "input": {},
+      "output": {},
+      "timestamp": null,
+      "elapsed_ms": null,
+      "message": "<actual_message>"
+    }
+  ],
+  "result": null,
+  "message": null
+}

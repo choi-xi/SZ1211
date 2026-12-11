@@ -1,0 +1,27 @@
+{
+  "version": "0.3",
+  "engine_signature": "d1bece2df094b13f",
+  "test_renderer": "SVG fallback",
+  "backend": "real local server",
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser_test_exit_code": 0,
+  "checks": [
+    "full city boundary before right panel and above timeline",
+    "12 observed years",
+    "no zero-opaque-buffer DOM state",
+    "history ticker only during playback",
+    "2013 and 2015 retain 2010 event",
+    "Chinese metrics",
+    "independent economic year selector",
+    "invalid-year correction",
+    "actual workflow and transfer",
+    "final desktop legend placed below full city bbox; focused browser retest passed"
+  ],
+  "cesium_webgl": "not tested; local verification required",
+  "agent_member6": "not connected",
+  "member1_composite": "not supplied",
+  "note": "The local browser test used the real Python server and SVG renderer. It does not prove GPU/WebGL behavior."
+}

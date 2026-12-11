@@ -1,0 +1,39 @@
+{
+  "dataset_id": "sz-course-grid-v1",
+  "years": [
+    2000,
+    2023
+  ],
+  "region_id": "all",
+  "grid_shape": [
+    58,
+    95
+  ],
+  "grid_transform_affine_abcdef": [
+    1000.0,
+    0.0,
+    902833.6131504049,
+    0.0,
+    -1000.0,
+    2425211.186825592
+  ],
+  "crs_wkt": "PROJCS[\"Krasovsky_1940_Albers\",GEOGCS[\"GCS_Unknown_datum_based_upon_the_Krassowsky_1940_ellipsoid\",DATUM[\"Not_specified_based_on_Krassowsky_1940_ellipsoid\",SPHEROID[\"Krassowsky 1940\",6378245,298.3,AUTHORITY[\"EPSG\",\"7024\"]],AUTHORITY[\"EPSG\",\"6024\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]]],PROJECTION[\"Albers_Conic_Equal_Area\"],PARAMETER[\"latitude_of_center\",0],PARAMETER[\"longitude_of_center\",105],PARAMETER[\"standard_parallel_1\",25],PARAMETER[\"standard_parallel_2\",47],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+  "pixel_size_m": [
+    1000.0,
+    1000.0
+  ],
+  "nodata": 0.0,
+  "classes": {
+    "0": "NoData",
+    "1": "持续非建设用地",
+    "2": "新增建设用地",
+    "3": "转出建设用地",
+    "4": "持续建设用地"
+  },
+  "geojson_crs": "WGS84经纬度 [lon,lat]；仅展示，坐标转换精度未独立校核",
+  "notes": [
+    "共同有效格网；面积整格估计；不是行政面积",
+    "建设用地几何重心不是租金功能中心",
+    "不得对分类栅格做双线性插值"
+  ]
+}

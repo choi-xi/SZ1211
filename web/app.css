@@ -76,6 +76,62 @@ body.panel-collapsed #timeline{max-width:1150px}
 @media(min-width:721px) and (max-width:1150px){:root{--panel-w:320px}.panel nav button{font-size:11px}#timeline{grid-template-columns:88px minmax(0,1fr) 118px;column-gap:7px}.timeline-top small{font-size:8px}#ht-dots button{font-size:8px}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.timeline-top strong{font-size:25px}.status{margin:0}header .identity h1 span{display:none}}
 @media(max-width:720px){:root{--panel-w:calc(100% - 24px)}body{height:100dvh;overflow:auto}header{position:absolute;top:9px;left:8px;right:8px;height:47px;gap:6px;padding:0;flex-wrap:nowrap}.identity h1{font-size:15px}.identity h1 span{display:none}.identity small{font-size:8px}.status{font-size:9px;padding:6px}.shell{position:relative;height:100dvh;min-height:530px;display:block}.rail{left:9px;width:40px;top:35%;padding:4px 2px}.rail button{width:34px;min-height:36px}.rail button b{font-size:17px}.maptop{left:58px;top:72px;right:12px}.maptop strong{font-size:19px}#legend{left:58px;bottom:calc(40% + 100px);font-size:10px;gap:5px 10px;padding:7px}#map-note{left:12px;right:12px;bottom:calc(40% + 87px);font-size:8px}.panel{left:12px;right:12px;top:auto;bottom:86px;height:40%;width:auto;border-radius:12px}.panel-scroll{padding:10px 12px}.panel-heading{display:none}.panel-nav-wrap{padding:7px 9px 0}.panel nav button{font-size:12px}#timeline{left:9px;right:9px;bottom:12px;height:65px;grid-template-columns:65px minmax(0,1fr) 92px;gap:4px;padding:6px}.timeline-top small{font-size:8px}.timeline-top strong{font-size:22px}.timeline-actions button{min-width:20px;font-size:10px;padding:5px 3px}#ht-dots button{font-size:7px;padding:0;min-width:0}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.map-bottom{left:10px;right:10px;bottom:0px}.map-bottom span:last-child{display:none}body.panel-collapsed #legend{bottom:104px}body.panel-collapsed #map-note{bottom:84px}body.panel-collapsed #timeline{right:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-/* V0.2 视觉精简：隐藏重复状态标识；DOM 保留，避免 JS textContent 空引用 */
+
+/* V0.3: slate ink / mineral green. All overlays stay over the full-bleed map. */
+:root{--paper:#202c35;--panel:#18262e;--edge:#50636a75;--muted:#a9b9bb;--cyan:#b9d9cf;--warm:#d5ae91;--fg:#e7eeeb}
+body,main,#map,#fallback{background:#202c35}
+header .identity,.rail,#timeline,#legend{background:rgba(23,37,45,.84);border-color:#748b8b47}
+.rail{background:rgba(23,37,45,.58)}
+.panel{background:linear-gradient(145deg,rgba(30,45,52,.96),rgba(19,32,40,.97));border-color:#78918f4d}
+.panel nav{background:#17252c;border-color:#71878b55}
+.panel nav button.active{background:#3b5a5c;color:#e0f2eb}
+.metric{background:#2b3c415f;border-color:#9ab3ac29}
+.chart{background:#192b31a8}
+.maptop strong{color:#e5ece9}.maptop small{color:#b7c8c4}
+#history-ticker{position:absolute;z-index:7;top:79px;left:calc(50% - var(--panel-w)/2 - 45px);transform:translateX(-50%);width:min(500px,40vw);padding:10px 15px 11px;background:rgba(22,35,42,.94);border:1px solid #77948c68;border-radius:11px;box-shadow:0 8px 25px #101c233b;backdrop-filter:blur(14px);overflow:hidden}
+#history-ticker[hidden]{display:none}
+.ticker-card{display:flex;gap:12px;align-items:center;animation:ticker-slide .38s ease-out}
+.ticker-card time{color:#d6b69a;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ticker-card strong{font-size:13px;color:#e5eeea;display:block}
+.ticker-card p{font-size:10px;line-height:1.4;margin:3px 0 0;color:#aebdbb}
+@keyframes ticker-slide{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes ticker-roll-out{from{transform:translateY(0);opacity:1}to{transform:translateY(-18px);opacity:0}}
+.ticker-card.is-exiting{animation:ticker-roll-out .18s ease-in forwards}
+.ticker-close{position:absolute;top:6px;right:8px;z-index:2;background:transparent;border:0;color:#c7d8d3;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
+.ticker-close:hover{color:#fff}
+.market-intro{font-size:12px;line-height:1.65;color:#c4d5d0;margin:0 0 9px}.market-intro small{letter-spacing:0;font-weight:400}
+body.panel-collapsed #history-ticker{left:50%}
+@media(max-width:1150px) and (min-width:721px){#history-ticker{left:calc(50% - var(--panel-w)/2 + 60px);width:min(390px,40vw);top:83px}}
+@media(max-width:720px){#history-ticker{left:57px;right:12px;top:112px;transform:none;width:auto;padding:7px 10px}.ticker-card strong{font-size:12px}.ticker-card p{display:none}body.panel-collapsed #history-ticker{left:57px}}
+@media(prefers-reduced-motion:reduce){.ticker-card,.ticker-card.is-exiting{animation:none}}
+
+@media(min-width:721px){#legend{left:18px;bottom:105px}}
+
+@media(min-width:1151px){
+ #legend{left:86px;bottom:116px;grid-template-columns:repeat(8,max-content);gap:5px 11px;padding:7px 10px;align-items:center}
+ #legend::before{grid-column:auto;margin:0;letter-spacing:.5px}
+}
+@media(min-width:721px) and (max-width:1150px){
+ #legend{left:18px;bottom:110px;grid-template-columns:repeat(4,max-content);gap:4px 8px;padding:6px 8px}
+ #legend::before{grid-column:1/-1;margin:0}
+}
+/* 保留用户要求：隐藏重复状态标识，DOM/JS 保留避免空引用 */
 #map-badge{display:none!important}
 header .status{display:none!important}
+/* 顶部历史节点窗：水平居中地图、高度参照 SZ·LAB（由 app.js alignTickerToMap 定位） */
+#history-ticker{width:max-content;max-width:none;overflow:visible;padding:8px 30px 8px 12px}
+.ticker-card{display:flex;align-items:center;gap:9px}
+.ticker-card time{flex:none;white-space:nowrap;font-size:13px}
+.ticker-body{flex:1;min-width:0}
+.ticker-card strong{font-size:12.5px;line-height:1.25;display:block}
+.ticker-card.nowrap .ticker-body{flex:none;min-width:0}
+.ticker-card.nowrap strong,.ticker-card.nowrap p{white-space:nowrap;display:block;overflow:visible;-webkit-line-clamp:unset}
+.ticker-card.wrap strong,.ticker-card.wrap p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+@media(max-width:720px){#history-ticker{left:57px;right:12px;width:auto;transform:none}.ticker-card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+/* 图例靠右：贴右面板左缘、时间轴上方 */
+@media(min-width:721px){#legend{left:auto;right:calc(var(--panel-w) + 36px);bottom:100px}}
+@media(min-width:1151px){#legend{right:calc(var(--panel-w) + 36px);bottom:100px}}
+@media(min-width:721px) and (max-width:1150px){#legend{right:calc(var(--panel-w) + 36px);bottom:100px}}
+@media(min-width:721px){body.panel-collapsed #legend{right:max(18px, calc(100vw - 1168px))}}
+/* 复原上一版：地图底部来源与状态文字不再显示 */
+.map-bottom{display:none!important}

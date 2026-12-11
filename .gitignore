@@ -15,3 +15,13 @@ dist/
 # 真实运行输出（独立 run_id 目录）
 runs/
 .server.pid
+
+web/vendor/cesium/
+materials/*.zip
+*.log
+runs/
+.workbuddy/
+__pycache__/
+*.py[cod]
+.server.pid
+packup_zyq.txt

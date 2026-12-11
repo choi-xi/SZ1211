@@ -1,16 +1,23 @@
 # 智析鹏城 · 深圳城市功能空间格局与 AI 研究平台
 
-基于 `shenzhen_cesium_demo_v02.zip` 的前端悬浮式地图大屏与 v0.1 研究引擎合并而成。保留原 SZ1211 的青蓝玻璃拟态、时间轴交互语义，移除伪登录、APEC、诗词、文化 POI、小忆等非研究模块。当前是**真实数据 + 真实 Python 栅格引擎**的课程展示平台，不是静态模拟页。
+基于 `shenzhen_cesium_demo_v03.zip` 的新增功能与底图，在当前 V0.2 悬浮式地图大屏和 v0.1 研究引擎上增量合并而成。保留原 SZ1211 的青蓝玻璃拟态、时间轴交互语义，移除伪登录、APEC、诗词、文化 POI、小忆等非研究模块。当前是**真实数据 + 真实 Python 栅格引擎**的课程展示平台，不是静态模拟页。
 
 ## 1. 技术架构
 
 - 前端：原生 HTML/CSS/JS + **完整本地 CesiumJS 1.147**（`web/vendor/cesium/`），不调用 Ion，不加载带字底图；地图全屏，左侧 49px 悬浮玻璃工具栏，右侧可收起研究面板，底部约 68px 时间轴。
-- 底图：`web/maps/basemap-muted.png`，由原 SZ1211 边界/抽稀路网生成的低饱和蓝灰无文字图片，用 `SingleTileImageryProvider` 显示；路网只作现代背景，不作历史证据或测量底图。
+- 底图：`web/maps/basemap-muted.png`，由 GSHHG/WDBII 区域海岸线/河流与原 SZ1211 边界/抽稀路网离线栅格化生成的低饱和墨灰/矿物绿无文字图片，用 `Cesium.SingleTileImageryProvider.fromUrl` 显示；默认不接在线瓦片，路网只作现代背景，不作历史证据或测量底图。来源与许可见 `data/basemap_source/REGIONAL_SOURCE.md` 与 `regional_license/`。
 - 12 期显示帧：`web/maps/frame_*.png` 由 `build_display_maps.py` 基于原始 Albers 栅格重投影到 WGS84 离线预渲染，属 display-only 真实观测帧，不是实时 GIS 渲染。
 - 播放/图层：新帧先加入 → `postRender` + `globe.tilesLoaded` 稳定 → 渐显提交 → 再清旧层；`mapToken` 取消过期请求，失败保留旧帧；`playGeneration` + 递归 `setTimeout` 推进播放，不用重叠 `setInterval`。
 - 后端：Python 标准库 `http.server` + `research.py`（rasterio/numpy/pandas），无 Vite、无 FastAPI、无前端正式面积计算。
 - AI：本地确定性流程可用；DeepSeek/6 号 Agent 仅保留 UI 占位，接口明确返回“待接入”，不伪造执行痕迹。
-- 坐标：原始 Albers 栅格 → 共同有效范围 → WGS84 显示；未使用 GCJ-02 影像。
+- 坐标：原始 Albers 栅格 → 共同有效范围 → WGS84 显示；未使用 GCJ-02/BD-09 影像。
+
+### V0.3 增量功能（保留用户已有要求）
+
+- 顶部历史节点窗只在“空间演变”自动播放时出现；从 `events.csv` 取截至当前观测年的最近事件，2013/2015 延续 2010 节点，暂停/手动切年/切模块时隐藏；2024/2025 事件不会提前显示。
+- 土地市场使用独立统计年份：宏观 1980—2023，出让金 1999—2022，2023 出让金显示“—”；底图年份与统计年份分离，界面中文。
+- 相机取景改为“安全区优先、尽量铺满”：按右面板与时间轴的实际屏幕范围把深圳市界放入安全区，面板收起/窗口缩放后自动 refit；`fitCamera` 余量系数 1.08。
+- 只合并 V0.3 的新增功能和素材；保留当前 `server.py`、端口管理、无 DeepSeek、面板 `top:16`、隐藏 `#map-badge`/`header .status`，未覆盖已填经济 CSV、研究算法和真实数据。
 
 ## 2. 一键启动（Windows）
 
@@ -76,12 +83,12 @@ $env:PORT=8012; .\run.bat
 ```powershell
 python tests/acceptance_api.py
 # 或指定端口
-$env:BASE_URL="http://127.0.0.1:8020"; python tests/acceptance_api.py
+$env:BASE_URL="http://127.0.0.1:8011"; python tests/acceptance_api.py
 ```
 
 脚本覆盖 12 期、2023 三值、2011 门禁、未确认拒绝、错误/反向年份、未知 API、缺失文件、真实 2000→2023 执行、西部 283 / 东部 116 / 全域 399、签名一致与文件下载。结果见 `tests/acceptance_api.log`。
 
-自动化浏览器已验证本地 Cesium WebGL 初始化、本地无字底图、12 期节点、年份切换、播放/暂停、面板收起恢复与 49px/68px 布局（截图 `docs/acceptance/11-v02-layout.png`、`12-v02-cesium-1980.png`）；**完整两轮播放和 16:9 遮挡等仍需你在有 GPU 的 Chrome/Edge 手动验收**，按 `docs/acceptance/WEBGL_MANUAL_CHECKLIST.md` 执行并保存实际截图/录屏。不要把预设截图当作实测证据。
+V0.3 增量验收记录在 `tests/verification_v03_current.json`（权威），包含真实 WebGL canvas 证据、1440×900 / 1920×1080 / 1366×768 三档 Cesium 投影安全区检查、双缓冲不先清旧帧、历史节点窗与土地市场独立统计年检查；截图见 `docs/acceptance/14-v03-webgl-1440x900.png` 至 `18-v03-market-2023.png`。两套 SVG 截图不能替代 WebGL 证据。**完整两轮播放和快速拖动仍需你在 GPU 浏览器手动确认**，按 `docs/acceptance/WEBGL_MANUAL_CHECKLIST.md` 执行并保存实际截图/录屏。
 
 ## 6. 数据与限制
 

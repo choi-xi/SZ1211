@@ -1,14 +1,16 @@
 {
   "rectangle": [
-    113.38,
-    22.17,
-    115.1,
-    23.1
+    112.9,
+    21.9,
+    115.6,
+    23.5
   ],
-  "width": 2048,
-  "height": 1108,
+  "width": 3000,
+  "height": 1924,
   "base": "maps/basemap-muted.png",
-  "source": "用户原SZ1211平台边界及20000条抽稀路网；仅示意当前背景，非历史路网，不作测量",
+  "roads_overlay": "maps/roads-overlay.png",
+  "regional_context": true,
+  "source": "GSHHG/WDBII 区域地理背景（Basemap-data 2.0.0）；原SZ1211深圳/香港边界及20000条抽稀路网。仅展示，不作测量或历史路网。",
   "land_palette": {
     "1": [
       "耕地",

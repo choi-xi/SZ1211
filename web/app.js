@@ -16,8 +16,8 @@ async function geo(url){if(!geoCache.has(url)){const res=await fetch(url);if(!re
 function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(c){if(typeof c[0]==="number"){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else for(const x of c)walk(x)}for(const f of fc.features)if(f.geometry)walk(f.geometry.coordinates);return b}
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
-let cameraInitialized=false;
-const mutedBoundary="#aac5c8";
+let cameraInitialized=false,playing=false,tickerEventId=null,tickerOpen=false,studyBounds=null,marketYear=null;
+const mutedBoundary="#b2c4bd";
 function legend(kind){
     const colors=kind==="change"?display.change_palette:display.land_palette;
     $("legend").innerHTML=Object.values(colors).map(([label,col])=>`<div><span class="swatch" style="background:${esc(col)}"></span>${esc(label)}</div>`).join("");
@@ -60,6 +60,7 @@ async function frameFor(url,kind,fc){
                 ctx.fillStyle=col;ctx.globalAlpha=kind==="change"&&Number(f.properties?.code)===1?.72:.88;
                 for(const p of polys){ctx.beginPath();for(const ring of p)traceRing(ctx,ring);ctx.fill("evenodd")}
             }
+            ctx.globalAlpha=1;if(display.roads_overlay){const roads=await imageBlob(display.roads_overlay);ctx.drawImage(roads.image,0,0)}
             const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("地图合成失败");
             return decodeBlob(blob)
         })();frameCache.set(key,task);task.catch(()=>{if(frameCache.get(key)===task)frameCache.delete(key)});
@@ -83,11 +84,11 @@ function makeSvgVectors(fc,kind){
 async function fallbackDraw(frame,centers,token){
     const boundary=await geo("maps/boundary.geojson");if(token!==mapToken)return false;
     if(!svgView){
-        const svg=addSvg(null,"svg",{viewBox:`${innerWidth>720?100:0} 0 ${display.width} ${display.height}`,preserveAspectRatio:"xMidYMid slice",role:"img","aria-label":"真实空间数据二维备用地图"});
+        const svg=addSvg(null,"svg",{viewBox:`0 0 ${display.width} ${display.height}`,preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":"真实空间数据二维备用地图"});
         const img=addSvg(svg,"image",{x:0,y:0,width:display.width,height:display.height,href:frame.url,opacity:1});
         const b=makeSvgVectors(boundary,"boundary");svg.appendChild(b);
         const center=makeSvgVectors(centers,"centers");svg.appendChild(center);
-        $("fallback").replaceChildren(svg);svgView={svg,img,b,center};
+        $("fallback").replaceChildren(svg);svgView={svg,img,b,center};fitFallback();
     }else if(svgView.img.getAttribute("href")!==frame.url){
         // Double buffer: load a second image while the old opaque image stays in the same SVG.
         const next=addSvg(null,"image",{x:0,y:0,width:display.width,height:display.height,opacity:0});
@@ -112,24 +113,40 @@ async function fallbackDraw(frame,centers,token){
     $("map-state").textContent="二维备用 · 本地无文字底图";
     return true
 }
-function fitCamera(fc,force=false){
-    if(!viewer||(cameraInitialized&&!force))return;
-    // Cover the full viewport with the single-tile basemap while keeping its geographic rectangle unchanged.
-    const [w,s,e,n]=display.rectangle;
-    const lat=(s+n)/2*Math.PI/180;
-    const Wm=(e-w)*111320*Math.cos(lat);
-    const Hm=(n-s)*111320;
-    const cv=viewer.scene.canvas;
-    const aspect=Math.max(0.1,cv.clientWidth/Math.max(1,cv.clientHeight));
-    const fovy=viewer.camera.frustum.fovy||viewer.camera.frustum.fov;
-    const t=Math.tan(fovy/2);
-    const height=Math.min(Hm/(2*t),Wm/(2*t*aspect))*0.985;
-    viewer.camera.setView({
-        destination:Cesium.Cartesian3.fromDegrees((w+e)/2,(s+n)/2,height),
-        orientation:{heading:0,pitch:-Math.PI/2,roll:0}
-    });
-    cameraInitialized=true;tilted=false;viewer.scene.requestRender()
+// Both renderers share a safe viewport calculated from the actual floating UI.
+function safeViewport(){
+    const host=$("map").getBoundingClientRect(), W=host.width||innerWidth,H=host.height||innerHeight;
+    const panel=$("panel"), timeline=$("timeline").getBoundingClientRect();
+    const visible=!document.body.classList.contains("panel-collapsed");
+    const p=panel.getBoundingClientRect(), mobile=W<=720;
+    let left=mobile?50:92,right=visible&&!mobile?p.left-host.left-24:W-24;
+    let top=mobile?128:140,bottom=visible&&mobile?p.top-host.top-12:timeline.top-host.top-25;
+    // Ensure an operable region on unusually short or narrow screens.
+    if(right-left<120){left=24;right=W-24}
+    if(bottom-top<100){top=65;bottom=Math.max(top+100,Math.min(H-80,bottom))}
+    return {W,H,left,right,top,bottom,cx:(left+right)/2,cy:(top+bottom)/2}
 }
+function fitFallback(){
+    if(!svgView||!studyBounds)return;
+    const v=safeViewport(),b=studyBounds, [x0,y0]=project([b[0],b[3]]),[x1,y1]=project([b[2],b[1]]);
+    const scale=.94*Math.min((v.right-v.left)/(x1-x0),(v.bottom-v.top)/(y1-y0));
+    const left=(x0+x1)/2-v.cx/scale,top=(y0+y1)/2-v.cy/scale;
+    svgView.svg.setAttribute("viewBox",`${left} ${top} ${v.W/scale} ${v.H/scale}`);
+}
+function fitCamera(fc,force=false){
+    if(!viewer||!studyBounds||cameraInitialized&&!force)return;
+    const v=safeViewport(), b=studyBounds;
+    const lon=(b[0]+b[2])/2,lat=(b[1]+b[3])/2;
+    const perLat=111132,perLon=111320*Math.cos(Cesium.Math.toRadians(lat));
+    const fovy=viewer.camera.frustum.fovy||Math.PI/3,tanY=Math.tan(fovy/2),tanX=tanY*v.W/v.H;
+    const width=(b[2]-b[0])*perLon,height=(b[3]-b[1])*perLat;
+    const altitude=1.08*Math.max(width/(2*tanX*(v.right-v.left)/v.W),height/(2*tanY*(v.bottom-v.top)/v.H));
+    const mpp=2*altitude*tanY/v.H;
+    const cameraLon=lon-(v.cx-v.W/2)*mpp/perLon,cameraLat=lat+(v.cy-v.H/2)*mpp/perLat;
+    viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(cameraLon,cameraLat,altitude),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});
+    cameraInitialized=true;tilted=false;viewer.scene.requestRender();
+}
+function refit(){fitFallback();if(cesiumReady&&viewer)fitCamera(null,true)}
 async function cesiumLayer(fc,kind){
     const ds=await Cesium.GeoJsonDataSource.load(fc,{clampToGround:true,stroke:Cesium.Color.WHITE,strokeWidth:1,fill:Cesium.Color.WHITE});
     const time=Cesium.JulianDate.now();
@@ -197,7 +214,7 @@ async function swapImagery(frame,token,centers,fc){
         if(centerLayer)centerLayer.show=true;
         if(boundaryLayer)boundaryLayer.show=showBoundary;
         scene.requestRender();$("fallback").hidden=true;$("engine").textContent="CesiumJS · 本地底图";
-        $("map-state").textContent="";
+        $("map-state").textContent="CesiumJS · 本地低饱和底图";
         return true
     }finally{
         if(!committed&&viewer){
@@ -248,8 +265,8 @@ async function initCesium(){
             script.onload=()=>{clearTimeout(t);resolve()};script.onerror=()=>{clearTimeout(t);reject(Error("Cesium资源不可用"))};document.head.append(script)
         });
         viewer=new Cesium.Viewer("map",{baseLayer:false,baseLayerPicker:false,animation:false,timeline:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,requestRenderMode:true,terrainProvider:new Cesium.EllipsoidTerrainProvider(),shouldAnimate:false});
-        viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString("#253b4a");
-        viewer.scene.backgroundColor=Cesium.Color.fromCssColorString("#253b4a");viewer.scene.globe.enableLighting=false;
+        viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString("#202c35");
+        viewer.scene.backgroundColor=Cesium.Color.fromCssColorString("#202c35");viewer.scene.globe.enableLighting=false;
         if(viewer.scene.skyAtmosphere)viewer.scene.skyAtmosphere.show=false;if(viewer.scene.sun)viewer.scene.sun.show=false;if(viewer.scene.moon)viewer.scene.moon.show=false;
         $("map").hidden=false;
         // The backdrop is always present; no geocoder labels, online tile service or ion token.
@@ -284,18 +301,68 @@ function chart(rows,key,label,selectedYear,color="#73e9ee",unit=""){
 async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
     const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="history")return false;updateTimeline(selected);
-    title("城市空间演变");mapTitle("OBSERVED LAND USE",`深圳 · ${y}`,"实际观测");
-    $("panel-content").innerHTML=`<div class="metric-grid">${metric("Built-up land",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("Net change",num(r.net_change_km2),"km² · 较上一期")}${metric("Nominal GDP",num(e?.gdp_100m_cny,2),"亿元")}${metric("Resident population",num(e?.resident_population_10k,2),"万人")}</div>${chart(history.land,"builtup_grid_area_common_km2","Built-up land",y,"#cf987d","(km²)")}<h3>土地市场与历史节点</h3><p>该观测年土地出让金：${l?num(l.land_grant_100m_cny,2)+" 亿元":"无年度记录"}</p>${history.events.filter(ev=>ev.year>previous&&ev.year<=y).map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p>${link(ev.source_url,ev.source_agency||"来源")}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
+    title("城市空间演变");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
+    $("panel-content").innerHTML=`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${history.events.filter(ev=>ev.year>previous&&ev.year<=y).map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p>${link(ev.source_url,ev.source_agency||"来源")}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
     return true
+}
+function renderMarketPanel(){
+    const y=marketYear??catalog.years[idx], mapYear=catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
+    $("panel-content").innerHTML=`<div class="market-intro">经济与制度背景 · 年度统计<br><small>底图为 ${mapYear} 年实际土地利用观测，与本面板统计年独立。</small></div><div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。土地出让金不是租金或土地单价。")}`;
+    $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
 }
 async function showMarket(){
     const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);title("土地市场与经济发展");
-    const l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    mapTitle("LAND MARKET / CONTEXT",`深圳 · ${y}`,"背景地图");
-    $("panel-content").innerHTML=`<div class="metric-grid">${metric("Land grant",num(l?.land_grant_100m_cny,2),"亿元")}${metric("Nominal GDP",num(e?.gdp_100m_cny,2),"亿元")}</div>${chart(history.revenue,"land_grant_100m_cny","Land grant amounts",y,"#d8ac8a","(RMB 100m)")}${chart(history.economy,"gdp_100m_cny","Nominal GDP",y,"#a2d5d7","(RMB 100m)")}${chart(history.economy,"tertiary_share_pct","Tertiary industry share",y,"#75d7b0","(%)")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。")}`;
-    return true
+    mapTitle("土地市场 · 背景地图",`深圳 · ${y}`,"实际观测参照");if(marketYear===null)marketYear=y;
+    renderMarketPanel();return true
 }
-function stopPlay(){playGeneration++;clearTimeout(timer);timer=null;$("btn-ht-auto").textContent="▶ 播放"}
+function latestEvent(year){
+    return history.events.filter(e=>Number(e.year)<=year).sort((a,b)=>Number(a.year)-Number(b.year)||String(a.event_id).localeCompare(String(b.event_id))).at(-1);
+}
+function fitTicker(){
+    const el=$("history-ticker");
+    if(innerWidth<=720||el.hidden){el.style.width="";return}
+    const card=$("ticker-content").querySelector(".ticker-card");if(!card)return;
+    const mr=document.querySelector("main").getBoundingClientRect();
+    const collapsed=document.body.classList.contains("panel-collapsed");
+    const right=collapsed?innerWidth-8:$("panel").getBoundingClientRect().left-12;
+    const left=mr.left+8, maxW=Math.max(180,right-left);
+    card.classList.add("nowrap");card.classList.remove("wrap");
+    el.style.width="max-content";
+    const nat=el.getBoundingClientRect().width;
+    if(nat<=maxW)el.style.width=nat+"px";
+    else{card.classList.remove("nowrap");card.classList.add("wrap");el.style.width=maxW+"px"}
+}
+function alignTickerToMap(){
+    const el=$("history-ticker"), main=document.querySelector("main"), id=document.querySelector("header .identity");
+    if(!el||!main||!id)return;
+    if(innerWidth<=720){el.style.left=el.style.top="";return}
+    if(el.hidden)return;
+    const mr=main.getBoundingClientRect(), ir=id.getBoundingClientRect(), r=el.getBoundingClientRect(), g=8;
+    const collapsed=document.body.classList.contains("panel-collapsed");
+    const right=collapsed?innerWidth-8:$("panel").getBoundingClientRect().left-12;
+    const left=mr.left+8, lo=left+r.width/2, hi=right-r.width/2;
+    const cx=hi<lo?(left+right)/2:Math.max(lo,Math.min(mr.left+mr.width/2,hi));
+    const top=Math.max(g,Math.min(ir.top-mr.top,mr.height-r.height-g));
+    el.style.left=cx+"px";el.style.top=top+"px";
+}
+function updateTicker(year){
+    const el=$("history-ticker");
+    if(!tickerOpen)return;
+    const ev=latestEvent(year);if(!ev){el.hidden=true;return}
+    el.hidden=false;alignTickerToMap();
+    if(tickerEventId===ev.event_id)return;
+    const gen=playGeneration, old=$("ticker-content").querySelector(".ticker-card");
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tickerEventId=ev.event_id;
+    const commit=()=>{
+        if(gen!==playGeneration||!tickerOpen||el.hidden)return;
+        $("ticker-content").innerHTML=`<div class="ticker-card"><time>${esc(ev.event_date||ev.year)}</time><div class="ticker-body"><strong>${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p></div></div>`;
+        fitTicker();alignTickerToMap();
+    };
+    if(old&&!reduced){old.classList.add("is-exiting");setTimeout(commit,180)}else commit();
+}
+function stopPlay(){playing=false;playGeneration++;clearTimeout(timer);timer=null;$("btn-ht-auto").textContent="▶ 播放"}
+function closeTicker(){stopPlay();tickerOpen=false;tickerEventId=null;$("history-ticker").hidden=true}
 function updateTimeline(selected){
     $("ht-year-num").textContent=catalog.years[selected];$("slider-ht").value=selected;
     [...$("ht-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===selected);b.setAttribute("aria-current",i===selected?"true":"false")})
@@ -306,12 +373,12 @@ function setYear(i){
     if(mode!=="history")return setMode("history");
     return showHistory()
 }
-function setMode(m){if(busy&&m!==mode){toast("运行期间请等待本次任务结束");return}stopPlay();mode=m;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));if(m==="history")return showHistory();if(m==="market")return showMarket();if(m==="workflow")return showWorkflow();if(m==="transfer")return showTransfer()}
+function setMode(m){if(busy&&m!==mode){toast("运行期间请等待本次任务结束");return}stopPlay();mode=m;document.body.dataset.mode=m;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));if(m==="history")return showHistory();if(m==="market")return showMarket();if(m==="workflow")return showWorkflow();if(m==="transfer")return showTransfer()}
 function regionOpts(sel,except){return catalog.regions.filter(r=>r.id!==except).map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.label)}</option>`).join("")}
 function stepsView(job){const events=job?.events||[];return `<div class="steps">${catalog.steps.map((s,i)=>{const ev=events.filter(e=>e.step===s).at(-1);const state=ev?.state||"pending";return `<div class="step ${state}"><span>${state==="success"?"✓":state==="error"?"!":state==="running"?"◌":String(i+1).padStart(2,"0")}</span><span>${esc(labels[s]||s)}</span><span class="state">${state==="success"?num(ev.elapsed_ms,2)+" ms":state==="error"?"失败":state==="running"?"执行中":"待执行"}</span></div>`}).join("")}</div>`}
 function resultLinks(job){if(!job?.result)return "";const prefix=`/runs/${job.run_id}/`;return `<div class="links">${Object.entries(job.result.artifacts).map(([k,v])=>`<a href="${prefix+encodeURIComponent(v)}" download>${esc(v)}</a>`).join("")}<a href="${prefix}plan.json" download>plan.json</a></div>`}
-function resultSummary(job){if(!job?.result)return "";const s=job.result.stats;return `<div class="metric-grid">${metric("Start",num(s.start_km2),"km²")}${metric("End",num(s.end_km2),"km²")}${metric("Net expansion",num(s.net_km2),"km²")}${metric("Centroid shift",num(job.result.centroids.shift_km,2),"km")}</div><p class="checks">质量校验 ${Object.values(job.result.checks).filter(Boolean).length}/${Object.keys(job.result.checks).length} 通过 · ${esc(job.result.valid_cells)} valid cells</p>${resultLinks(job)}${note(job.result.warnings[0])}`}
-function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("LAND CHANGE / EXECUTION RESULT",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
+function resultSummary(job){if(!job?.result)return "";const s=job.result.stats;return `<div class="metric-grid">${metric("期初建设用地",num(s.start_km2),"km²")}${metric("期末建设用地",num(s.end_km2),"km²")}${metric("建设用地净增",num(s.net_km2),"km²")}${metric("重心迁移距离",num(job.result.centroids.shift_km,2),"km")}</div><p class="checks">质量校验 ${Object.values(job.result.checks).filter(Boolean).length}/${Object.keys(job.result.checks).length} 通过 · ${esc(job.result.valid_cells)} 个有效网格</p>${resultLinks(job)}${note(job.result.warnings[0])}`}
+function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("建设用地变化 · 运行结果",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
 function saveForm(){if(!$("start-year"))return;form={start:Number($("start-year").value),end:Number($("end-year").value),region:$("region").value,question:$("question").value,mode:$("plan-mode").value}}
 function showWorkflow(){
     title("连续执行实验");
@@ -319,14 +386,14 @@ function showWorkflow(){
     $("make-plan").onclick=makePlan;
     if(plan)renderPlan();
     if(sourceJob)renderJob(sourceJob,"run-slot");
-    if(sourceJob?.state==="success")displayResult(sourceJob);else{mapTitle("CONTINUOUS EXECUTION","工作流实验","等待运行");renderMap(`maps/land_${catalog.years[idx]}.geojson`,"landuse",null,false)}
+    if(sourceJob?.state==="success")displayResult(sourceJob);else{mapTitle("连续执行 · 实验任务","工作流实验","等待运行");renderMap(`maps/land_${catalog.years[idx]}.geojson`,"landuse",null,false)}
 }
-function renderPlan(){if(!plan)return;const region=catalog.regions.find(r=>r.id===plan.region_id);$("plan-slot").innerHTML=`<div class="plan"><small>REVIEW REQUIRED</small><h3>2 / 人工确认分析方案</h3><p>${esc(region.label)} · ${plan.start_year}—${plan.end_year}</p><p>${esc(plan.origin==="deepseek_tool_plan"?"DeepSeek 规划 / "+plan.model:"本地确定性规划")} · ${esc(plan.engine_signature)}</p>${plan.corrections.map(c=>note(`${c.requested}年无真实栅格 → 建议${c.suggested}年。确认后才使用建议年份。`)).join("")}<p>检查 → 变化 → 重心 → 转移 → 校验 → 导出</p><button id="approve" class="primary full" ${busy?"disabled":""}>确认方案并连续执行</button></div>`;$("approve").onclick=runSource}
+function renderPlan(){if(!plan)return;const region=catalog.regions.find(r=>r.id===plan.region_id);$("plan-slot").innerHTML=`<div class="plan"><small>方案待确认</small><h3>2 / 人工确认分析方案</h3><p>${esc(region.label)} · ${plan.start_year}—${plan.end_year}</p><p>${esc(plan.origin==="deepseek_tool_plan"?"DeepSeek 规划 / "+plan.model:"本地确定性规划")} · ${esc(plan.engine_signature)}</p>${plan.corrections.map(c=>note(`${c.requested}年无真实栅格 → 建议${c.suggested}年。确认后才使用建议年份。`)).join("")}<p>检查 → 变化 → 重心 → 转移 → 校验 → 导出</p><button id="approve" class="primary full" ${busy?"disabled":""}>确认方案并连续执行</button></div>`;$("approve").onclick=runSource}
 async function makePlan(){
     if(busy)return;saveForm();busy=true;plan=null;$("plan-slot").textContent="正在生成并校验计划…";$("make-plan").disabled=true;
     try{plan=await api("/api/plan",{mode:form.mode,start_year:form.start,end_year:form.end,region_id:form.region,question:form.question});busy=false;renderPlan()}catch(e){$("plan-slot").innerHTML=note(e.message);toast(e.message)}finally{busy=false;$("make-plan").disabled=false}
 }
-function renderJob(job,slot){const el=$(slot);if(!el)return;el.innerHTML=`<h3>3 / 真实工具执行日志</h3><p>Run ID: ${esc(job.run_id.slice(0,10))} · ${esc(job.state)}</p>${stepsView(job)}${job.state==="error"?note(job.message||"执行失败"):""}${resultSummary(job)}${job.events?.length?`<details><summary class="muted">查看实际输入、输出及耗时</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:10px">${esc(JSON.stringify(job.events,null,2))}</pre></details>`:""}`}
+function renderJob(job,slot){const el=$(slot);if(!el)return;el.innerHTML=`<h3>3 / 真实工具执行日志</h3><p>任务编号： ${esc(job.run_id.slice(0,10))} · ${esc(job.state)}</p>${stepsView(job)}${job.state==="error"?note(job.message||"执行失败"):""}${resultSummary(job)}${job.events?.length?`<details><summary class="muted">查看实际输入、输出及耗时</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:10px">${esc(JSON.stringify(job.events,null,2))}</pre></details>`:""}`}
 async function poll(rid,onUpdate){for(;;){const job=await api(`/api/runs/${rid}`);onUpdate(job);if(job.state!=="running")return job;await new Promise(r=>setTimeout(r,250))}}
 async function runSource(){
     if(!plan||busy)return;busy=true;targetJob=null;$("approve").disabled=true;$("make-plan").disabled=true;
@@ -337,7 +404,7 @@ function showTransfer(){
     title("迁移复用实验");
     if(!sourceJob?.result){$("panel-content").innerHTML=`<p>请先完成一次连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note("迁移时仅更换研究区域，同一引擎重新计算真实栅格。不是预设两张地图。")}`;$("go-run").onclick=()=>setMode("workflow");return}
     const s=sourceJob.result;const defaultTarget=s.region.id==="east"?"west":"east";
-    $("panel-content").innerHTML=`<div class="plan"><small>BASELINE / 已完成</small><p>${esc(s.region.label)} · ${s.years.join("—")}</p><p>Engine: ${esc(s.engine_signature)}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><button id="transfer-run" class="primary">确认迁移并重新执行</button></div>${note("规则样区不是现行行政区。保留原任务年份、数据版本、建设用地编码与核心引擎，仅改变区域掩膜。")}<div id="transfer-result"></div>`;
+    $("panel-content").innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join("—")}</p><p>分析引擎： ${esc(s.engine_signature)}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><button id="transfer-run" class="primary">确认迁移并重新执行</button></div>${note("规则样区不是现行行政区。保留原任务年份、数据版本、建设用地编码与核心引擎，仅改变区域掩膜。")}<div id="transfer-result"></div>`;
     $("transfer-run").onclick=runTransfer;displayResult(targetJob?.result?targetJob:sourceJob);renderTransfer()
 }
 function renderTransfer(){
@@ -345,7 +412,7 @@ function renderTransfer(){
     if(!targetJob){el.innerHTML="<p>等待目标运行。</p>";return}
     if(!targetJob.result){el.innerHTML=stepsView(targetJob)+(targetJob.state==="error"?note(targetJob.message):"");return}
     const a=sourceJob.result,b=targetJob.result;let same=a.engine_signature===b.engine_signature&&a.pipeline===b.pipeline&&JSON.stringify(a.years)===JSON.stringify(b.years)&&a.dataset_id===b.dataset_id&&a.region.id!==b.region.id;
-    el.innerHTML=`<h3>运行对照 / Transfer evidence</h3><table class="transfer-table"><tr><th>指标</th><th>${esc(a.region.label)}</th><th>${esc(b.region.label)}</th></tr>${[["Valid cells",a.valid_cells,b.valid_cells],["Start (km²)",a.stats.start_km2,b.stats.start_km2],["End (km²)",a.stats.end_km2,b.stats.end_km2],["Net (km²)",a.stats.net_km2,b.stats.net_km2],["Shift (km)",a.centroids.shift_km,b.centroids.shift_km]].map(r=>`<tr><td>${r[0]}</td><td>${num(r[1],2)}</td><td>${num(r[2],2)}</td></tr>`).join("")}</table><p class="checks">${same?"同引擎、同年份、同数据版本；区域不同 ✓":"参数一致性检查未通过"} · 两次质量校验 ${Object.values(a.checks).every(Boolean)&&Object.values(b.checks).every(Boolean)?"通过":"失败"}</p><div class="row"><button id="show-source">查看基准地图</button><button id="show-target">查看迁移地图</button></div>${stepsView(targetJob)}${resultLinks(targetJob)}<p class="muted">基准运行ID ${esc(sourceJob.run_id.slice(0,10))} · 迁移运行ID ${esc(targetJob.run_id.slice(0,10))}</p>`;
+    el.innerHTML=`<h3>运行对照 / 迁移证据</h3><table class="transfer-table"><tr><th>指标</th><th>${esc(a.region.label)}</th><th>${esc(b.region.label)}</th></tr>${[["有效网格数",a.valid_cells,b.valid_cells],["期初面积 (km²)",a.stats.start_km2,b.stats.start_km2],["期末面积 (km²)",a.stats.end_km2,b.stats.end_km2],["净增面积 (km²)",a.stats.net_km2,b.stats.net_km2],["重心迁移 (km)",a.centroids.shift_km,b.centroids.shift_km]].map(r=>`<tr><td>${r[0]}</td><td>${num(r[1],2)}</td><td>${num(r[2],2)}</td></tr>`).join("")}</table><p class="checks">${same?"同引擎、同年份、同数据版本；区域不同 ✓":"参数一致性检查未通过"} · 两次质量校验 ${Object.values(a.checks).every(Boolean)&&Object.values(b.checks).every(Boolean)?"通过":"失败"}</p><div class="row"><button id="show-source">查看基准地图</button><button id="show-target">查看迁移地图</button></div>${stepsView(targetJob)}${resultLinks(targetJob)}<p class="muted">基准运行ID ${esc(sourceJob.run_id.slice(0,10))} · 迁移运行ID ${esc(targetJob.run_id.slice(0,10))}</p>`;
     $("show-source").onclick=()=>displayResult(sourceJob);$("show-target").onclick=()=>displayResult(targetJob)
 }
 async function runTransfer(){
@@ -356,18 +423,21 @@ async function runTransfer(){
 async function init(){
     try{
         [catalog,history,display]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json")]);
-        idx=catalog.years.length-1;
+        idx=0;document.body.dataset.mode="history";
+        const border=await geo("maps/boundary.geojson"),land=await geo(`maps/land_${catalog.years[idx]}.geojson`),bb=bbox(border),lb=bbox(land);
+        studyBounds=[Math.min(bb[0],lb[0]),Math.min(bb[1],lb[1]),Math.max(bb[2],lb[2]),Math.max(bb[3],lb[3])];
         $("ht-dots").innerHTML=catalog.years.map((y,i)=>`<button data-i="${i}" aria-label="${y}年">${y}</button>`).join("");
         $("ht-dots").onclick=e=>{const b=e.target.closest("button");if(b&&!busy){stopPlay();setYear(Number(b.dataset.i))}};
-        $("slider-ht").max=idx;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
+        $("slider-ht").max=catalog.years.length-1;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
         $("btn-ht-prev").onclick=()=>{if(!busy){stopPlay();setYear(idx-1)}};$("btn-ht-next").onclick=()=>{if(!busy){stopPlay();setYear(idx+1)}};
-        $("btn-ht-auto").onclick=()=>{if(busy)return;if(timer){stopPlay();return}if(mode!=="history"&&mode!=="market")setMode("history");$("btn-ht-auto").textContent="Ⅱ 暂停";const generation=++playGeneration;const advance=async()=>{if(generation!==playGeneration)return;const ok=await setYear((idx+1)%catalog.years.length);if(generation!==playGeneration)return;if(ok===false){stopPlay();return}timer=setTimeout(advance,1800)};timer=setTimeout(advance,120)};
+        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(mode!=="history"){await setMode("history")}tickerOpen=true;playing=true;$("btn-ht-auto").textContent="Ⅱ 暂停";const generation=++playGeneration;updateTicker(catalog.years[idx]);const advance=async()=>{if(!playing||generation!==playGeneration)return;const ok=await setYear((idx+1)%catalog.years.length);if(!playing||generation!==playGeneration)return;if(ok===false){stopPlay();return}timer=setTimeout(advance,2300)};timer=setTimeout(advance,idx===catalog.years.length-1?120:2300)};
         $("nav").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.mode)};
-        $("home").onclick=()=>{if(viewer)fitCamera(null,true);else toast("当前为固定全域二维备用地图")};
+        $("home").onclick=()=>{refit()};
         $("tilt").onclick=()=>{if(!viewer){toast("倾斜视角需要Cesium/WebGL");return}if(!lastMap)return;if(tilted){renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl,true);return}geo(lastMap.url).then(fc=>{const b=bbox(fc);const center=Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2);const range=Math.max(35000,Math.max(b[2]-b[0],b[3]-b[1])*150000);viewer.camera.lookAt(center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),range));viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);tilted=true;viewer.scene.requestRender()}).catch(e=>toast(e.message))};
         $("boundary").onclick=()=>{showBoundary=!showBoundary;$("boundary").setAttribute("aria-pressed",String(showBoundary));if(boundaryLayer){boundaryLayer.show=showBoundary;viewer.scene.requestRender()}if(svgView)svgView.b.style.display=showBoundary?"":"none"};
         $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend?"grid":"none"};
-        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse))};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");await setYear(idx);preloadFrames();initCesium();
+        $("ticker-close").onclick=closeTicker;
+        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
 init();

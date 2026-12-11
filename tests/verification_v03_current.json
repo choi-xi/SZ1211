@@ -1,0 +1,99 @@
+{
+  "source_package": "materials/shenzhen_cesium_demo_v03.zip",
+  "authoritative": true,
+  "merge_policy": "only new features/assets; current server.py, port management, panel top:16, hidden badges/status, AI pending, economy CSV, research algorithm and real data preserved",
+  "protected_files_unchanged": "19/19 excluding intentionally replaced web/index.html, web/app.css, web/app.js",
+  "geojson_unchanged": "13/13",
+  "basemap": {
+    "files": ["web/maps/basemap-muted.png", "web/maps/roads-overlay.png", "web/maps/frame_1980..2023.png", "web/maps/display.json", "build_display_maps.py"],
+    "source": "GSHHG/WDBII + original SZ1211 boundary/roads, offline rasterized, no text, WGS84, display-only",
+    "license_files": ["data/basemap_source/REGIONAL_SOURCE.md", "data/basemap_source/regional_license/COPYING", "data/basemap_source/regional_license/COPYING.LESSER"],
+    "online_tiles": false,
+    "gcj02_or_bd09_mixed": false
+  },
+  "cesium_webgl": {
+    "status": "PASS_ACTUAL_WEBGL_NOT_SVG",
+    "renderer": "local web/vendor/cesium 1.147; catalog.cesium_local=true",
+    "evidence": "#map canvas present, #fallback hidden, engine text 'CesiumJS · 本地底图'",
+    "screenshots": [
+      "docs/acceptance/14-v03-webgl-1440x900.png",
+      "docs/acceptance/15-v03-webgl-1920x1080.png",
+      "docs/acceptance/16-v03-webgl-1366x768.png"
+    ]
+  },
+  "safe_viewport_projection": {
+    "method": "Cesium.SceneTransforms.worldToWindowCoordinates on studyBounds corners vs safeViewport() rectangle",
+    "1440x900": {"pass": true, "points": [[130,225],[1008,225],[1009,728],[128,726]], "safe": [92,170,1044,784]},
+    "1920x1080": {"pass": true, "points": [[169,200],[1449,200],[1451,932],[166,931]], "safe": [92,170,1524,964]},
+    "1366x768": {"pass": true, "points": [[143,188],[920,188],[921,633],[141,631]], "safe": [92,170,970,652]},
+    "panel_collapse_refit": "PASS; study bounds remained inside safe viewport after collapse; panel restore PASS"
+  },
+  "double_buffer": {
+    "status": "PASS",
+    "method": "async renderMap while WebGL active: old currentImagery remained until new layer committed; token advanced; final imagery replaced; no blank frame",
+    "result": {"midSame": true, "tokenAdvanced": true, "ok": true, "imageryReplaced": true}
+  },
+  "history_ticker": {
+    "status": "PASS",
+    "only_during_history_autoplay": true,
+    "visible_while_playing": true,
+    "hidden_on_pause": true,
+    "hidden_on_manual_year_click": true,
+    "hidden_on_module_switch": true,
+    "event_2015": "E015 (2010) 前海合作区总体发展规划获批",
+    "event_2023": "E018",
+    "no_future_events": "events.csv 2024 E019 / 2025 E020 present but latestEvent filters year<=current observation year",
+    "screenshot": "docs/acceptance/17-v03-history-ticker.png"
+  },
+  "market_page": {
+    "status": "PASS",
+    "independent_stats_year": true,
+    "map_year_2020_stats_year_2023": true,
+    "land_grant_2023": "—",
+    "gdp_2023": "34,903.27 亿元",
+    "population_2023": "1,779.01 万人",
+    "chinese_labels": true,
+    "screenshot": "docs/acceptance/18-v03-market-2023.png"
+  },
+  "ui_alignment_tweak": {
+    "status": "PASS",
+    "ticker": "own center aligned to header .identity center (diff 0px at 1440x900, 1920x1080, 1366x768; width 290px; clamp keeps it on-screen)",
+    "ticker_text": "date/year, event name and research relevance all visible; vertical card layout; source link retained",
+    "legend": "right aligned near panel: gap to panel left 6px, gap to timeline top 25px at three viewports; panel-collapsed legend right=18px; restore PASS",
+    "map_bottom": "display:none; GSHHG/WDBII source text and #map-state status hidden; DOM/JS writes preserved",
+    "screenshot": "docs/acceptance/19-align-ticker-1440.png"
+  },
+  "ticker_refresh": {
+    "status": "PASS",
+    "removed_dom": [".ticker-label", "#ticker-state", "#map-note"],
+    "close_button": "#ticker-close present and visible while ticker is shown; click hides ticker and stops playback",
+    "position": "ticker center x aligned to main center (dx=0 at 1440x900, 1920x1080, 1366x768); y clamped to upper band (top=56px, dy=59px vs identity center because ticker is taller than label card)",
+    "animation": "old card gains is-exiting and rolls up/fades over 180ms; new card slides in; same event id does not re-animate",
+    "pause_behavior": "pause keeps ticker visible with close x; manual year click updates to that year's latest event; module switch keeps ticker visible; only #ticker-close hides it",
+    "screenshot": "docs/acceptance/20-ticker-map-center.png",
+    "browser_test_scripts": "pause assertions updated to require ticker remains visible then #ticker-close click hides; playwright not installed so agent-browser used"
+  },
+  "final_view_tweak": {
+    "status": "PASS",
+    "default_year": "1980 (idx=0, slider value=0, max=11, map-title/year-num both 1980)",
+    "ticker": "top aligned to header .identity (topDiff=0 at 1106x521, 1440x900, 1920x1080, 1366x768); height 49-63px vs identity 65px; date/time on left of event text; background clamped to two lines; no 来源 link inside ticker; right panel source links retained",
+    "map": "safeViewport desktop top 170->140; study bounds projected inside safe viewport and no overlap with maptop/panel/timeline at four viewports; bbox approx 428x245px at 1106x521",
+    "interactions": "pause keeps ticker, manual year updates, module switch keeps ticker, #ticker-close hides and stops playback; old card exit animation and same-event no reanimation preserved",
+    "screenshot": "docs/acceptance/21-final-default-1980.png"
+  },
+  "legend_and_singleline": {
+    "status": "PASS",
+    "legend": "right edge aligned with #timeline right edge (diff=0) and vertical gap=9px at 1106x521, 1440x900, 1920x1080, 1366x768; collapsed state uses right=max(18px,100vw-1168px) to match timeline max-width:1150px",
+    "ticker": "fitTicker measures natural single-line width up to panel.left-12; normal event uses nowrap class and one line; forced long text switches to wrap class, max 2 lines, right edge <= panel.left-12; top stays aligned to identity",
+    "screenshots": ["docs/acceptance/22-legend-align-singleline.png", "docs/acceptance/23-ticker-longtext-fallback.png"]
+  },
+  "api_regression": {
+    "status": "TOTAL PASS",
+    "log": "tests/acceptance_api.log",
+    "key_values": {"west_net_km2": 283, "east_net_km2": 116, "all_net_km2": 399, "signature": "d1bece2df094b13f"}
+  },
+  "not_completed": [
+    "browser_test_v03.py not run: playwright/chromium not installed; agent-browser with local Chrome used instead",
+    "two full playback rounds and rapid drag on user's GPU machine still need manual confirmation"
+  ]
+}

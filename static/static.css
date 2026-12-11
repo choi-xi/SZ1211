@@ -1,0 +1,92 @@
+/* ==========================================================================
+   静态版补充样式（不改动母版 style.css 的任何既有规则）
+   —— 只做三件事：① 把 3D 容器换成 2D Canvas ② 诗词气泡/卡片 ③ 静态版提示
+   ========================================================================== */
+
+/* ① 2D 地图画布：填满原 #map 容器 */
+#map { position: relative; }
+#map canvas.map2d {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; cursor: grab;
+}
+#map canvas.map2d.dragging { cursor: grabbing; }
+
+
+/* ⑤ 诗词标注气泡（沿用 .map-label-glass 视觉，仅换金色描边区分文化记忆） */
+.map-label-glass.poem {
+  border-color: rgba(255, 229, 128, 0.45);
+  color: #ffe580;
+  text-shadow: 0 0 10px rgba(255, 229, 128, 0.35);
+}
+#poi-images img {
+  height: 112px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  border: 1px solid rgba(0, 242, 255, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: all 0.3s ease;
+}
+#poi-images img:hover { border-color: #00f2ff; transform: translateY(-2px); }
+
+/* 分类胶囊 */
+.sx-chip {
+  font-size: 0.7rem; padding: 3px 10px; border-radius: 999px;
+  color: #00f2ff; background: rgba(0, 242, 255, 0.1);
+  border: 1px solid rgba(0, 242, 255, 0.32); white-space: nowrap;
+}
+.sx-stars { color: #ff9d00; letter-spacing: 2px; font-size: 1.2rem; }
+
+/* 文化记忆诗词卡片（面板内，沿用面板语汇） */
+.sx-poem {
+  padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+.sx-poem:hover, .sx-poem.active {
+  border-color: rgba(255, 229, 128, 0.55);
+  background: rgba(255, 229, 128, 0.07);
+}
+.sx-poem h5 { font-size: 0.9rem; color: #fff; margin-bottom: 4px; font-weight: 700; }
+.sx-poem .by { font-size: 0.72rem; color: rgba(255, 255, 255, 0.55); }
+.sx-poem .txt {
+  font-size: 0.82rem; line-height: 1.9; margin-top: 7px;
+  color: rgba(255, 255, 255, 0.84); white-space: pre-wrap;
+}
+
+/* 空态文案 */
+.sx-empty { font-size: 0.8rem; line-height: 1.9; color: rgba(255, 255, 255, 0.45); padding: 6px 0; }
+
+/* 静态版提示 toast */
+.sx-toast {
+  position: fixed; left: 50%; bottom: 2.6rem; z-index: 100001;
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0; pointer-events: none;
+  padding: 0.72rem 1.25rem; border-radius: 12px;
+  font-size: 0.85rem; color: #fff; letter-spacing: 0.5px;
+  background: rgba(4, 18, 38, 0.94);
+  border: 1px solid rgba(0, 242, 255, 0.45);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.62), 0 0 18px rgba(0, 242, 255, 0.16);
+  transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sx-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 历史长廊 / APEC 覆盖层里的图片自适应 */
+#ht-info-card img, #ap-culture-gallery img { max-width: 100%; border-radius: 8px; }
+#ap-flag-grid .ap-flag-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 7px 4px 6px; border-radius: 8px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(212, 168, 67, 0.14);
+  transition: all 0.22s ease;
+}
+#ap-flag-grid .ap-flag-cell:hover {
+  background: rgba(212, 168, 67, 0.14); border-color: rgba(212, 168, 67, 0.5);
+  transform: translateY(-1px);
+}
+#ap-flag-grid .ap-flag-img {
+  width: 100%; max-width: 52px; height: 34px; object-fit: cover;
+  border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.14);
+}
+#ap-flag-grid .ap-flag-name {
+  font-size: 0.62rem; color: #fff; font-weight: 700; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}

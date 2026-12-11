@@ -1,0 +1,19 @@
+{
+ "title": "智绘鹏城 · 深圳市历史文化记忆数字孪生平台（Web 静态版）",
+ "counts": {
+  "poi": 19,
+  "poems": 98,
+  "places": 65,
+  "eras": 7,
+  "apecPhases": 9,
+  "countries": 19,
+  "roads": 20000
+ },
+ "bbox": [
+  113.7,
+  22.36,
+  114.68,
+  22.9
+ ],
+ "built": true
+}

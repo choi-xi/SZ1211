@@ -1,0 +1,35 @@
+{
+  "status": "conditional_pass",
+  "rows_each": {
+    "shenzhen_gdp_1980_2023.csv": 44,
+    "shenzhen_resident_population_1980_2023.csv": 44,
+    "shenzhen_industry_value_added_1980_2023.csv": 44
+  },
+  "years": "1980-2023",
+  "missing_cells": {
+    "shenzhen_gdp_1980_2023.csv": 0,
+    "shenzhen_resident_population_1980_2023.csv": 0,
+    "shenzhen_industry_value_added_1980_2023.csv": 0
+  },
+  "duplicate_years": {
+    "shenzhen_gdp_1980_2023.csv": 0,
+    "shenzhen_resident_population_1980_2023.csv": 0,
+    "shenzhen_industry_value_added_1980_2023.csv": 0
+  },
+  "industry_identity_exact_years": 41,
+  "industry_identity_one_wan_cny_difference_years": 3,
+  "max_identity_difference_100m_cny": 0.0001,
+  "externally_checked": {
+    "2023_gdp_rounded_100m_cny": 34903.27,
+    "2023_population_10k": 1779.01,
+    "revision_source": "https://tjj.sz.gov.cn/zwgk/zfxxgkml/qt/gzdt/content/post_11978934.html",
+    "population_source": "https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjgb/content/post_11264245.html"
+  },
+  "limitations": [
+    "Original 2025 yearbook PDF not supplied; complete page-by-page extraction not rerun.",
+    "Macro geographic scope requires verification, especially Shenshan from 2017.",
+    "Land grant statistical definition and equal 2019/2020 values need review.",
+    "1980 raster and 2013–2015 decrease require product consistency check.",
+    "Only six historical district groups; no current rent observations included."
+  ]
+}

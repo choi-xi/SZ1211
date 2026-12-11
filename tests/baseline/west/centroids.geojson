@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          113.9721526,
+          22.6385284
+        ]
+      },
+      "properties": {
+        "label": "2000",
+        "color": "#fff3b0"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          113.9578237,
+          22.6551438
+        ]
+      },
+      "properties": {
+        "label": "2023",
+        "color": "#fff3b0"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.9721526,
+            22.6385284
+          ],
+          [
+            113.9578237,
+            22.6551438
+          ]
+        ]
+      },
+      "properties": {
+        "label": "Centroid shift",
+        "color": "#fff3b0"
+      }
+    }
+  ]
+}

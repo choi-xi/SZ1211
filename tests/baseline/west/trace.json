@@ -1,0 +1,166 @@
+[
+  {
+    "step": "inspect_data",
+    "state": "running",
+    "time": "2026-12-11T08:52:55.294+00:00",
+    "inputs": {
+      "region": "west",
+      "years": [
+        2000,
+        2023
+      ]
+    }
+  },
+  {
+    "step": "inspect_data",
+    "state": "success",
+    "time": "2026-12-11T08:52:55.390+00:00",
+    "elapsed_ms": 96.11,
+    "output": {
+      "valid_cells": 1154,
+      "cell_area_km2": 1.0,
+      "region": {
+        "id": "west",
+        "label": "西部样区",
+        "description": "共同有效网格列号 < 47，规则分区，不是行政区"
+      },
+      "grid_shape": [
+        58,
+        95
+      ]
+    }
+  },
+  {
+    "step": "detect_change",
+    "state": "running",
+    "time": "2026-12-11T08:52:55.390+00:00",
+    "inputs": {
+      "from_step": "inspect_data",
+      "builtup_codes": [
+        51,
+        52,
+        53
+      ]
+    }
+  },
+  {
+    "step": "detect_change",
+    "state": "success",
+    "time": "2026-12-11T08:52:56.084+00:00",
+    "elapsed_ms": 693.54,
+    "output": {
+      "start_km2": 467.0,
+      "end_km2": 750.0,
+      "gain_km2": 283.0,
+      "loss_km2": 0.0,
+      "net_km2": 283.0,
+      "persistent_km2": 467.0,
+      "annual_net_km2": 12.304347826086957,
+      "artifacts": [
+        "change.geojson",
+        "change.tif"
+      ]
+    }
+  },
+  {
+    "step": "calculate_centroids",
+    "state": "running",
+    "time": "2026-12-11T08:52:56.084+00:00",
+    "inputs": {
+      "from_step": "detect_change"
+    }
+  },
+  {
+    "step": "calculate_centroids",
+    "state": "success",
+    "time": "2026-12-11T08:52:56.086+00:00",
+    "elapsed_ms": 1.4,
+    "output": {
+      "start": {
+        "x_m": 928040.2512660366,
+        "y_m": 2395394.2703373693,
+        "lon": 113.9721526,
+        "lat": 22.6385284
+      },
+      "end": {
+        "x_m": 926397.6131504049,
+        "y_m": 2397079.1868255925,
+        "lon": 113.9578237,
+        "lat": 22.6551438
+      },
+      "shift_km": 2.3531263355826915,
+      "artifact": "centroids.geojson"
+    }
+  },
+  {
+    "step": "calculate_transitions",
+    "state": "running",
+    "time": "2026-12-11T08:52:56.086+00:00",
+    "inputs": {
+      "from_step": "inspect_data",
+      "region": "west"
+    }
+  },
+  {
+    "step": "calculate_transitions",
+    "state": "success",
+    "time": "2026-12-11T08:52:56.090+00:00",
+    "elapsed_ms": 4.02,
+    "output": {
+      "nonzero_pairs": 38,
+      "area_sum_km2": 1154.0,
+      "artifact": "transitions.csv"
+    }
+  },
+  {
+    "step": "validate_results",
+    "state": "running",
+    "time": "2026-12-11T08:52:56.090+00:00",
+    "inputs": {
+      "from_steps": [
+        "detect_change",
+        "calculate_transitions",
+        "calculate_centroids"
+      ]
+    }
+  },
+  {
+    "step": "validate_results",
+    "state": "success",
+    "time": "2026-12-11T08:52:56.090+00:00",
+    "elapsed_ms": 0.1,
+    "output": {
+      "net_identity": true,
+      "gain_loss_identity": true,
+      "transition_area_identity": true,
+      "change_area_identity": true,
+      "artifacts_exist": true
+    }
+  },
+  {
+    "step": "export_report",
+    "state": "running",
+    "time": "2026-12-11T08:52:56.090+00:00",
+    "inputs": {
+      "from_step": "validate_results",
+      "passed": true
+    }
+  },
+  {
+    "step": "export_report",
+    "state": "success",
+    "time": "2026-12-11T08:52:56.094+00:00",
+    "elapsed_ms": 3.67,
+    "output": {
+      "artifacts": [
+        "change.geojson",
+        "change.tif",
+        "centroids.geojson",
+        "transitions.csv",
+        "summary.json",
+        "report.md",
+        "trace.json"
+      ]
+    }
+  }
+]

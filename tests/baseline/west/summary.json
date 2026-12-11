@@ -1,0 +1,213 @@
+{
+  "region": {
+    "id": "west",
+    "label": "西部样区",
+    "description": "共同有效网格列号 < 47，规则分区，不是行政区"
+  },
+  "years": [
+    2000,
+    2023
+  ],
+  "pipeline": "land-change-v1",
+  "engine_signature": "d1bece2df094b13f",
+  "dataset_id": "sz-course-grid-v1",
+  "origin": "local",
+  "requested_years": [
+    2000,
+    2023
+  ],
+  "approval": {
+    "confirmed": true,
+    "time": "2026-12-11T08:52:55.294+00:00"
+  },
+  "stats": {
+    "start_km2": 467.0,
+    "end_km2": 750.0,
+    "gain_km2": 283.0,
+    "loss_km2": 0.0,
+    "net_km2": 283.0,
+    "persistent_km2": 467.0,
+    "annual_net_km2": 12.304347826086957
+  },
+  "centroids": {
+    "start": {
+      "x_m": 928040.2512660366,
+      "y_m": 2395394.2703373693,
+      "lon": 113.9721526,
+      "lat": 22.6385284
+    },
+    "end": {
+      "x_m": 926397.6131504049,
+      "y_m": 2397079.1868255925,
+      "lon": 113.9578237,
+      "lat": 22.6551438
+    },
+    "shift_km": 2.3531263355826915
+  },
+  "checks": {
+    "net_identity": true,
+    "gain_loss_identity": true,
+    "transition_area_identity": true,
+    "change_area_identity": true,
+    "artifacts_exist": true
+  },
+  "valid_cells": 1154,
+  "historical_context": [
+    {
+      "event_id": "E009",
+      "year": 2004,
+      "event_date": "2004",
+      "date_precision": "year",
+      "category": "土地制度",
+      "event_name": "原特区外农村城市化",
+      "region": "宝安、龙岗",
+      "research_relevance": "土地管理及城市化制度变化",
+      "source_agency": "深圳市人民政府公报",
+      "source_title": "2004年深圳市环境状况公报",
+      "source_url": "https://www.sz.gov.cn/zfgb/2005/gb445/content/post_4982786.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E010",
+      "year": 2004,
+      "event_date": "2004-12-28",
+      "date_precision": "day",
+      "category": "交通",
+      "event_name": "深圳地铁一期试运营",
+      "region": "罗湖、福田、南山等",
+      "research_relevance": "轨道交通发展与区位条件变化的背景",
+      "source_agency": "深圳政府在线",
+      "source_title": "十年磨一剑：从无到有的深圳地铁",
+      "source_url": "https://www.sz.gov.cn/szstory/202212/content/post_10343762.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E011",
+      "year": 2005,
+      "event_date": "2005-11-01",
+      "date_precision": "day",
+      "category": "生态管控",
+      "event_name": "基本生态控制线制度实施",
+      "region": "深圳全市",
+      "research_relevance": "建设扩张受到生态空间管控的制度约束",
+      "source_agency": "深圳市人民政府",
+      "source_title": "深圳市基本生态控制线管理规定",
+      "source_url": "https://www.sz.gov.cn/zfgb/2005/gb461/content/mpost_4950100.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E012",
+      "year": 2009,
+      "event_date": "2009-12-01",
+      "date_precision": "day",
+      "category": "城市更新",
+      "event_name": "深圳市城市更新办法施行",
+      "region": "深圳全市",
+      "research_relevance": "存量空间再开发的制度背景；为当时政策节点",
+      "source_agency": "深圳市人民政府",
+      "source_title": "深圳市人民政府令第211号",
+      "source_url": "https://www.sz.gov.cn/zfgb/2009/gb675/content/post_4945734.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E013",
+      "year": 2010,
+      "event_date": "2010-07-01",
+      "date_precision": "day",
+      "category": "行政制度",
+      "event_name": "经济特区范围扩展至全市",
+      "region": "深圳全市",
+      "research_relevance": "原特区内外一体化建设的制度背景",
+      "source_agency": "深圳市人民政府",
+      "source_title": "深圳经济特区一体化发展总体思路和工作方案",
+      "source_url": "https://www.sz.gov.cn/zfgb/2010/gb705/content/post_4969677.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E014",
+      "year": 2010,
+      "event_date": "2010",
+      "date_precision": "year",
+      "category": "规划",
+      "event_name": "2010版城市总体规划",
+      "region": "深圳全市",
+      "research_relevance": "多中心轴带组团式结构；中心城区包括福田、罗湖、南山",
+      "source_agency": "深圳市人民政府办公厅",
+      "source_title": "关于实施深圳市城市总体规划（2010—2020年）的意见",
+      "source_url": "https://www.sz.gov.cn/gkmlpt/content/7/7787/post_7787228.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E015",
+      "year": 2010,
+      "event_date": "2010",
+      "date_precision": "year",
+      "category": "区域合作",
+      "event_name": "前海合作区总体发展规划获批",
+      "region": "前海",
+      "research_relevance": "现代服务业空间培育的背景",
+      "source_agency": "国家发展改革委",
+      "source_title": "前海：以更大力度推动改革开放再出发",
+      "source_url": "https://www.ndrc.gov.cn/wsdwhfz/202110/t20211020_1300196.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E016",
+      "year": 2019,
+      "event_date": "2019-02-18",
+      "date_precision": "day",
+      "category": "区域规划",
+      "event_name": "粤港澳大湾区发展规划纲要发布",
+      "region": "粤港澳大湾区、深圳",
+      "research_relevance": "区域协同和跨境联系的规划背景",
+      "source_agency": "中国政府网",
+      "source_title": "粤港澳大湾区发展规划纲要",
+      "source_url": "https://app.www.gov.cn/govdata/gov/201902/18/435204/article.html",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E017",
+      "year": 2021,
+      "event_date": "2021-09-06",
+      "date_precision": "day",
+      "category": "区域合作",
+      "event_name": "前海合作区扩区方案发布",
+      "region": "前海及扩展区域",
+      "research_relevance": "合作区面积由14.92平方公里扩展至120.56平方公里",
+      "source_agency": "前海管理局",
+      "source_title": "前海合作区简介",
+      "source_url": "https://qh.sz.gov.cn/ljszqh/zjqh/qhhzqjj/",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    },
+    {
+      "event_id": "E018",
+      "year": 2023,
+      "event_date": "2023-12-10",
+      "date_precision": "day",
+      "category": "规划",
+      "event_name": "前海合作区新一轮总体发展规划获批",
+      "region": "前海合作区",
+      "research_relevance": "现代服务业与区域合作的新规划背景",
+      "source_agency": "前海管理局",
+      "source_title": "前海合作区简介",
+      "source_url": "https://qh.sz.gov.cn/ljszqh/zjqh/qhhzqjj/",
+      "evidence_note": "官方资料事实节点或政策节点；研究关联为分析线索，不构成因果证据"
+    }
+  ],
+  "warnings": [
+    "1 km离散分类整格面积估计，使用12期共同有效范围；不是官方精确建设用地面积。",
+    "东、西部样区按固定栅格列号分割，不是行政区；海洋代码99属于有效地类。",
+    "原始Krasovsky Albers投影用于计算；地图采用转换后的WGS84，未独立校核基准转换精度。",
+    "1980年数据及2013—2015年面积变化待产品一致性复核；历史事件仅作背景。",
+    "重心是建设用地几何面积重心，不是商业、办公或住宅功能中心。"
+  ],
+  "artifacts": {
+    "change_map": "change.geojson",
+    "change_tif": "change.tif",
+    "centroids": "centroids.geojson",
+    "transitions": "transitions.csv",
+    "summary": "summary.json",
+    "report": "report.md",
+    "trace": "trace.json"
+  }
+}

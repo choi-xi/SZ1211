@@ -1,0 +1,41 @@
+{
+  "dataset_id": "sz-course-grid-v1",
+  "city": "深圳",
+  "observed_years": [
+    1980,
+    1990,
+    1995,
+    2000,
+    2005,
+    2008,
+    2010,
+    2013,
+    2015,
+    2018,
+    2020,
+    2023
+  ],
+  "builtup_codes": [
+    51,
+    52,
+    53
+  ],
+  "region_split_column": 47,
+  "regions": [
+    {
+      "id": "all",
+      "label": "全域共同有效范围",
+      "description": "12期共同有效网格，不代表精确行政面积"
+    },
+    {
+      "id": "west",
+      "label": "西部样区",
+      "description": "共同有效网格列号 < 47，规则分区，不是行政区"
+    },
+    {
+      "id": "east",
+      "label": "东部样区",
+      "description": "共同有效网格列号 ≥ 47，规则分区，不是行政区"
+    }
+  ]
+}

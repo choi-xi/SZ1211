@@ -1,0 +1,74 @@
+{
+  "verified_at": "2026-12-11",
+  "api": {
+    "status": "pass",
+    "log": "tests/acceptance_api.log",
+    "checks": [
+      "GET /api/catalog / /api/history",
+      "12 fixed observed years, no interpolation",
+      "2023 built-up 1000 km2, GDP 34903.2721 (100m CNY), population 1779.01 (10k)",
+      "2023 land-grant revenue is missing (source ends 2022)",
+      "2011 unobserved -> suggest 2010; execution blocked before human confirmation",
+      "reverse year / wrong year type / unknown API / missing file rejected",
+      "2000-2023 west real run = 283 km2; transfer to east = 116 km2; 283+116=399",
+      "same engine signature d1bece2df094b13f; 5/5 quality checks; 8 run files downloadable"
+    ]
+  },
+  "browser": {
+    "status": "pass_v02_cesium_webgl_basic",
+    "method": "agent-browser with local Chrome against http://127.0.0.1:8020/",
+    "renderer": "CesiumJS 1.147 local package with local no-text basemap (canvas present, fallback hidden); SVG remains available as labelled fallback",
+    "automation_verified": [
+      "full-screen map (map width 1258 in 1440 viewport), rail width 49px, timeline height 68px",
+      "four capsule tabs inside #panel, none in header",
+      "12 year dots; click 1980 updates title/year and keeps Cesium renderer",
+      "play/pause advances year and toggles button text",
+      "panel-close hides panel and panel-toggle restores it"
+    ],
+    "interactions_verified": [
+      "12 year dots present; click 1980 and 2023 updates title/map",
+      "play/pause advances year and clears timer",
+      "workflow shows local process + disabled DeepSeek/6号 Agent placeholder",
+      "2011 plan shows correction to 2010 with human confirmation gate",
+      "approve triggers real execution: run 3f4218bc88 success, 5/5 checks",
+      "transfer triggers real second run f49dec2163; same signature; comparison table",
+      "market page shows no 2023 land grant and keeps review flags",
+      "history page shows 2023 built-up/GDP/population"
+    ],
+    "screenshots": [
+      "docs/acceptance/01-main.png",
+      "docs/acceptance/02-year-1980.png",
+      "docs/acceptance/03-workflow.png",
+      "docs/acceptance/04-2011-gate.png",
+      "docs/acceptance/05-run-result.png",
+      "docs/acceptance/06-transfer.png",
+      "docs/acceptance/07-transfer-result.png",
+      "docs/acceptance/08-market.png",
+      "docs/acceptance/09-market-2023.png",
+      "docs/acceptance/10-history-2023.png",
+      "docs/acceptance/11-v02-layout.png",
+      "docs/acceptance/12-v02-cesium-1980.png"
+    ]
+  },
+  "javascript_syntax": "pass",
+  "python_syntax": "pass",
+  "browser_test_py": "not run: playwright/chromium not installed in this environment; agent-browser used instead",
+  "cesium_webgl": "basic WebGL initialization verified in agent-browser with local Chrome: engine shows CesiumJS · 本地底图, #map canvas present, #fallback hidden. Full two-round playback, rapid drag, 16:9 occlusion and visual quality still require user manual verification on GPU machine.",
+  "basemap": "local low-saturation no-text basemap and 12 pre-rendered real observation frames merged from V0.2; not visually verified under WebGL in automation, no GCJ-02 imagery and no Ion default basemap are used.",
+  "offline_cesium": "complete cesium@1.147 installed at web/vendor/cesium (Cesium.js, Assets, ThirdParty, Workers, Widgets); runtime uses local resources when catalog.cesium_local=true; WebGL not verified automatically.",
+  "frontend_v02": {
+    "merged_from": "materials/shenzhen_cesium_demo_v02.zip",
+    "files": ["web/index.html", "web/app.css", "web/app.js", "web/maps/basemap-muted.png", "web/maps/display.json", "web/maps/frame_*.png"],
+    "layout": "full-screen map, 49px floating glass rail, panel-top capsule nav, collapsible right panel, 68px timeline",
+    "geojson_hashes_verified_unchanged": 13,
+    "server_py_not_replaced": true
+  },
+  "deepseek_live": "not applicable: 6号 Agent placeholder only, no key, no model call",
+  "cross_rent_cross_city": "blocked: 345号 rent data and 6号 Agent not provided",
+  "baseline": {
+    "west_net_km2": 283,
+    "east_net_km2": 116,
+    "all_net_km2": 399,
+    "signature": "d1bece2df094b13f"
+  }
+}

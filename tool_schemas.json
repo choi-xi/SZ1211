@@ -1,0 +1,178 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_data_catalog",
+      "description": "查询深圳历史分析模块的数据覆盖范围、实际栅格年份及限制",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "analyze_economy",
+      "description": "查询名义GDP、年末常住人口及三次产业占比年度序列",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023
+          },
+          "end_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "analyze_land_revenue",
+      "description": "分析课程土地出让金年度变化、移动平均和候选转折点，并对照名义GDP",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "minimum": 1999,
+            "maximum": 2022
+          },
+          "end_year": {
+            "type": "integer",
+            "minimum": 1999,
+            "maximum": 2022
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "analyze_land_evolution",
+      "description": "计算实际观测期建设用地面积和投影坐标重心轨迹，不插值",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023
+          },
+          "end_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "compare_landuse",
+      "description": "比较两个实际栅格观测年，输出建设用地增减、转移矩阵和变化GeoTIFF",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023,
+            "enum": [
+              1980,
+              1990,
+              1995,
+              2000,
+              2005,
+              2008,
+              2010,
+              2013,
+              2015,
+              2018,
+              2020,
+              2023
+            ]
+          },
+          "end_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2023,
+            "enum": [
+              1980,
+              1990,
+              1995,
+              2000,
+              2005,
+              2008,
+              2010,
+              2013,
+              2015,
+              2018,
+              2020,
+              2023
+            ]
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_history_events",
+      "description": "检索有来源链接的历史事件与政策背景",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2025
+          },
+          "end_year": {
+            "type": "integer",
+            "minimum": 1980,
+            "maximum": 2025
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

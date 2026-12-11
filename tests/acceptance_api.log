@@ -1,0 +1,40 @@
+BASE_URL = http://127.0.0.1:8020
+========================================================================
+[PASS] GET /api/catalog
+[PASS] 12 个固定观测年
+[PASS] AI 模式未接入（catalog.ai_available=false）
+[PASS] 本地 Cesium 1.147 已安装（cesium_local=true）
+[PASS] GET /api/history
+[PASS] 2023 建设用地 1000 km²
+[PASS] 2023 名义 GDP 34903.2721 亿元
+[PASS] 2023 常住人口 1779.01 万人
+[PASS] 土地出让金止于 2022（2023 无数据）
+[PASS] 2011→2023 未观测年给出建议 — [{'requested': 2011, 'suggested': 2010, 'reason': '无该期真实观测，建议采用最近观测年；须人工确认'}]
+[PASS] 未人工确认不得执行 — {'error': '必须先生成计划并人工确认'}
+[PASS] 反向年份被拒绝
+[PASS] 错误年份类型被拒绝
+[PASS] DeepSeek/6号入口待接入（不调用模型）
+[PASS] 未知 API 返回 404
+[PASS] 制定全域/样区计划
+[PASS] 人工确认后真实执行
+[PASS] 连续执行成功
+[PASS] 西部净增 283 km² — {'start_km2': 467.0, 'end_km2': 750.0, 'gain_km2': 283.0, 'loss_km2': 0.0, 'net_km2': 283.0, 'persistent_km2': 467.0, 'annual_net_km2': 12.304347826086957}
+[PASS] 面积恒等校验全通过
+[PASS] run 目录含 7 项结果文件 — ['centroids', 'change_map', 'change_tif', 'report', 'summary', 'trace', 'transitions']
+[PASS] 可下载 change.geojson
+[PASS] 可下载 change.tif
+[PASS] 可下载 centroids.geojson
+[PASS] 可下载 transitions.csv
+[PASS] 可下载 summary.json
+[PASS] 可下载 report.md
+[PASS] 可下载 trace.json
+[PASS] 可下载 plan.json
+[PASS] 缺失文件返回 404
+[PASS] 迁移真实重跑
+[PASS] 迁移执行成功
+[PASS] 东部净增 116 km²
+[PASS] 两次运行签名一致 — d1bece2df094b13f
+[PASS] 全域恒等 283 + 116 = 399
+[PASS] 基准与迁移区域不同
+========================================================================
+TOTAL: PASS — 详见 E:\GIS\III-1_DataScience\SZ1211\tests\acceptance_api.log

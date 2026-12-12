@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "module": "<commercial|office|residential|composite>",
+  "metadata": {
+    "title": "<研究名称>",
+    "period": "<实际年份>",
+    "source": "<真实数据来源>",
+    "method": "<方法与参数>",
+    "region": "<有效范围>",
+    "unit": "<租金或指标单位>",
+    "limitations": "<研究局限>",
+    "crs": "EPSG:4326"
+  },
+  "metrics": [],
+  "findings": [],
+  "artifacts": []
+}

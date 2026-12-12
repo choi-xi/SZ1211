@@ -14,14 +14,15 @@ function title(t){$("panel-title").textContent=t}
 function mapTitle(k,t,b){$("map-kicker").textContent=k;$("map-title").textContent=t;$("map-badge").textContent=b}
 async function geo(url){if(!geoCache.has(url)){const res=await fetch(url);if(!res.ok)throw Error("地图文件读取失败："+url);geoCache.set(url,await res.json())}return geoCache.get(url)}
 function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(c){if(typeof c[0]==="number"){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else for(const x of c)walk(x)}for(const f of fc.features)if(f.geometry)walk(f.geometry.coordinates);return b}
+let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,groupMode="commercial",groupLegend=[],groupGeneration=0,matrixGeneration=0;
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
 let cameraInitialized=false,playing=false,tickerEventId=null,tickerOpen=false,studyBounds=null,marketYear=null;
 const mutedBoundary="#b2c4bd";
 function legend(kind){
-    const colors=kind==="change"?display.change_palette:display.land_palette;
+    const colors=kind==="group"?Object.fromEntries(groupLegend.map((v,i)=>[i,[v.label,v.color]])):kind==="change"?display.change_palette:{...display.land_palette,...(historyView==="trajectory"&&mode==="history"?{trajectory:["建设用地重心","#f0d4a0"]}:{})};
     $("legend").innerHTML=Object.values(colors).map(([label,col])=>`<div><span class="swatch" style="background:${esc(col)}"></span>${esc(label)}</div>`).join("");
-    $("legend").style.display=showLegend?"grid":"none";
+    $("legend").style.display=showLegend&&Object.keys(colors).length?"grid":"none";
 }
 function addSvg(parent,name,attrs){
     const el=document.createElementNS("http://www.w3.org/2000/svg",name);
@@ -46,6 +47,7 @@ function traceRing(ctx,ring){
     ring.forEach((p,i)=>{const [x,y]=project(p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.closePath()
 }
 async function frameFor(url,kind,fc){
+    if(kind==="group")return imageBlob(display.base);
     const match=/\/land_(\d{4})\.geojson$/.exec(url);
     if(kind==="landuse"&&match&&display.frame_urls[match[1]])return imageBlob(display.frame_urls[match[1]]);
     const key="composite:"+url;
@@ -70,16 +72,20 @@ function makeSvgVectors(fc,kind){
     const group=addSvg(null,"g",{"data-kind":kind});
     for(const f of fc?.features||[]){
         const g=f.geometry;if(!g)continue;
-        const col=kind==="boundary"?mutedBoundary:"#f1d7a5";
+        const props=f.properties||{},col=kind==="boundary"?mutedBoundary:/^#[0-9a-f]{6}$/i.test(props.color||"")?props.color:"#f1d7a5";
         const path=coords=>coords.map((p,i)=>`${i?"L":"M"}${project(p).map(v=>v.toFixed(1)).join(" ")}`).join(" ");
+        const label=props.year&&mode==="history"&&historyView==="trajectory"&&![1980,2023].includes(props.year)?"":props.label||"";
         if(g.type==="LineString"||g.type==="MultiLineString")for(const line of g.type==="LineString"?[g.coordinates]:g.coordinates){
-            addSvg(group,"path",{d:path(line),fill:"none",stroke:col,"stroke-width":kind==="boundary"?1.5:3.5,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round","stroke-dasharray":kind==="boundary"?"":"5 3",opacity:kind==="boundary"?.83:1})
+            addSvg(group,"path",{d:path(line),fill:"none",stroke:col,"stroke-width":kind==="boundary"?1.5:2.4,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round","stroke-dasharray":kind==="boundary"?"":"5 3",opacity:kind==="boundary"?.83:1});
         }
-        if(g.type==="Point"){
-            const [x,y]=project(g.coordinates);addSvg(group,"circle",{cx:x,cy:y,r:8,fill:col,stroke:"#304b54","stroke-width":2});
-            const t=addSvg(group,"text",{x:x+12,y:y-13,fill:col,"font-size":23,"font-weight":700,"paint-order":"stroke","stroke":"#293f49","stroke-width":4});t.textContent=f.properties?.label||""
+        if(g.type==="Polygon"||g.type==="MultiPolygon")for(const poly of g.type==="Polygon"?[g.coordinates]:g.coordinates){
+            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":.28,"fill-rule":"evenodd",stroke:col,"stroke-opacity":.85,"stroke-width":1.3,"vector-effect":"non-scaling-stroke"});
         }
-    }return group
+        if(g.type==="Point"||g.type==="MultiPoint")for(const pt of g.type==="Point"?[g.coordinates]:g.coordinates){
+            const [x,y]=project(pt);addSvg(group,"circle",{cx:x,cy:y,r:props.year?6:7,fill:col,stroke:"#304b54","stroke-width":2});
+            if(label&&g.type==="Point"){const t=addSvg(group,"text",{x:x+12,y:y-13,fill:col,"font-size":23,"font-weight":700,"paint-order":"stroke","stroke":"#293f49","stroke-width":4});t.textContent=String(label)}
+        }
+    }return group;
 }
 async function fallbackDraw(frame,centers,token){
     const boundary=await geo("maps/boundary.geojson");if(token!==mapToken)return false;
@@ -151,12 +157,14 @@ async function cesiumLayer(fc,kind){
     const ds=await Cesium.GeoJsonDataSource.load(fc,{clampToGround:true,stroke:Cesium.Color.WHITE,strokeWidth:1,fill:Cesium.Color.WHITE});
     const time=Cesium.JulianDate.now();
     for(const e of ds.entities.values){
-        const color=Cesium.Color.fromCssColorString(kind==="boundary"?mutedBoundary:"#f1d7a5");
-        const label=e.properties?.label?.getValue(time)||"";
+        const raw=e.properties?.color?.getValue(time),year=e.properties?.year?.getValue(time);
+        const color=Cesium.Color.fromCssColorString(kind==="boundary"?mutedBoundary:/^#[0-9a-f]{6}$/i.test(raw||"")?raw:"#f1d7a5");
+        const label=year&&mode==="history"&&historyView==="trajectory"&&![1980,2023].includes(year)?"":e.properties?.label?.getValue(time)||"";
+        if(e.polygon){e.polygon.material=color.withAlpha(.28);e.polygon.outline=true;e.polygon.outlineColor=color;}
         if(e.polyline){e.polyline.material=color;e.polyline.width=kind==="boundary"?1.6:3}
         if(e.position&&kind==="centers"){
             e.billboard=undefined;e.point=new Cesium.PointGraphics({color,pixelSize:9,outlineColor:Cesium.Color.DARKSLATEGRAY,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY});
-            e.label=new Cesium.LabelGraphics({text:String(label),font:"bold 12px sans-serif",fillColor:color,pixelOffset:new Cesium.Cartesian2(0,-19),disableDepthTestDistance:Number.POSITIVE_INFINITY})
+            if(label)e.label=new Cesium.LabelGraphics({text:String(label),font:"bold 12px sans-serif",fillColor:color,pixelOffset:new Cesium.Cartesian2(0,-19),disableDepthTestDistance:Number.POSITIVE_INFINITY})
         }
         e.name=label;
     }return ds
@@ -226,7 +234,7 @@ async function swapImagery(frame,token,centers,fc){
 }
 async function renderMap(url,kind="landuse",centroidUrl=null,fit=false){
     const token=++mapToken;lastMap={url,kind,centroidUrl};
-    const key=url+"|"+(centroidUrl||"");
+    const key=kind+"|"+url+"|"+(centroidUrl||"");
     if(committedKey===key&&(!cesiumReady||currentImagery)){
         legend(kind);if(fit&&viewer)fitCamera(null,true);return true
     }
@@ -300,14 +308,18 @@ function chart(rows,key,label,selectedYear,color="#73e9ee",unit=""){
 }
 async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
-    const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="history")return false;updateTimeline(selected);
+    const view=historyView;const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",view==="trajectory"?"/api/research/centroids":null,false);if(!ok||idx!==selected||mode!=="history"||historyView!==view)return false;updateTimeline(selected);
     title("城市空间演变");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
-    $("panel-content").innerHTML=`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${history.events.filter(ev=>ev.year>previous&&ev.year<=y).map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p>${link(ev.source_url,ev.source_agency||"来源")}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
+    $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${history.events.filter(ev=>ev.year>previous&&ev.year<=y).map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p>${link(ev.source_url,ev.source_agency||"来源")}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
+    if(view==="trajectory")renderTrajectoryPanel(y);
+    else if(view==="matrix")renderMatrixPanel();
+    bindHistorySubnav();
     return true
 }
 function renderMarketPanel(){
     const y=marketYear??catalog.years[idx], mapYear=catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
     $("panel-content").innerHTML=`<div class="market-intro">经济与制度背景 · 年度统计<br><small>底图为 ${mapYear} 年实际土地利用观测，与本面板统计年独立。</small></div><div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。土地出让金不是租金或土地单价。")}`;
+    $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
     $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
 }
 async function showMarket(){
@@ -373,7 +385,18 @@ function setYear(i){
     if(mode!=="history")return setMode("history");
     return showHistory()
 }
-function setMode(m){if(busy&&m!==mode){toast("运行期间请等待本次任务结束");return}stopPlay();mode=m;document.body.dataset.mode=m;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));if(m==="history")return showHistory();if(m==="market")return showMarket();if(m==="workflow")return showWorkflow();if(m==="transfer")return showTransfer()}
+function setMode(m){
+    if(busy&&m!==mode){toast("运行期间请等待本次任务结束");return}
+    stopPlay();if(m!=="history")closeTicker();
+    groupGeneration++;matrixGeneration++;mapToken++;
+    mode=m;document.body.dataset.mode=m;
+    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button,#timeline input").forEach(el=>el.disabled=locked);
+    document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+    if(m==="history")return showHistory();if(m==="market")return showMarket();
+    if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode)}
+    if(m==="composite")return showGroup("composite");
+    if(m==="workflow")return showWorkflow();if(m==="transfer")return showTransfer();
+}
 function regionOpts(sel,except){return catalog.regions.filter(r=>r.id!==except).map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.label)}</option>`).join("")}
 function stepsView(job){const events=job?.events||[];return `<div class="steps">${catalog.steps.map((s,i)=>{const ev=events.filter(e=>e.step===s).at(-1);const state=ev?.state||"pending";return `<div class="step ${state}"><span>${state==="success"?"✓":state==="error"?"!":state==="running"?"◌":String(i+1).padStart(2,"0")}</span><span>${esc(labels[s]||s)}</span><span class="state">${state==="success"?num(ev.elapsed_ms,2)+" ms":state==="error"?"失败":state==="running"?"执行中":"待执行"}</span></div>`}).join("")}</div>`}
 function resultLinks(job){if(!job?.result)return "";const prefix=`/runs/${job.run_id}/`;return `<div class="links">${Object.entries(job.result.artifacts).map(([k,v])=>`<a href="${prefix+encodeURIComponent(v)}" download>${esc(v)}</a>`).join("")}<a href="${prefix}plan.json" download>plan.json</a></div>`}
@@ -422,7 +445,7 @@ async function runTransfer(){
 }
 async function init(){
     try{
-        [catalog,history,display]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json")]);
+        [catalog,history,display,researchSummary]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json"),api("/api/research/summary")]);
         idx=0;document.body.dataset.mode="history";
         const border=await geo("maps/boundary.geojson"),land=await geo(`maps/land_${catalog.years[idx]}.geojson`),bb=bbox(border),lb=bbox(land);
         studyBounds=[Math.min(bb[0],lb[0]),Math.min(bb[1],lb[1]),Math.max(bb[2],lb[2]),Math.max(bb[3],lb[3])];
@@ -435,9 +458,95 @@ async function init(){
         $("home").onclick=()=>{refit()};
         $("tilt").onclick=()=>{if(!viewer){toast("倾斜视角需要Cesium/WebGL");return}if(!lastMap)return;if(tilted){renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl,true);return}geo(lastMap.url).then(fc=>{const b=bbox(fc);const center=Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2);const range=Math.max(35000,Math.max(b[2]-b[0],b[3]-b[1])*150000);viewer.camera.lookAt(center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),range));viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);tilted=true;viewer.scene.requestRender()}).catch(e=>toast(e.message))};
         $("boundary").onclick=()=>{showBoundary=!showBoundary;$("boundary").setAttribute("aria-pressed",String(showBoundary));if(boundaryLayer){boundaryLayer.show=showBoundary;viewer.scene.requestRender()}if(svgView)svgView.b.style.display=showBoundary?"":"none"};
-        $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend?"grid":"none"};
+        $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none"};
         $("ticker-close").onclick=closeTicker;
         const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
+
+function historySubnav(){
+    return `<div class="research-tabs">${[["overview","时序总览"],["trajectory","重心迁移"],["matrix","转移矩阵"]].map(([v,t])=>`<button data-hview="${v}" class="${v===historyView?"active":""}">${t}</button>`).join("")}</div>`;
+}
+function bindHistorySubnav(){
+    document.querySelectorAll("[data-hview]").forEach(b=>b.onclick=()=>{stopPlay();historyView=b.dataset.hview;matrixGeneration++;showHistory()});
+}
+function trajectorySvg(rows,y){
+    const W=320,H=245,L=40,T=18,B=35,R=15;
+    const xs=rows.map(r=>r.dx_km),ys=rows.map(r=>r.dy_km),loX=Math.floor(Math.min(...xs)),hiX=Math.ceil(Math.max(...xs)),loY=Math.floor(Math.min(...ys)),hiY=Math.ceil(Math.max(...ys));
+    const scale=Math.min((W-L-R)/(hiX-loX||1),(H-T-B)/(hiY-loY||1)),x=v=>L+(v-loX)*scale,yf=v=>H-B-(v-loY)*scale;
+    let grid="";
+    for(let i=loX;i<=hiX;i++)grid+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}" stroke="#708883" opacity=".22"/><text x="${x(i)}" y="${H-B+14}" text-anchor="middle">${i}</text>`;
+    for(let i=loY;i<=hiY;i++)grid+=`<line x1="${L}" x2="${W-R}" y1="${yf(i)}" y2="${yf(i)}" stroke="#708883" opacity=".22"/><text x="${L-7}" y="${yf(i)+3}" text-anchor="end">${i}</text>`;
+    const path=rows.map((r,i)=>`${i?"L":"M"}${x(r.dx_km)},${yf(r.dy_km)}`).join(" ");
+    return `<div class="chart"><div class="chart-title">重心相对位移（km）</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="建设用地重心相对位移图" fill="#b6c7c1" font-size="9">${grid}<path d="${path}" fill="none" stroke="#8eb9aa" stroke-width="1.8"/>${rows.map((r,i)=>`<circle cx="${x(r.dx_km)}" cy="${yf(r.dy_km)}" r="${r.year===y?4.5:2.8}" fill="${r.year===y?"#f0cf9c":"#8eb9aa"}"><title>${r.year} · ${num(r.dx_km,2)}, ${num(r.dy_km,2)} km</title></circle>${[0,1,2,3,4,11].includes(i)?`<text x="${x(r.dx_km)+(i===4?-9:5)}" y="${yf(r.dy_km)+(i===2?14:-8)}" text-anchor="${i===4?"end":"start"}">${r.year}</text>`:""}`).join("")}<text x="${W/2}" y="${H-3}" text-anchor="middle">投影 X 方向 (km)</text><text transform="translate(11 ${H/2}) rotate(-90)" text-anchor="middle">投影 Y 方向 (km)</text></svg></div>`;
+}
+function renderTrajectoryPanel(y){
+    const t=researchSummary.centroids, row=t.records.find(r=>r.year===y);
+    const d=Math.hypot(row.dx_km,row.dy_km);
+    $("panel-content").innerHTML=historySubnav()+`<div class="research-lead">建设用地几何重心 · 12期实际观测</div><div class="metric-grid">${metric("首尾净位移",num(t.net_km,2),"km · 1980—2023")}${metric("累计轨迹长度",num(t.path_km,2),"km · 11个观测间隔")}${metric(`${y}年距1980年`,num(d,2),"km · 直线位移")}${metric("较上一观测期",num(row.step_km,2),"km")}</div>${trajectorySvg(t.records,y)}<p class="muted">地图显示全部12期轨迹；时间轴切换会高亮右侧图中的当前观测期。相近重心在全市尺度可能重叠。</p><details><summary>查看12期重心坐标及距离</summary><div class="research-table-scroll"><table class="research-table"><thead><tr><th>年份</th><th>经度</th><th>纬度</th><th>上期位移 km</th></tr></thead><tbody>${t.records.map(r=>`<tr class="${r.year===y?"selected-row":""}"><td>${r.year}</td><td>${num(r.lon,5)}</td><td>${num(r.lat,5)}</td><td>${num(r.step_km,3)}</td></tr>`).join("")}</tbody></table></div></details><div class="links"><a href="/research/centroids.csv" download>下载重心CSV</a><a href="/research/centroids.geojson" download>下载轨迹GeoJSON</a></div>${note("以原始等面积投影中建设用地格网中心的均值为重心；首尾距离不同于累计距离。建设用地几何重心不是租金功能中心，早期分类一致性待核实。")}`;
+}
+function matrixTable(m){
+    const labels=m.labels.map(l=>l.replace("用地","")),mx=Math.max(...m.matrix.flat(),1);
+    return `<div class="research-table-scroll"><table class="matrix-table"><thead><tr><th>期初↓期末→</th>${labels.map(l=>`<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${m.matrix.map((r,i)=>`<tr><th>${esc(labels[i])}</th>${r.map((v,j)=>`<td style="background:${v===0?"transparent":j===4&&i!==4?`rgba(207,152,125,${.18+.58*Math.sqrt(v/mx)})`:`rgba(110,165,146,${.12+.56*Math.sqrt(v/mx)})`}" title="${esc(m.labels[i])}→${esc(m.labels[j])} ${v} km²">${v===0?"–":num(v,1)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function matrixResult(m){
+    return `<div class="metric-grid">${metric("新增建设用地",num(m.gain_km2),"km²")}${metric("转出建设用地",num(m.loss_km2),"km²")}${metric("净增面积",num(m.net_km2),"km²")}${metric("共同有效格网",num(m.total_km2),"km²")}</div><div class="research-lead">${m.years.join("—")} · 土地利用转移矩阵（km²）</div>${matrixTable(m)}<h3>新增建设用地来源</h3>${m.gain_km2?m.gain_sources.filter(r=>r.area_km2>0).sort((a,b)=>b.area_km2-a.area_km2).map(r=>`<div class="source-bar"><span>${esc(r.label)}</span><div><i style="width:${r.share_pct}%;background:${r.color}"></i></div><b>${num(r.area_km2)} km²</b></div>`).join(""):"<p>所选两期之间没有新增建设用地。</p>"}<p class="checks">面积、行列边际与净增恒等式 ${Object.values(m.checks).filter(Boolean).length}/${Object.keys(m.checks).length} 通过</p><div class="links"><a id="matrix-download" href="#">下载当前矩阵CSV</a></div>${note("行是期初地类，列是期末地类。海洋转为建设用地不等同于精确填海面积；矩阵为1km共同格网估计。")}`;
+}
+function bindMatrixDownload(m){
+    const el=$("matrix-download");if(!el)return;
+    const csv=["期初/期末,"+m.labels.join(",")+",合计",...m.matrix.map((r,i)=>m.labels[i]+","+r.join(",")+","+m.row_totals[i]),"合计,"+m.column_totals.join(",")+","+m.total_km2].join("\n");
+    el.onclick=e=>{e.preventDefault();const u=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download=`transition_${m.years.join("_")}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+}
+function renderMatrixPanel(){
+    const opts=v=>catalog.years.map(y=>`<option value="${y}" ${y===v?"selected":""}>${y}年</option>`).join("");
+    $("panel-content").innerHTML=historySubnav()+`<div class="research-lead">任意两期真实栅格对比</div><div class="form"><div class="two"><label>期初<select id="matrix-start">${opts(matrixStart)}</select></label><label>期末<select id="matrix-end">${opts(matrixEnd)}</select></label></div><button id="matrix-query" class="primary">计算转移矩阵</button><small>矩阵年份独立于当前背景地图；不生成虚假中间年份。</small></div><div id="matrix-result"></div>`;
+    async function load(){
+        const a=Number($("matrix-start").value),b=Number($("matrix-end").value),gen=++matrixGeneration;
+        if(a>=b){$("matrix-result").innerHTML=note("期初必须早于期末");return}
+        matrixStart=a;matrixEnd=b;$("matrix-result").textContent="正在读取实际格网计算结果…";
+        try{const m=await api(`/api/research/matrix?start=${a}&end=${b}`);
+            if(gen!==matrixGeneration||mode!=="history"||historyView!=="matrix"||!$("matrix-result"))return;
+            $("matrix-result").innerHTML=matrixResult(m);bindMatrixDownload(m);
+        }catch(e){if(gen===matrixGeneration&&$("matrix-result"))$("matrix-result").innerHTML=note(e.message)}
+    }
+    $("matrix-query").onclick=load;load();
+}
+function marketResearchPanel(y){
+    const m=researchSummary.market;
+    return `<h3>土地市场阶段分析</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 待核实原始口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均出让金 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地出让金三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地出让金指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>${m.warnings.map(note).join("")}`;
+}
+const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
+function groupTabs(id){return id==="composite"?"":`<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
+function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>showGroup(b.dataset.group))}
+async function showGroup(id){
+    groupMode=id;const gen=++groupGeneration;groupLegend=[];
+    title(groupLabels[id]);mapTitle("小组研究成果",groupLabels[id],"数据接入");
+    $("panel-content").innerHTML=groupTabs(id)+`<p>正在检查成员成果目录…</p>`;bindGroupTabs();
+    // Remove previous historical thematic layer even when the new module has no data.
+    const blank=await renderMap("maps/boundary.geojson","group",null,false);
+    if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
+    if(!blank){$("panel-content").innerHTML=groupTabs(id)+note("基础地图未完成切换，请重新进入该模块。上一幅地图不代表本模块成果。");bindGroupTabs();return}
+    try{
+        const list=await api("/api/group-results"),d=list.find(x=>x.id===id);
+        if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
+        const refresh=`<button id="group-refresh" class="primary full">重新检查成果目录</button>`;
+        if(d.state!=="ready"){
+            $("panel-content").innerHTML=groupTabs(id)+`<div class="group-empty"><small>成员 ${d.owner} · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
+            mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
+        }else{
+            const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
+            $("panel-content").innerHTML=groupTabs(id)+`<div class="research-lead">${esc(meta.title)}</div><p class="muted">研究期间：${esc(meta.period)} · ${esc(meta.region)}</p><div class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div>${maps.length?`<div class="form"><label>研究图层<select id="group-layer">${maps.map((a,i)=>`<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label></div>`:""}<h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
+            mapTitle("小组研究成果",d.name,meta.period);
+            async function selectMap(i){
+                const a=maps[i];if(!a)return;
+                groupLegend=a.legend.length?a.legend:[{label:a.label,color:"#f1d7a5"}];
+                const ok=await renderMap("maps/boundary.geojson","group",a.url,false);
+                if(!ok&&gen===groupGeneration)toast("研究图层未加载完成，保留上次地图");
+            }
+            if(maps.length){$("group-layer").onchange=e=>selectMap(Number(e.target.value));await selectMap(0)}
+        }
+        if(gen===groupGeneration){bindGroupTabs();const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup(id)}
+    }catch(e){if(gen===groupGeneration)$("panel-content").innerHTML=groupTabs(id)+note(e.message)}
+}
+
 init();

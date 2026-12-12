@@ -2,12 +2,14 @@
 6号 Agent / DeepSeek function-call planning is intentionally left pending.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, parse_qs
 from pathlib import Path
 import json, threading, mimetypes, uuid, traceback, copy
 import socket, os, sys, time, atexit, signal, subprocess
 import pandas as pd
 import research as r
+import advanced_research as ar
+import group_results as gr
 
 ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
 PLANS={}; JOBS={}; LOCK=threading.RLock()
@@ -109,7 +111,7 @@ def terminate_old(port):
     try:
         data = json.loads(PID_FILE.read_text(encoding="utf-8"))
         old = int(data.get("pid", 0))
-        if old and old != os.getpid() and _pid_alive(old):
+        if old and old != os.getpid() and _is_project_server(old):
             _kill(old)
             print(f"[cleanup] stopped old server PID={old} (pid file)", flush=True)
             stopped += 1
@@ -169,6 +171,23 @@ class Handler(BaseHTTPRequestHandler):
         path=unquote(urlparse(self.path).path)
         try:
             if path=="/api/catalog":return self.respond(catalog())
+            if path=="/api/research/summary":
+                return self.respond({"centroids":{k:v for k,v in ar.centroid_trajectory().items() if k!="geojson"},"market":ar.land_market_stages(),"default_matrix":ar.transition_matrix(r.YEARS[0],r.YEARS[-1])})
+            if path=="/api/research/matrix":
+                q=parse_qs(urlparse(self.path).query)
+                try:
+                    a,b=int(q["start"][0]),int(q["end"][0])
+                    return self.respond(ar.transition_matrix(a,b))
+                except (ValueError,KeyError,IndexError) as e:return self.respond({"error":str(e)},400)
+            if path=="/api/research/centroids":
+                return self.respond(ar.centroid_trajectory()["geojson"])
+            if path=="/api/group-results":return self.respond(gr.catalog())
+            if path.startswith("/group-results/"):
+                try:
+                    _,module,rel=path.strip("/").split("/",2)
+                    f=gr.artifact(module,rel)
+                    return self.sendfile(f.parent,f.name)
+                except (ValueError,KeyError):return self.respond({"error":"成果文件未注册或不可用"},404)
             if path=="/api/history":
                 stats=pd.read_csv(r.DATA/"landuse"/"landuse_yearly_stats.csv")
                 econ=pd.read_csv(r.DATA/"economy"/"city_annual.csv")

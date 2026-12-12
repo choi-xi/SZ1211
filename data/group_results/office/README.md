@@ -1,0 +1,1 @@
+待该成员交付经过审核的真实数据。按照 integration/成果接入规范.md 提供 manifest.json 与实际文件，不放模拟结果。

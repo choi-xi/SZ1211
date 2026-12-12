@@ -1,0 +1,77 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "centroid_trajectory",
+      "description": "使用12期真实建设用地栅格计算几何重心轨迹、净位移和累计距离，原始投影计算。",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "transition_matrix",
+      "description": "对两个实际观测年份计算7类土地利用转移矩阵、建设用地增减与质量校验。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_year": {
+            "type": "integer",
+            "enum": [
+              1980,
+              1990,
+              1995,
+              2000,
+              2005,
+              2008,
+              2010,
+              2013,
+              2015,
+              2018,
+              2020,
+              2023
+            ]
+          },
+          "end_year": {
+            "type": "integer",
+            "enum": [
+              1980,
+              1990,
+              1995,
+              2000,
+              2005,
+              2008,
+              2010,
+              2013,
+              2015,
+              2018,
+              2020,
+              2023
+            ]
+          }
+        },
+        "required": [
+          "start_year",
+          "end_year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "land_market_stages",
+      "description": "从1999—2022原始出让金表重新计算同比、三年后向均值、指数及探索性阶段。非因果推断。",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  }
+]

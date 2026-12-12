@@ -135,3 +135,29 @@ header .status{display:none!important}
 @media(min-width:721px){body.panel-collapsed #legend{right:max(18px, calc(100vw - 1168px))}}
 /* 复原上一版：地图底部来源与状态文字不再显示 */
 .map-bottom{display:none!important}
+
+/* V0.4 six-module integration: retain the current map-first design. */
+.panel nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;gap:3px}
+.panel nav button{padding:7px 3px;font-size:12px;min-width:0}
+.research-tabs{display:flex;gap:4px;padding:3px;border:1px solid #68847f45;border-radius:9px;background:#15252d;margin:0 0 12px}
+.research-tabs button{flex:1;padding:7px 3px;font-size:12px;border:0;background:transparent;border-radius:6px;white-space:nowrap}
+.research-tabs button.active{background:#3b5a5c;color:#e0f2eb}
+.research-lead{font-size:12px;color:#b8d6cd;margin:8px 0;line-height:1.6}
+.research-table-scroll{overflow-x:auto;margin:8px 0}
+.research-table,.matrix-table{border-collapse:separate;border-spacing:2px;width:100%;font-size:10px;font-variant-numeric:tabular-nums}
+.research-table th,.research-table td,.matrix-table th,.matrix-table td{text-align:center;padding:6px 2px;white-space:nowrap}
+.research-table th,.matrix-table th{color:#a8c0ba;font-weight:500}
+.research-table .selected-row{background:#53776b55}
+.matrix-table td{border-radius:3px;color:#e5f0ea;min-width:24px}
+.matrix-table th{font-size:9px}
+.source-bar{display:grid;grid-template-columns:58px 1fr 74px;gap:7px;align-items:center;font-size:11px;margin:7px 0}
+.source-bar>div{height:10px;border-radius:3px;background:#253c44;overflow:hidden}.source-bar i{display:block;height:100%;border-radius:3px}
+.source-bar b{text-align:right;font-weight:500;color:#dce8e3}
+.phase-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.phase-list>div{padding:9px;background:#233b405c;border:1px solid #74918a36;border-radius:8px;display:flex;flex-direction:column;gap:5px}
+.phase-list strong{font-size:12px;color:#c4ddd3}.phase-list span,.phase-list small{font-size:10px;color:#a8bfba;letter-spacing:0}.phase-list b{font-size:16px;color:#e0eae5}
+.group-empty{background:#24383d77;border:1px solid #72948c50;border-radius:10px;padding:14px;margin:10px 0}
+.group-empty small{color:#c7b899}.group-empty code{white-space:normal;word-break:break-all;font-size:11px}
+.group-image{display:block;width:100%;height:auto;border-radius:4px}
+body[data-mode=rent] #timeline,body[data-mode=composite] #timeline{opacity:.55;pointer-events:none}
+@media(max-width:720px){.panel nav button{font-size:10px;padding:5px 2px}.research-tabs button{font-size:11px}}

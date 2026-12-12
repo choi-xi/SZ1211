@@ -3,7 +3,7 @@ name: shenzhen-urban-history
 description: 查询深圳历史经济、土地出让金、实际土地利用观测年、建设用地变化和城市发展事件，为当前租金空间格局提供背景。
 ---
 # 使用规则
-1. 先调用 get_data_catalog 判断数据可用性；选择 tool_schemas.json 中的工具，通过 history_tools.run_tool 调用。
+1. 先调用 get_data_catalog 判断数据可用性；选择 engine/tool_schemas.json 中的工具，通过 history_tools.run_tool 调用。
 2. 不要直接调用 extract_shenzhen_stats.py 或重跑PDF提取作为日常查询。
 3. 使用实际数据及单位。GDP同比是名义变化率；空值不是0；未观测年不补造。
 4. 若工具返回 error，说明错误和可选真实年份；不编造结果。

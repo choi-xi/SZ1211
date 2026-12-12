@@ -1,4 +1,4 @@
-"""Local-only demo server. Run python server.py. No SuperMap, no API key required.
+"""Local-only demo server. Run python engine/server.py. No SuperMap, no API key required.
 6号 Agent / DeepSeek function-call planning is intentionally left pending.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

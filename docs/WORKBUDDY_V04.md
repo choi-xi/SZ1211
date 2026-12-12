@@ -1,6 +1,6 @@
 # WorkBuddy V0.4 验收与小组联调
 
-以本次完整 V0.4 项目作为新基准，不重复开发既有历史算法。保留最新本地前端风格和六模块导航。先确认本机现有 data 是否与本包同版本；如本机有更新过的数据，备份后核对来源及网格，不要无条件覆盖。重新运行 `python advanced_research.py` 生成成果；`python tests/test_v04.py` 检查全部66个矩阵组合，验证重心、候选阶段和成果合同。运行 `python server.py`（当前默认8011端口），在真实Cesium本机环境验证重心轨迹、空租金模块纯底图、实际GeoJSON图层显隐、切换稳定性和图例。若使用本地Cesium库，保留或恢复 web/vendor/cesium 完整目录，不使用SVG测试冒充WebGL。
+以本次完整 V0.4 项目作为新基准，不重复开发既有历史算法。保留最新本地前端风格和六模块导航。先确认本机现有 data 是否与本包同版本；如本机有更新过的数据，备份后核对来源及网格，不要无条件覆盖。重新运行 `python engine/advanced_research.py` 生成成果；`python tests/test_v04.py` 检查全部66个矩阵组合，验证重心、候选阶段和成果合同。运行 `python engine/server.py`（当前默认8011端口），在真实Cesium本机环境验证重心轨迹、空租金模块纯底图、实际GeoJSON图层显隐、切换稳定性和图例。若使用本地Cesium库，保留或恢复 web/vendor/cesium 完整目录，不使用SVG测试冒充WebGL。
 
 按 integration/成果接入规范.md 与1、3、4、5号联调：交付真实 manifest、成果文件、来源及方法，使用页面刷新接口。禁止模拟租金热点或预写假结论；格式错误需明确反馈。
 与6号对接原 history_tools 和新增 advanced_research 工具；保留唯一主Agent，提供真实动态计划/运行/确认/迁移接口；实际连续执行与跨租金类型复用后，按统一成果合同输出供前端展示。现阶段不宣称已经接入AI。

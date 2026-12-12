@@ -6,9 +6,9 @@
 
 - 前端：原生 HTML/CSS/JS + **完整本地 CesiumJS 1.147**（`web/vendor/cesium/`），不调用 Ion，不加载带字底图；地图全屏，左侧 49px 悬浮玻璃工具栏，右侧可收起研究面板，底部约 68px 时间轴。
 - 底图：`web/maps/basemap-muted.png`，由 GSHHG/WDBII 区域海岸线/河流与原 SZ1211 边界/抽稀路网离线栅格化生成的低饱和墨灰/矿物绿无文字图片，用 `Cesium.SingleTileImageryProvider.fromUrl` 显示；默认不接在线瓦片，路网只作现代背景，不作历史证据或测量底图。来源与许可见 `data/basemap_source/REGIONAL_SOURCE.md` 与 `regional_license/`。
-- 12 期显示帧：`web/maps/frame_*.png` 由 `build_display_maps.py` 基于原始 Albers 栅格重投影到 WGS84 离线预渲染，属 display-only 真实观测帧，不是实时 GIS 渲染。
+- 12 期显示帧：`web/maps/frame_*.png` 由 `scripts/build_display_maps.py` 基于原始 Albers 栅格重投影到 WGS84 离线预渲染，属 display-only 真实观测帧，不是实时 GIS 渲染。
 - 播放/图层：新帧先加入 → `postRender` + `globe.tilesLoaded` 稳定 → 渐显提交 → 再清旧层；`mapToken` 取消过期请求，失败保留旧帧；`playGeneration` + 递归 `setTimeout` 推进播放，不用重叠 `setInterval`。
-- 后端：Python 标准库 `http.server` + `research.py`（rasterio/numpy/pandas），无 Vite、无 FastAPI、无前端正式面积计算。
+- 后端：Python 标准库 `http.server` + `engine/research.py`（rasterio/numpy/pandas），无 Vite、无 FastAPI、无前端正式面积计算。
 - AI：本地确定性流程可用；DeepSeek/6 号 Agent 仅保留 UI 占位，接口明确返回“待接入”，不伪造执行痕迹。
 - 坐标：原始 Albers 栅格 → 共同有效范围 → WGS84 显示；未使用 GCJ-02/BD-09 影像。
 
@@ -17,7 +17,7 @@
 - 顶部历史节点窗只在“空间演变”自动播放时出现；从 `events.csv` 取截至当前观测年的最近事件，2013/2015 延续 2010 节点，暂停/手动切年/切模块时隐藏；2024/2025 事件不会提前显示。
 - 土地市场使用独立统计年份：宏观 1980—2023，出让金 1999—2022，2023 出让金显示“—”；底图年份与统计年份分离，界面中文。
 - 相机取景改为“安全区优先、尽量铺满”：按右面板与时间轴的实际屏幕范围把深圳市界放入安全区，面板收起/窗口缩放后自动 refit；`fitCamera` 余量系数 1.08。
-- 只合并 V0.3 的新增功能和素材；保留当前 `server.py`、端口管理、无 DeepSeek、面板 `top:16`、隐藏 `#map-badge`/`header .status`，未覆盖已填经济 CSV、研究算法和真实数据。
+- 只合并 V0.3 的新增功能和素材；保留当前 `engine/server.py`、端口管理、无 DeepSeek、面板 `top:16`、隐藏 `#map-badge`/`header .status`，未覆盖已填经济 CSV、研究算法和真实数据。
 
 ## 2. 一键启动（Windows）
 
@@ -25,11 +25,11 @@
 
 ```powershell
 cd E:\GIS\III-1_DataScience\SZ1211
-pip install -r requirements.txt
+pip install -r config/requirements.txt
 .\run.bat
 ```
 
-若 `python` 不在 PATH，用 `py -3.11 server.py --port 8011`；机器上没有 3.11 时可直接使用已安装的 `python`。默认地址 `http://127.0.0.1:8011/`，改端口：
+若 `python` 不在 PATH，用 `py -3.11 engine/server.py --port 8011`；机器上没有 3.11 时可直接使用已安装的 `python`。默认地址 `http://127.0.0.1:8011/`，改端口：
 
 ```powershell
 $env:PORT=8020; .\run.bat
@@ -39,7 +39,7 @@ $env:PORT=8020; .\run.bat
 
 ### 启动 / 停止 / 故障排查
 
-- `run.bat` 启动时会**自动停止本项目的旧 server.py**（通过 `.server.pid` 或端口+命令行精确识别），再独占绑定端口；不会再出现多个监听导致 `ERR_EMPTY_RESPONSE (-324)`。
+- `run.bat` 启动时会**自动停止本项目的旧 engine/server.py**（通过 `.server.pid` 或端口+命令行精确识别），再独占绑定端口；不会再出现多个监听导致 `ERR_EMPTY_RESPONSE (-324)`。
 - 若端口被其他程序占用且无法确认是本项目服务，服务器会明确报错并退出，不会伪装启动成功。此时换端口：
 
 ```powershell
@@ -103,7 +103,7 @@ V0.3 增量验收记录在 `tests/verification_v03_current.json`（权威），�
 
 ```
 SZ1211/
-├── server.py / research.py / history_tools.py / config.json
+├── engine/  server.py / research.py / history_tools.py / config.json
 ├── web/                    前端、本地 Cesium、无字底图与 12 期显示帧
 ├── data/                   栅格、CSV、边界、QA（来自 prepared_data）
 ├── tests/                  基线、验收脚本与日志
@@ -111,5 +111,7 @@ SZ1211/
 ├── docs/acceptance/        SVG/布局截图与 WebGL 手动检查清单
 └── runs/                   真实运行输出（.gitignore 已忽略）
 ```
+
+补充文档：[WorkBuddy V0.4 验收与小组联调](docs/WORKBUDDY_V04.md)。文中相对路径均以项目根目录为基准。
 
 原始 `SZ1211.zip`、两个交付包与 `shenzhen_member2_prepared_data/` 均未改动；git 提交由使用者自行执行。

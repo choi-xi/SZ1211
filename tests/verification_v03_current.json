@@ -5,7 +5,7 @@
   "protected_files_unchanged": "19/19 excluding intentionally replaced web/index.html, web/app.css, web/app.js",
   "geojson_unchanged": "13/13",
   "basemap": {
-    "files": ["web/maps/basemap-muted.png", "web/maps/roads-overlay.png", "web/maps/frame_1980..2023.png", "web/maps/display.json", "build_display_maps.py"],
+    "files": ["web/maps/basemap-muted.png", "web/maps/roads-overlay.png", "web/maps/frame_1980..2023.png", "web/maps/display.json", "scripts/build_display_maps.py"],
     "source": "GSHHG/WDBII + original SZ1211 boundary/roads, offline rasterized, no text, WGS84, display-only",
     "license_files": ["data/basemap_source/REGIONAL_SOURCE.md", "data/basemap_source/regional_license/COPYING", "data/basemap_source/regional_license/COPYING.LESSER"],
     "online_tiles": false,

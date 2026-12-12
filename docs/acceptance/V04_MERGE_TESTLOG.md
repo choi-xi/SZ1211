@@ -22,7 +22,7 @@ V0.4 与本机数据内核同版：12 期 landuse tif、common_valid_mask、boun
 E:/GIS/III-1_DataScience/materials/backup_v04_merge_20261212/economy/
 ```
 
-同时备份合并前 `server.py` 与前端三件套到：
+同时备份合并前 `engine/server.py` 与前端三件套到：
 
 ```text
 E:/GIS/III-1_DataScience/materials/backup_v04_merge_20261212/
@@ -33,9 +33,9 @@ E:/GIS/III-1_DataScience/materials/backup_v04_merge_20261212/frontend_before_v04
 
 新增文件：
 
-- `advanced_research.py`
-- `group_results.py`
-- `advanced_tool_schemas.json`
+- `engine/advanced_research.py`
+- `engine/group_results.py`
+- `config/advanced_tool_schemas.json`
 - `tests/test_v04.py`
 - `tests/browser_v04.py`
 - `integration/result_manifest.template.json`
@@ -44,7 +44,7 @@ E:/GIS/III-1_DataScience/materials/backup_v04_merge_20261212/frontend_before_v04
 - `docs/V04_历史研究方法与结论.md`
 - `docs/v04/*.png`（参考图）
 
-`server.py` 以 V0.4 版覆盖：保留 8011 端口、AI 待接入、端口独占/PID 管理，新增 5 个 research/group API；`terminate_old` 采用 V0.4 的 `_is_project_server(old)` 校验。
+`engine/server.py` 以 V0.4 版覆盖：保留 8011 端口、AI 待接入、端口独占/PID 管理，新增 5 个 research/group API；`terminate_old` 采用 V0.4 的 `_is_project_server(old)` 校验。
 
 前端经 diff 验证：V0.4 的 `web/index.html`、`web/app.css`、`web/app.js` 是本地最新 UI 的严格超集（CSS 无删除，HTML 只扩展 nav，JS 只替换必要函数并追加 research/group 函数），因此直接采用 V0.4 三件套，本地风格完整保留：
 
@@ -55,10 +55,10 @@ E:/GIS/III-1_DataScience/materials/backup_v04_merge_20261212/frontend_before_v04
 
 ## 3. 算法与测试输出
 
-### advanced_research.py
+### engine/advanced_research.py
 
 ```text
-python advanced_research.py
+python engine/advanced_research.py
 ```
 
 输出目录：
@@ -115,8 +115,8 @@ TOTAL: PASS
 服务：
 
 ```text
-python server.py --stop --port 8011
-python server.py
+python engine/server.py --stop --port 8011
+python engine/server.py
 ```
 
 页面：`http://127.0.0.1:8011/`

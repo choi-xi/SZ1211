@@ -5,7 +5,7 @@ This coarse geographic context is display only; never use it for historical stat
 from pathlib import Path
 import json
 from mpl_toolkits.basemap import Basemap
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent.parent
 RECT=[112.90,21.90,115.60,23.50]
 m=Basemap(projection="cyl",llcrnrlon=RECT[0],llcrnrlat=RECT[1],urcrnrlon=RECT[2],urcrnrlat=RECT[3],resolution="i",area_thresh=0)
 features=[]

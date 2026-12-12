@@ -10,7 +10,7 @@ from PIL import Image,ImageDraw
 import rasterio
 from rasterio.warp import reproject,Resampling
 from rasterio.transform import from_bounds
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent.parent
 SRC=ROOT/'data'/'basemap_source'
 OUT=ROOT/'web'/'maps'
 RECT=[112.90,21.90,115.60,23.50]
@@ -64,7 +64,7 @@ def main():
     road_overlay.save(OUT/'roads-overlay.png',optimize=True)
     base=Image.alpha_composite(img.convert('RGBA'),road_overlay)
     base.convert('RGB').save(OUT/'basemap-muted.png',optimize=True)
-    config=json.loads((ROOT/'config.json').read_text())
+    config=json.loads((ROOT/'engine'/'config.json').read_text())
     dest_transform=from_bounds(*RECT,W,H)
     for year in config['observed_years']:
         path=ROOT/'data'/'landuse'/'rasters'/f'landuse_{year}.tif'

@@ -1,7 +1,7 @@
 """V0.4 tests. Run from project root: python tests/test_v04.py"""
 from pathlib import Path
 import sys, json, math, tempfile, shutil
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"engine"))
 import advanced_research as a
 import group_results as g
 import research as r

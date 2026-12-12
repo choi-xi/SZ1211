@@ -11,15 +11,16 @@ from rasterio.features import shapes
 from rasterio.warp import transform_geom
 from rasterio.transform import xy
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent.parent
+ENGINE=Path(__file__).resolve().parent
 DATA=ROOT/"data"
 RUNS=ROOT/"runs"
-CONFIG=json.loads((ROOT/"config.json").read_text(encoding="utf-8"))
+CONFIG=json.loads((ENGINE/"config.json").read_text(encoding="utf-8"))
 YEARS=tuple(CONFIG["observed_years"])
 REGIONS={r["id"]:r for r in CONFIG["regions"]}
 CODES=CONFIG["builtup_codes"]
 STEPS=("inspect_data","detect_change","calculate_centroids","calculate_transitions","validate_results","export_report")
-SIGNATURE=hashlib.sha256(Path(__file__).read_bytes()+(ROOT/"config.json").read_bytes()).hexdigest()[:16]
+SIGNATURE=hashlib.sha256(Path(__file__).read_bytes()+(ENGINE/"config.json").read_bytes()).hexdigest()[:16]
 WARNINGS=[
     "1 km离散分类整格面积估计，使用12期共同有效范围；不是官方精确建设用地面积。",
     "东、西部样区按固定栅格列号分割，不是行政区；海洋代码99属于有效地类。",

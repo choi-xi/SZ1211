@@ -23,10 +23,25 @@ pip install -r config/requirements.txt -r config/agent_requirements.txt
 
 python engine/agent/smoke_test.py        # 不需要 key，验证接口与计算链路
 python engine/agent/mini_agent.py --dry-run   # 不需要 key，验证工具链路
-$env:DEEPSEEK_API_KEY="sk-xxx"
-python engine/agent/mini_agent.py        # 交互模式（需要 key）
+python engine/agent/test_planner.py      # 不需要 key，验证 AI 规划的抽取与修正逻辑
 .\run.bat                                # 平台本体，agent 接口在同端口下
 ```
+
+要用模型（大屏 AI 模式 / 对话），配一次 key，二选一：
+
+```powershell
+# 方式 A：当前窗口临时生效
+$env:DEEPSEEK_API_KEY="sk-你的key"
+
+# 方式 B（推荐）：复制模板后填自己的 key，长期生效
+Copy-Item engine/agent/.env.example engine/agent/.env
+# 然后编辑 engine/agent/.env 填入 DEEPSEEK_API_KEY=sk-...
+```
+
+`.env` 已被 `.gitignore` 忽略，不会提交也不会随仓库分发；`.env.example` 里只有占位符。
+**每个人填自己的 key**，不要把别人的 key 写进仓库或模板。
+
+不配 key 也能用：AI 下拉会灰置（这是真实状态，不是故障），「连续执行」的确定性流程完整可用。
 
 租金类工具需要课程原始数据目录（含 `03类型三：小区信息数据`）。仓库里没有这些大文件，按以下顺序自动查找，也可显式指定：
 

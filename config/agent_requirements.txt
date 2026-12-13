@@ -1,0 +1,12 @@
+# 6 号 Agent 的额外依赖（平台本体依赖见 config/requirements.txt）
+#
+# 安装：
+#   pip install -r config/requirements.txt -r config/agent_requirements.txt
+#
+# 说明：只有 /api/agent/chat（LLM 工具链）需要下面这些；
+#       /api/agent/plan 与 /api/agent/runs 是纯本地确定性计算，不装也能跑。
+
+openai>=1.40
+pydantic>=2          # openai 新版的硬依赖，缺了会 import 失败
+# openai 客户端解 brotli 时会传 output_buffer_limit，1.1.x 的 brotlicffi 不认这个参数
+brotlicffi>=1.2.0

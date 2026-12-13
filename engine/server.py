@@ -6,6 +6,10 @@ from urllib.parse import urlparse, unquote, parse_qs
 from pathlib import Path
 import json, threading, mimetypes, uuid, traceback, copy
 import socket, os, sys, time, atexit, signal, subprocess
+try:
+    import proj_fix; proj_fix.fix_proj(verbose=False)   # 修 PROJ_LIB 被 PostGIS 抢占导致的 EPSG 报错
+except ImportError:
+    pass
 import pandas as pd
 import research as r
 import advanced_research as ar
@@ -203,6 +207,10 @@ class Handler(BaseHTTPRequestHandler):
                     if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
             if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
+            if path.startswith("/api/agent"):
+                from agent import adapter
+                res=adapter.handle_get(path,parse_qs(urlparse(self.path).query))
+                return self.respond(res,404 if res.get("error") else 200)
             if path.startswith("/api/"):return self.respond({"error":"未知API"},404)
             return self.sendfile(WEB,path.lstrip("/") or "index.html")
         except Exception as exc:return self.respond({"error":str(exc)},500)
@@ -231,6 +239,12 @@ class Handler(BaseHTTPRequestHandler):
                 p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
                 p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
                 return self.respond({"run_id":launch(p,src["run_id"])})
+            if path.startswith("/api/agent/"):
+                from agent import adapter
+                if path=="/api/agent/plan":return self.respond(adapter.post_plan(b))
+                if path=="/api/agent/runs":return self.respond(adapter.post_runs(b))
+                if path=="/api/agent/chat":return self.respond(adapter.post_chat(b))
+                return self.respond({"error":"未知agent接口"},404)
             return self.respond({"error":"未知API"},404)
         except Exception as exc:return self.respond({"error":str(exc)},400)
 def serve(port=8011):

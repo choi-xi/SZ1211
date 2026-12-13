@@ -25,3 +25,9 @@ __pycache__/
 *.py[cod]
 .server.pid
 packup_zyq.txt
+
+# 运行时产物：栅格分析落盘在此，不入库
+outputs/
+
+# 本地虚拟环境
+.venv/

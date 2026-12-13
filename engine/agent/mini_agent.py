@@ -72,6 +72,17 @@ def _client():
     return OpenAI(api_key=key, base_url=BASE_URL)
 
 
+def llm_available() -> bool:
+    """给接口层判断「能不能走模型」用：有 key 且 openai 装得上，才算可用。"""
+    if not _load_key():
+        return False
+    try:
+        import openai  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def _dry_run_message(round_no: int):
     """模拟模型的第一轮规划：先查数据目录，再跑一次真实的两期对比。"""
     if round_no == 1:

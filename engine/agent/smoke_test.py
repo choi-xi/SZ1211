@@ -128,6 +128,14 @@ def main() -> int:
         check("工具已注册", tools["count"] >= 9,
               " / ".join(t["name"] for t in tools["tools"]))
 
+        print("\n8) 状态接口（前端据此决定对话区是否可用）")
+        st = call("/api/agent/status")
+        check("status 字段齐全",
+              all(k in st for k in ("agent", "tools", "llm_available", "regions", "years")))
+        check("llm_available 是布尔真实值", isinstance(st.get("llm_available"), bool),
+              f"llm_available={st.get('llm_available')}（未配 key 时为 False 属正常）")
+        check("区域目录非空", bool(st.get("regions")), ", ".join(r["id"] for r in st.get("regions", [])))
+
     finally:
         proc.terminate()
         try:

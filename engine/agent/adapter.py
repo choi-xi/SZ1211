@@ -101,6 +101,19 @@ def _adapt_result(run_id: str, plan: dict, raw: dict) -> dict:
 
 def handle_get(query_path: str, query: dict) -> dict:
     """GET /api/agent/* 的统一入口，返回可 JSON 序列化的 dict。调用方负责写响应。"""
+    if query_path == "/api/agent/status":
+        from tools import TOOLS
+        try:
+            import mini_agent
+            llm = mini_agent.llm_available()
+        except Exception:                 # noqa: BLE001 - 缺依赖时只是不能走模型，不该让状态接口挂
+            llm = False
+        return {"agent": True, "tools": len(TOOLS), "llm_available": llm,
+                "engine_signature": r.SIGNATURE, "dataset_id": r.CONFIG["dataset_id"],
+                "years": list(r.YEARS), "regions": list(r.REGIONS.values()),
+                "endpoints": ["/api/agent/tools", "/api/agent/plan", "/api/agent/runs",
+                              "/api/agent/runs/{run_id}", "/api/agent/chat"]}
+
     if query_path == "/api/agent/tools":
         from tools import TOOLS
         return {"count": len(TOOLS),

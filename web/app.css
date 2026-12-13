@@ -57,6 +57,9 @@ button:hover{border-color:#a4c7c9;color:#f0ffff}
 .timeline-top>div:first-child{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .timeline-top strong{font-size:27px;color:#c4e0e0;font-weight:680}
 .timeline-top small{font-size:9px;letter-spacing:.4px;color:#a8bec4}
+.timeline-top .year-row{display:flex;align-items:center;gap:5px;min-width:0}
+.ticker-toggle{flex:none;width:20px;height:20px;line-height:1;padding:0;font-size:12px;border-radius:6px;background:#324d58aa;border-color:#69818b67;color:#cfe3e3}
+.ticker-toggle[aria-pressed=true]{background:#42616b;border-color:#819ea4;color:#f0f7f8}
 #timehint{display:none}
 .timeline-actions{grid-column:3;grid-row:1/3;display:flex;gap:3px;justify-content:flex-end}
 .timeline-actions button{padding:6px 7px;min-width:26px;font-size:11px;border-radius:7px;background:#324d58aa;border-color:#69818b67;white-space:nowrap}
@@ -73,8 +76,8 @@ body.panel-collapsed #timeline,body.panel-collapsed #map-note,body.panel-collaps
 body.panel-collapsed #timeline{max-width:1150px}
 #map .cesium-viewer-bottom{left:20px;bottom:2px;max-width:calc(100% - 400px);z-index:2}
 #map .cesium-credit-logoContainer img{max-height:16px}
-@media(min-width:721px) and (max-width:1150px){:root{--panel-w:320px}.panel nav button{font-size:11px}#timeline{grid-template-columns:88px minmax(0,1fr) 118px;column-gap:7px}.timeline-top small{font-size:8px}#ht-dots button{font-size:8px}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.timeline-top strong{font-size:25px}.status{margin:0}header .identity h1 span{display:none}}
-@media(max-width:720px){:root{--panel-w:calc(100% - 24px)}body{height:100dvh;overflow:auto}header{position:absolute;top:9px;left:8px;right:8px;height:47px;gap:6px;padding:0;flex-wrap:nowrap}.identity h1{font-size:15px}.identity h1 span{display:none}.identity small{font-size:8px}.status{font-size:9px;padding:6px}.shell{position:relative;height:100dvh;min-height:530px;display:block}.rail{left:9px;width:40px;top:35%;padding:4px 2px}.rail button{width:34px;min-height:36px}.rail button b{font-size:17px}.maptop{left:58px;top:72px;right:12px}.maptop strong{font-size:19px}#legend{left:58px;bottom:calc(40% + 100px);font-size:10px;gap:5px 10px;padding:7px}#map-note{left:12px;right:12px;bottom:calc(40% + 87px);font-size:8px}.panel{left:12px;right:12px;top:auto;bottom:86px;height:40%;width:auto;border-radius:12px}.panel-scroll{padding:10px 12px}.panel-heading{display:none}.panel-nav-wrap{padding:7px 9px 0}.panel nav button{font-size:12px}#timeline{left:9px;right:9px;bottom:12px;height:65px;grid-template-columns:65px minmax(0,1fr) 92px;gap:4px;padding:6px}.timeline-top small{font-size:8px}.timeline-top strong{font-size:22px}.timeline-actions button{min-width:20px;font-size:10px;padding:5px 3px}#ht-dots button{font-size:7px;padding:0;min-width:0}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.map-bottom{left:10px;right:10px;bottom:0px}.map-bottom span:last-child{display:none}body.panel-collapsed #legend{bottom:104px}body.panel-collapsed #map-note{bottom:84px}body.panel-collapsed #timeline{right:9px}}
+@media(min-width:721px) and (max-width:1150px){:root{--panel-w:320px}.panel nav button{font-size:11px}#timeline{grid-template-columns:88px minmax(0,1fr) 118px;column-gap:7px}.timeline-top small{font-size:8px}#ht-dots button{font-size:8px}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.timeline-top strong{font-size:25px}.status{margin:0}header .identity h1 span{display:none}.timeline-top .year-row{gap:3px}.ticker-toggle{width:16px;height:16px;font-size:10px}}
+@media(max-width:720px){:root{--panel-w:calc(100% - 24px)}body{height:100dvh;overflow:auto}header{position:absolute;top:9px;left:8px;right:8px;height:47px;gap:6px;padding:0;flex-wrap:nowrap}.identity h1{font-size:15px}.identity h1 span{display:none}.identity small{font-size:8px}.status{font-size:9px;padding:6px}.shell{position:relative;height:100dvh;min-height:530px;display:block}.rail{left:9px;width:40px;top:35%;padding:4px 2px}.rail button{width:34px;min-height:36px}.rail button b{font-size:17px}.maptop{left:58px;top:72px;right:12px}.maptop strong{font-size:19px}#legend{left:58px;bottom:calc(40% + 100px);font-size:10px;gap:5px 10px;padding:7px}#map-note{left:12px;right:12px;bottom:calc(40% + 87px);font-size:8px}.panel{left:12px;right:12px;top:auto;bottom:86px;height:40%;width:auto;border-radius:12px}.panel-scroll{padding:10px 12px}.panel-heading{display:none}.panel-nav-wrap{padding:7px 9px 0}.panel nav button{font-size:12px}#timeline{left:9px;right:9px;bottom:12px;height:65px;grid-template-columns:65px minmax(0,1fr) 92px;gap:4px;padding:6px}.timeline-top small{font-size:8px}.timeline-top strong{font-size:22px}.timeline-actions button{min-width:20px;font-size:10px;padding:5px 3px}#ht-dots button{font-size:7px;padding:0;min-width:0}#ht-dots button:nth-child(even){font-size:0}#ht-dots button.active{font-size:8px}.map-bottom{left:10px;right:10px;bottom:0px}.map-bottom span:last-child{display:none}body.panel-collapsed #legend{bottom:104px}body.panel-collapsed #map-note{bottom:84px}body.panel-collapsed #timeline{right:9px}.timeline-top .year-row{gap:1px}.ticker-toggle{width:14px;height:14px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* V0.3: slate ink / mineral green. All overlays stay over the full-bleed map. */
@@ -99,7 +102,6 @@ header .identity,.rail,#timeline,#legend{background:rgba(23,37,45,.84);border-co
 .ticker-card.is-exiting{animation:ticker-roll-out .18s ease-in forwards}
 .ticker-close{position:absolute;top:6px;right:8px;z-index:2;background:transparent;border:0;color:#c7d8d3;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
 .ticker-close:hover{color:#fff}
-.market-intro{font-size:12px;line-height:1.65;color:#c4d5d0;margin:0 0 9px}.market-intro small{letter-spacing:0;font-weight:400}
 body.panel-collapsed #history-ticker{left:50%}
 @media(max-width:1150px) and (min-width:721px){#history-ticker{left:calc(50% - var(--panel-w)/2 + 60px);width:min(390px,40vw);top:83px}}
 @media(max-width:720px){#history-ticker{left:57px;right:12px;top:112px;transform:none;width:auto;padding:7px 10px}.ticker-card strong{font-size:12px}.ticker-card p{display:none}body.panel-collapsed #history-ticker{left:57px}}
@@ -160,6 +162,7 @@ header .status{display:none!important}
 .group-empty small{color:#c7b899}.group-empty code{white-space:normal;word-break:break-all;font-size:11px}
 .group-image{display:block;width:100%;height:auto;border-radius:4px}
 body[data-mode=rent] #timeline,body[data-mode=composite] #timeline{opacity:.55;pointer-events:none}
+body[data-mode=rent] #ticker-toggle,body[data-mode=composite] #ticker-toggle{pointer-events:auto}
 @media(max-width:720px){.panel nav button{font-size:10px;padding:5px 2px}.research-tabs button{font-size:11px}}
 /* 标识卡片：按截图样式，智析鹏城四字保持不变 */
 header .identity{gap:11px;padding:6px 14px 6px 8px}

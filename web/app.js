@@ -317,14 +317,14 @@ async function showHistory(){
     return true
 }
 function renderMarketPanel(){
-    const y=marketYear??catalog.years[idx], mapYear=catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    $("panel-content").innerHTML=`<div class="market-intro">经济与制度背景 · 年度统计<br><small>底图为 ${mapYear} 年实际土地利用观测，与本面板统计年独立。</small></div><div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。土地出让金不是租金或土地单价。")}`;
+    const y=marketYear??catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
+    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。土地出让金不是租金或土地单价。")}`;
     $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
     $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
 }
 async function showMarket(){
-    const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);title("土地市场与经济发展");
-    mapTitle("土地市场 · 背景地图",`深圳 · ${y}`,"实际观测参照");if(marketYear===null)marketYear=y;
+    const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);updateTicker(y);title("土地市场与经济发展");
+    mapTitle("土地市场 · 背景地图",`深圳 · ${y}`,"实际观测参照");if(playing||marketYear===null)marketYear=y;
     renderMarketPanel();return true
 }
 function latestEvent(year){
@@ -374,7 +374,10 @@ function updateTicker(year){
     if(old&&!reduced){old.classList.add("is-exiting");setTimeout(commit,180)}else commit();
 }
 function stopPlay(){playing=false;playGeneration++;clearTimeout(timer);timer=null;$("btn-ht-auto").textContent="▶ 播放"}
-function closeTicker(){stopPlay();tickerOpen=false;tickerEventId=null;$("history-ticker").hidden=true}
+function syncTickerToggle(){const t=$("ticker-toggle");if(!t)return;t.setAttribute("aria-pressed",tickerOpen?"true":"false");t.setAttribute("aria-label",tickerOpen?"隐藏历史节点窗":"显示历史节点窗")}
+function closeTicker(){tickerOpen=false;tickerEventId=null;$("history-ticker").hidden=true;syncTickerToggle()}
+function openTicker(){tickerOpen=true;tickerEventId=null;updateTicker(catalog.years[idx]);syncTickerToggle()}
+function setTicker(open){open?openTicker():closeTicker()}
 function updateTimeline(selected){
     $("ht-year-num").textContent=catalog.years[selected];$("slider-ht").value=selected;
     [...$("ht-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===selected);b.setAttribute("aria-current",i===selected?"true":"false")})
@@ -387,10 +390,10 @@ function setYear(i){
 }
 function setMode(m){
     if(busy&&m!==mode){toast("运行期间请等待本次任务结束");return}
-    stopPlay();if(m!=="history")closeTicker();
+    if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
     mode=m;document.body.dataset.mode=m;
-    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button,#timeline input").forEach(el=>el.disabled=locked);
+    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input").forEach(el=>el.disabled=locked);
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
     if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode)}
@@ -453,14 +456,15 @@ async function init(){
         $("ht-dots").onclick=e=>{const b=e.target.closest("button");if(b&&!busy){stopPlay();setYear(Number(b.dataset.i))}};
         $("slider-ht").max=catalog.years.length-1;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
         $("btn-ht-prev").onclick=()=>{if(!busy){stopPlay();setYear(idx-1)}};$("btn-ht-next").onclick=()=>{if(!busy){stopPlay();setYear(idx+1)}};
-        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(mode!=="history"){await setMode("history")}tickerOpen=true;playing=true;$("btn-ht-auto").textContent="Ⅱ 暂停";const generation=++playGeneration;updateTicker(catalog.years[idx]);const advance=async()=>{if(!playing||generation!==playGeneration)return;const ok=await setYear((idx+1)%catalog.years.length);if(!playing||generation!==playGeneration)return;if(ok===false){stopPlay();return}timer=setTimeout(advance,2300)};timer=setTimeout(advance,idx===catalog.years.length-1?120:2300)};
+        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(!["history","market"].includes(mode)){await setMode("history")}playing=true;$("btn-ht-auto").textContent="Ⅱ 暂停";const generation=++playGeneration;updateTicker(catalog.years[idx]);const advance=async()=>{if(!playing||generation!==playGeneration)return;await setYear((idx+1)%catalog.years.length);if(!playing||generation!==playGeneration)return;timer=setTimeout(advance,2300)};timer=setTimeout(advance,idx===catalog.years.length-1?120:2300)};
         $("nav").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.mode)};
         $("home").onclick=()=>{refit()};
         $("tilt").onclick=()=>{if(!viewer){toast("倾斜视角需要Cesium/WebGL");return}if(!lastMap)return;if(tilted){renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl,true);return}geo(lastMap.url).then(fc=>{const b=bbox(fc);const center=Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2);const range=Math.max(35000,Math.max(b[2]-b[0],b[3]-b[1])*150000);viewer.camera.lookAt(center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),range));viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);tilted=true;viewer.scene.requestRender()}).catch(e=>toast(e.message))};
         $("boundary").onclick=()=>{showBoundary=!showBoundary;$("boundary").setAttribute("aria-pressed",String(showBoundary));if(boundaryLayer){boundaryLayer.show=showBoundary;viewer.scene.requestRender()}if(svgView)svgView.b.style.display=showBoundary?"":"none"};
         $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none"};
         $("ticker-close").onclick=closeTicker;
-        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
+        $("ticker-toggle").onclick=()=>setTicker(!tickerOpen);
+        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
 

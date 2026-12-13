@@ -75,7 +75,8 @@ def main():
     status, cat = call("/api/catalog")
     ok &= check("GET /api/catalog", status == 200)
     ok &= check("12 个固定观测年", cat.get("years") == [1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023])
-    ok &= check("AI 模式未接入（catalog.ai_available=false）", cat.get("ai_available") is False)
+    ok &= check("AI 开关为真实布尔值（与 key 配置一致）", isinstance(cat.get("ai_available"), bool), f"ai_available={cat.get('ai_available')}")
+    ok &= check("agent 接口在线（/api/agent/*）", cat.get("agent_available") is True)
     ok &= check("本地 Cesium 1.147 已安装（cesium_local=true）", cat.get("cesium_local") is True)
 
     status, hist = call("/api/history")
@@ -97,7 +98,12 @@ def main():
     status, bad2 = call("/api/plan", {"mode": "local", "start_year": "2010", "end_year": 2023, "region_id": "all"})
     ok &= check("错误年份类型被拒绝", status != 200)
     status, ai = call("/api/plan", {"mode": "ai", "question": "分析2010到2023"})
-    ok &= check("DeepSeek/6号入口待接入（不调用模型）", status == 400 and "待接入" in ai.get("error", ""))
+    if cat.get("ai_available"):
+        ok &= check("AI 模式已接入（有 key 时返回模型规划）",
+                    status == 200 and ai.get("origin") == "deepseek_tool_plan", str(ai.get("origin")))
+    else:
+        ok &= check("AI 模式无 key 时被拒绝，不伪造模型规划",
+                    status == 400 and "api_key" in ai.get("error", "").lower(), str(ai.get("error")))
     status, unknown = call("/api/nonexistent")
     ok &= check("未知 API 返回 404", status == 404)
 

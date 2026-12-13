@@ -12,6 +12,8 @@ dist/
 # 本地环境变量（切勿提交）
 .env
 .env.*
+# 但配置模板要入库，供队友复制后填自己的值（模板里不得出现真实密钥）
+!.env.example
 # 真实运行输出（独立 run_id 目录）
 runs/
 .server.pid
@@ -25,3 +27,9 @@ __pycache__/
 *.py[cod]
 .server.pid
 packup_zyq.txt
+
+# 运行时产物：栅格分析落盘在此，不入库
+outputs/
+
+# 本地虚拟环境
+.venv/

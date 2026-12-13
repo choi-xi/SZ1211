@@ -6,6 +6,10 @@ from urllib.parse import urlparse, unquote, parse_qs
 from pathlib import Path
 import json, threading, mimetypes, uuid, traceback, copy
 import socket, os, sys, time, atexit, signal, subprocess
+try:
+    import proj_fix; proj_fix.fix_proj(verbose=False)   # 修 PROJ_LIB 被 PostGIS 抢占导致的 EPSG 报错
+except ImportError:
+    pass
 import pandas as pd
 import research as r
 import advanced_research as ar
@@ -13,12 +17,19 @@ import group_results as gr
 
 ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
 PLANS={}; JOBS={}; LOCK=threading.RLock()
+def _agent_llm_ready():
+    """AI 规划是否真的可用（有 key 且 openai 装得上）。失败一律视为不可用。"""
+    try:
+        from agent.planner import llm_ready
+        return bool(llm_ready())
+    except Exception:
+        return False
 def catalog():
     return {"city":r.CONFIG["city"],"dataset_id":r.CONFIG["dataset_id"],"years":list(r.YEARS),
             "regions":list(r.REGIONS.values()),"engine_signature":r.SIGNATURE,
             "steps":list(r.STEPS),"warnings":r.WARNINGS,"class_legend":r.GROUPS,
             "change_legend":r.CHANGE_COLORS,"cesium_local":(WEB/"vendor"/"cesium"/"Cesium.js").is_file(),
-            "ai_available":False}
+            "ai_available":_agent_llm_ready(),"agent_available":True}
 def launch(plan,transfer_from=None):
     rid=uuid.uuid4().hex
     job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
@@ -203,6 +214,10 @@ class Handler(BaseHTTPRequestHandler):
                     if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
             if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
+            if path.startswith("/api/agent"):
+                from agent import adapter
+                res=adapter.handle_get(path,parse_qs(urlparse(self.path).query))
+                return self.respond(res,404 if res.get("error") else 200)
             if path.startswith("/api/"):return self.respond({"error":"未知API"},404)
             return self.sendfile(WEB,path.lstrip("/") or "index.html")
         except Exception as exc:return self.respond({"error":str(exc)},500)
@@ -213,7 +228,10 @@ class Handler(BaseHTTPRequestHandler):
             if length>100000:raise ValueError("输入过长")
             b=json.loads(self.rfile.read(length))
             if path=="/api/plan":
-                if b.get("mode")=="ai":raise ValueError("DeepSeek / 6号 Agent 待接入；请使用本地确定性流程")
+                if b.get("mode")=="ai":
+                    from agent.planner import ai_plan
+                    p=ai_plan(b.get("question",""),b.get("start_year"),b.get("end_year"),
+                              b.get("region_id","all"))
                 else:p=r.make_plan(b["start_year"],b["end_year"],b["region_id"],question=b.get("question",""))
                 with LOCK:PLANS[p["plan_id"]]=p
                 return self.respond(p)
@@ -231,6 +249,12 @@ class Handler(BaseHTTPRequestHandler):
                 p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
                 p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
                 return self.respond({"run_id":launch(p,src["run_id"])})
+            if path.startswith("/api/agent/"):
+                from agent import adapter
+                if path=="/api/agent/plan":return self.respond(adapter.post_plan(b))
+                if path=="/api/agent/runs":return self.respond(adapter.post_runs(b))
+                if path=="/api/agent/chat":return self.respond(adapter.post_chat(b))
+                return self.respond({"error":"未知agent接口"},404)
             return self.respond({"error":"未知API"},404)
         except Exception as exc:return self.respond({"error":str(exc)},400)
 def serve(port=8011):

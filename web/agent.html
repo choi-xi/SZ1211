@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 分析助手 · 智析鹏城</title>
+<!-- 独立页面：不改 app.js / index.html，配色变量与 app.css 保持一致 -->
+<link rel="stylesheet" href="agent.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark">SZ<span>·</span></span>
+    <div>
+      <small>SHENZHEN URBAN SPATIAL LAB</small>
+      <h1>AI 分析助手 <span>6 号 Agent</span></h1>
+    </div>
+  </div>
+  <div class="right">
+    <span class="pill" id="statusPill"><i></i> 检查中…</span>
+    <a class="link" href="index.html">← 返回大屏</a>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- 左：LLM 对话 -->
+  <section class="card chat">
+    <div class="card-head">
+      <div>
+        <h3>对话分析</h3>
+        <p class="sub">一句话提问，助手调用工具取数后作答；每个数字都能追溯到某次调用</p>
+      </div>
+      <button class="ghost" id="clearBtn" title="清空当前对话">清空</button>
+    </div>
+
+    <div class="log" id="log">
+      <div class="empty" id="empty">
+        <p>试试这些问题：</p>
+        <div class="chips">
+          <button class="chip">比较 2000 年和 2023 年建设用地变化</button>
+          <button class="chip">新增建设用地主要来自哪些地类</button>
+          <button class="chip">建设用地重心这些年往哪移动</button>
+          <button class="chip">1980 到 2023 年 GDP 和人口变化</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="input" id="form">
+      <textarea id="q" rows="2" placeholder="例如：2000 到 2023 年深圳建设用地变化，并说明新增来自哪些地类"></textarea>
+      <button class="primary" id="send" type="submit">分析</button>
+    </form>
+    <p class="tip" id="tip"></p>
+  </section>
+
+  <!-- 右：确定性流程（不需要 key 也能演示） -->
+  <aside class="card flow">
+    <div class="card-head"><h3>连续执行（确定性流程）</h3></div>
+    <p class="sub">固定流程：制定计划 → 人工确认 → 真实计算 → 质量校验 → 导出。不需要 API key。</p>
+
+    <div class="form">
+      <div class="two">
+        <label>起始年<input id="startYear" type="number" value="2000" min="1980" max="2023"></label>
+        <label>结束年<input id="endYear" type="number" value="2023" min="1980" max="2023"></label>
+      </div>
+      <label>研究区域<select id="region"></select></label>
+      <button class="primary full" id="planBtn">1 / 制定计划</button>
+    </div>
+
+    <div id="planSlot"></div>
+    <div id="runSlot"></div>
+    <div id="resultSlot"></div>
+  </aside>
+</main>
+
+<script src="agent.js"></script>
+</body>
+</html>

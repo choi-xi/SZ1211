@@ -1,0 +1,143 @@
+/* agent.css —— AI 分析助手独立页
+   颜色变量与 app.css 的 V0.2 主题一致（--paper/--panel/--edge/--muted/--cyan/--warm/--fg），
+   但这里重新定义而不是 @import：避免继承 app.css 里把 body 设为 overflow:hidden 的全屏布局。 */
+:root{
+  --paper:#243a49; --panel:#142733; --edge:#4e68746b; --muted:#a6bbc4;
+  --cyan:#a2d5d7; --warm:#d8ac8a; --fg:#e6eef0;
+  --card:rgba(25,44,55,.94); --card2:rgba(15,31,43,.93); --line:#76929b54;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100dvh; background:
+    radial-gradient(1100px 620px at 78% -10%, #33566a55, transparent 62%),
+    linear-gradient(160deg,#243a49,#1c303d 60%,#1a2c38);
+  color:var(--fg); font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  padding:16px 18px 26px; display:flex; flex-direction:column; gap:14px;
+}
+small{color:var(--muted); letter-spacing:1.6px; font-size:9px; font-weight:600}
+h1{font-size:19px; margin:3px 0 0; letter-spacing:.5px}
+h1 span{font-size:12px; color:var(--muted); margin-left:6px; font-weight:400}
+h3{font-size:14px; margin:0; color:var(--cyan); letter-spacing:.2px}
+a{color:var(--cyan)}
+
+/* 顶栏 */
+.top{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:9px 14px 9px 10px; border:1px solid var(--line); border-radius:15px;
+  background:#122531c9; backdrop-filter:blur(14px); box-shadow:0 5px 24px #07172124;
+}
+.brand{display:flex; align-items:center; gap:11px}
+.mark{
+  font-size:15px; font-weight:800; color:var(--cyan); padding:8px 9px;
+  border:1px solid #71919b65; border-radius:9px; background:#1c3844aa;
+}
+.mark span{color:var(--warm)}
+.right{display:flex; align-items:center; gap:12px}
+.pill{
+  display:inline-flex; align-items:center; gap:7px; font-size:11px; color:#cad8dc;
+  border:1px solid #61798555; border-radius:999px; padding:6px 11px; background:#142a36b5;
+}
+.pill i{width:7px; height:7px; border-radius:50%; background:#8fa9b3}
+.pill.ok i{background:#7de6c8; box-shadow:0 0 10px #7de6c8}
+.pill.warn i{background:#ffad58; box-shadow:0 0 10px #ffad5899}
+.link{font-size:11px; text-decoration:none; border-bottom:1px solid #407887}
+
+/* 布局 */
+.grid{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(320px,.95fr); gap:14px; align-items:start}
+.card{
+  border:1px solid var(--line); border-radius:16px; padding:14px 15px;
+  background:linear-gradient(150deg,var(--card),var(--card2));
+  backdrop-filter:blur(18px); box-shadow:0 12px 38px #06162338;
+  display:flex; flex-direction:column; min-width:0;
+}
+.card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px}
+.sub{font-size:11px; color:var(--muted); margin:5px 0 10px; line-height:1.6}
+
+button{font:inherit; cursor:pointer; color:var(--fg); background:#122b3a; border:1px solid #325366;
+  border-radius:9px; padding:8px 12px; transition:border-color .15s,color .15s}
+button:hover{border-color:var(--cyan); color:var(--cyan)}
+button:disabled{opacity:.45; cursor:not-allowed}
+.primary{background:#133b47; border-color:#68d6db; color:#b6ffff}
+.ghost{background:transparent; border-color:#3f5c69; font-size:11px; padding:6px 10px}
+.full{width:100%}
+
+/* 对话区 */
+.chat{height:calc(100dvh - 132px)}
+.log{
+  flex:1; overflow:auto; min-height:160px; padding:6px 4px 4px; display:flex; flex-direction:column; gap:9px;
+  scrollbar-width:thin;
+}
+.empty{color:var(--muted); font-size:12px}
+.chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:9px}
+.chip{font-size:11px; padding:6px 10px; border-radius:999px; background:#16303f; border-color:#3f5c69; color:#cfe0e5}
+.msg{font-size:12.5px; line-height:1.72; padding:9px 11px; border-radius:11px; max-width:100%}
+.msg-user{align-self:flex-end; background:#1d4a58; border:1px solid #3f7684; color:#e2f7fa; max-width:82%}
+.msg-bot{background:#10222f; border:1px solid #2c4757}
+.msg-err{background:#3a1f1f; border:1px solid #7b3d3d; color:#ffb0a6}
+.md p{margin:6px 0}
+.md ul{margin:6px 0 6px 18px; padding:0}
+.md li{margin:3px 0}
+.md code{background:#0a1a24; padding:1px 5px; border-radius:4px; font-size:11.5px; color:#9fe3e6}
+.md table{border-collapse:collapse; width:100%; margin:8px 0; font-size:11.5px}
+.md th,.md td{border-bottom:1px solid var(--edge); padding:6px 5px; text-align:left}
+.md th{color:#a3beca}
+.md-h{margin:10px 0 4px; font-size:12px; color:var(--cyan)}
+
+/* 工具调用 */
+.tool{
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:11px;
+  border:1px solid #2c4757; border-left:2px solid #447785; background:#0d2533;
+  padding:6px 9px; border-radius:7px; color:#c8dbe1;
+}
+.tool b{color:#d3eff3; font-weight:600}
+.tool-args{color:var(--muted); font-size:10.5px; word-break:break-all}
+.tool-dot{width:12px; display:inline-block; text-align:center; color:var(--muted)}
+.tool-ok{border-left-color:#5fbf9d}
+.tool-ok .tool-dot{color:#5fbf9d}
+.tool-fail{border-left-color:#d97d6f}
+.tool-fail .tool-dot{color:#d97d6f}
+.tool-sum{flex-basis:100%; color:#a9c3cd; font-size:10.5px; line-height:1.55; margin-top:2px}
+
+.input{display:flex; gap:8px; margin-top:10px; align-items:stretch}
+textarea{
+  flex:1; resize:vertical; min-height:44px; background:#071722; color:#e1f0f3;
+  border:1px solid #355464; border-radius:9px; padding:9px; font-size:12.5px;
+}
+textarea:focus,select:focus,input:focus{outline:2px solid var(--cyan); outline-offset:1px}
+.tip{font-size:11px; color:var(--muted); margin:7px 0 0; min-height:15px}
+
+/* 确定性流程 */
+.form{display:grid; gap:9px}
+.form label{display:grid; gap:5px; font-size:11px; color:#a9c3d1}
+.form input,.form select{
+  background:#071722; color:#e1f0f3; border:1px solid #355464; border-radius:8px; padding:8px; width:100%;
+}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+#planSlot,#runSlot,#resultSlot{min-width:0}
+
+.plan{border:1px solid #355b6c; border-radius:9px; background:#0b2331; padding:11px; margin:11px 0}
+.plan h4{margin:0 0 6px; font-size:12px; color:var(--cyan)}
+.plan ol,.plan ul{margin:6px 0 6px 16px; padding:0; font-size:11px; color:#c3d7de; line-height:1.7}
+.note{border-left:2px solid #a58a58; background:#25302470; color:#ddca9c; padding:8px 10px;
+  font-size:11px; line-height:1.6; margin:8px 0; border-radius:4px}
+.steps{display:grid; gap:5px; margin:9px 0}
+.step{display:grid; grid-template-columns:15px 1fr auto; gap:6px; align-items:center;
+  background:#102734; border:1px solid #223f4d; border-radius:7px; padding:6px 8px; font-size:11px}
+.step .state{font-size:10px; color:#89a9b9}
+.step.success .state{color:#75dfba}
+.step.error .state{color:#ffb0a6}
+.step.running .state{color:#ffd18c}
+.metrics{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:9px 0}
+.metric{border:1px solid var(--edge); background:#102837a8; border-radius:8px; padding:8px}
+.metric small{letter-spacing:0; display:block; font-size:10px; color:var(--muted)}
+.metric strong{display:block; font-size:17px; color:#e9f6f8; font-variant-numeric:tabular-nums}
+.checks{font-size:11px; color:#86d9c1; line-height:1.7; margin:6px 0}
+.links{display:flex; flex-wrap:wrap; gap:9px; padding:5px 0}
+.links a{font-size:11px; text-decoration:none; border-bottom:1px solid #407887}
+
+@media(max-width:1000px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .chat{height:auto; max-height:none}
+  .log{max-height:52vh}
+}

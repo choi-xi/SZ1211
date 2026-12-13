@@ -7,9 +7,9 @@
 | 分支 | `feat/6-agent`（基于 `main` @ `775d5ff`） |
 | 提交 | `a3c2cd0` — `feat(6号): 接入唯一主 Agent 与 /api/agent/* 通用接口` |
 | 时间 | 2026-12-13 21:18:20 +0800 |
-| 规模 | 12 个文件，+1353 / −0 行 |
-| 完整 diff | 仓库内 `docs/agent_changelog.diff`（1461 行，68 KB） |
-| 审查状态 | 本地已提交，**尚未 push、尚未开 PR** |
+| 规模 | 当时 12 个文件 +1353/−0；全分支最终 22 个文件 +2886/−4（见第 9 节） |
+| 完整 diff | 不在仓库内，现场生成：`git diff origin/main..HEAD` |
+| 审查状态 | 已 push 到 `feat/6-agent` 并创建 PR |
 
 > 给审查者：本文件描述的是「一次提交的全貌」。请按第 5 节的检查清单逐条验证，凡是结论与代码不符的，以代码为准。
 
@@ -244,17 +244,16 @@ git switch feat/6-agent        # 或 git fetch origin feat/6-agent && git switch
 pip install -r config/requirements.txt -r config/agent_requirements.txt
 python engine/agent/smoke_test.py
 
-# 校验 docs/agent_changelog.diff 与本次提交是否逐字一致（该命令已实测无差异）：
-git show --format="commit %H%nAuthor: %an <%ae>%nDate: %ad%n%n%B" --date=iso HEAD > /tmp/x.diff
-diff -q /tmp/x.diff docs/agent_changelog.diff
+# 生成全分支差异（仓库不存快照，避免过时）：
+git diff origin/main..HEAD -- . ':(exclude)docs/agent_changelog.diff'
 ```
 
 ---
 
 ## 8. 附：本文件未覆盖的内容
 
-- `docs/agent_changelog.diff` 为 `git diff origin/main..HEAD` 的输出（已排除自身），
-  是「最终状态 vs main」的完整差异，可与 `git log -p` 交叉验证。
+- 完整的代码差异**不在仓库里**（快照会过时，且一个文件就占 3000 行，会把 PR 撑爆）。
+  需要时现场生成：`git diff origin/main..HEAD`，或逐提交看 `git log -p origin/main..HEAD`。
 - 更细的运行说明见 `engine/agent/README.md`；接口约定原文见 `integration/联调协议.md`、`integration/成果接入规范.md`。
 - 上一版 Agent 的实现与踩坑记录在 `深圳数据/agent_min/HANDOFF.md`（未入库，属开发副本）。
 

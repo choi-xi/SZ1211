@@ -17,12 +17,19 @@ import group_results as gr
 
 ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
 PLANS={}; JOBS={}; LOCK=threading.RLock()
+def _agent_llm_ready():
+    """AI 规划是否真的可用（有 key 且 openai 装得上）。失败一律视为不可用。"""
+    try:
+        from agent.planner import llm_ready
+        return bool(llm_ready())
+    except Exception:
+        return False
 def catalog():
     return {"city":r.CONFIG["city"],"dataset_id":r.CONFIG["dataset_id"],"years":list(r.YEARS),
             "regions":list(r.REGIONS.values()),"engine_signature":r.SIGNATURE,
             "steps":list(r.STEPS),"warnings":r.WARNINGS,"class_legend":r.GROUPS,
             "change_legend":r.CHANGE_COLORS,"cesium_local":(WEB/"vendor"/"cesium"/"Cesium.js").is_file(),
-            "ai_available":False}
+            "ai_available":_agent_llm_ready(),"agent_available":True}
 def launch(plan,transfer_from=None):
     rid=uuid.uuid4().hex
     job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
@@ -221,7 +228,10 @@ class Handler(BaseHTTPRequestHandler):
             if length>100000:raise ValueError("输入过长")
             b=json.loads(self.rfile.read(length))
             if path=="/api/plan":
-                if b.get("mode")=="ai":raise ValueError("DeepSeek / 6号 Agent 待接入；请使用本地确定性流程")
+                if b.get("mode")=="ai":
+                    from agent.planner import ai_plan
+                    p=ai_plan(b.get("question",""),b.get("start_year"),b.get("end_year"),
+                              b.get("region_id","all"))
                 else:p=r.make_plan(b["start_year"],b["end_year"],b["region_id"],question=b.get("question",""))
                 with LOCK:PLANS[p["plan_id"]]=p
                 return self.respond(p)

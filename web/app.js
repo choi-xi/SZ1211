@@ -17,7 +17,21 @@ function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(
 let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,groupMode="commercial",groupLegend=[],groupGeneration=0,matrixGeneration=0;
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
-let cameraInitialized=false,playing=false,tickerEventId=null,tickerOpen=false,studyBounds=null,marketYear=null;
+let cameraInitialized=false,playing=false,tickerEventId=null,tickerOpen=true,studyBounds=null,marketYear=null;
+/* 播放速度：查表避免浮点除法；pendingWrap 标记末年回绕首 tick；timer===null 表示 advance 正在 await */
+let playSpeed=1,pendingWrap=false;
+const PLAY_INTERVALS={0.5:4600,1:2300,2:1150,4:575};
+const WRAP_INTERVALS={0.5:240,1:120,2:60,4:30};
+function speedDelay(){return pendingWrap?WRAP_INTERVALS[playSpeed]:PLAY_INTERVALS[playSpeed]}
+function scheduleAdvance(generation){clearTimeout(timer);timer=setTimeout(()=>{advancePlayback(generation)},speedDelay())}
+async function advancePlayback(generation){
+    if(!playing||generation!==playGeneration)return;
+    timer=null;pendingWrap=false;
+    await setYear((idx+1)%catalog.years.length);
+    if(!playing||generation!==playGeneration)return;
+    scheduleAdvance(generation)
+}
+function setPlayButton(on){const b=$("btn-ht-auto");b.textContent=on?"Ⅱ":"▶";b.setAttribute("aria-label",on?"暂停播放":"自动播放")}
 const mutedBoundary="#b2c4bd";
 function legend(kind){
     const colors=kind==="group"?Object.fromEntries(groupLegend.map((v,i)=>[i,[v.label,v.color]])):kind==="change"?display.change_palette:{...display.land_palette,...(historyView==="trajectory"&&mode==="history"?{trajectory:["建设用地重心","#f0d4a0"]}:{})};
@@ -373,7 +387,7 @@ function updateTicker(year){
     };
     if(old&&!reduced){old.classList.add("is-exiting");setTimeout(commit,180)}else commit();
 }
-function stopPlay(){playing=false;playGeneration++;clearTimeout(timer);timer=null;$("btn-ht-auto").textContent="▶ 播放"}
+function stopPlay(){playing=false;playGeneration++;clearTimeout(timer);timer=null;pendingWrap=false;setPlayButton(false)}
 function syncTickerToggle(){const t=$("ticker-toggle");if(!t)return;t.setAttribute("aria-pressed",tickerOpen?"true":"false");t.setAttribute("aria-label",tickerOpen?"隐藏历史节点窗":"显示历史节点窗")}
 function closeTicker(){tickerOpen=false;tickerEventId=null;$("history-ticker").hidden=true;syncTickerToggle()}
 function openTicker(){tickerOpen=true;tickerEventId=null;updateTicker(catalog.years[idx]);syncTickerToggle()}
@@ -393,7 +407,7 @@ function setMode(m){
     if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
     mode=m;document.body.dataset.mode=m;
-    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input").forEach(el=>el.disabled=locked);
+    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input,#timeline select").forEach(el=>el.disabled=locked);
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
     if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode)}
@@ -456,7 +470,8 @@ async function init(){
         $("ht-dots").onclick=e=>{const b=e.target.closest("button");if(b&&!busy){stopPlay();setYear(Number(b.dataset.i))}};
         $("slider-ht").max=catalog.years.length-1;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
         $("btn-ht-prev").onclick=()=>{if(!busy){stopPlay();setYear(idx-1)}};$("btn-ht-next").onclick=()=>{if(!busy){stopPlay();setYear(idx+1)}};
-        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(!["history","market"].includes(mode)){await setMode("history")}playing=true;$("btn-ht-auto").textContent="Ⅱ 暂停";const generation=++playGeneration;updateTicker(catalog.years[idx]);const advance=async()=>{if(!playing||generation!==playGeneration)return;await setYear((idx+1)%catalog.years.length);if(!playing||generation!==playGeneration)return;timer=setTimeout(advance,2300)};timer=setTimeout(advance,idx===catalog.years.length-1?120:2300)};
+        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(!["history","market"].includes(mode)){await setMode("history")}playing=true;setPlayButton(true);const generation=++playGeneration;updateTicker(catalog.years[idx]);pendingWrap=idx===catalog.years.length-1;scheduleAdvance(generation)};
+        $("play-speed").onchange=e=>{playSpeed=Number(e.target.value);if(playing&&timer)scheduleAdvance(playGeneration)};
         $("nav").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.mode)};
         $("home").onclick=()=>{refit()};
         $("tilt").onclick=()=>{if(!viewer){toast("倾斜视角需要Cesium/WebGL");return}if(!lastMap)return;if(tilted){renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl,true);return}geo(lastMap.url).then(fc=>{const b=bbox(fc);const center=Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2);const range=Math.max(35000,Math.max(b[2]-b[0],b[3]-b[1])*150000);viewer.camera.lookAt(center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),range));viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);tilted=true;viewer.scene.requestRender()}).catch(e=>toast(e.message))};

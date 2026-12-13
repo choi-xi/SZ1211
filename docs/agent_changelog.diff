@@ -1,0 +1,1461 @@
+commit a3c2cd0bb394d549d48433fda1a2a8856b98deed
+Author: TV0312 <3569547565qaq@gmail.com>
+Date: 2026-12-13 21:18:20 +0800
+
+feat(6号): 接入唯一主 Agent 与 /api/agent/* 通用接口
+
+- engine/agent/: contract 契约、bridge 桥接 2 号已有工具、tools 12 个工具注册、
+  mini_agent 主循环、adapter 适配层、smoke_test 自测
+- server.py 仅加 11 行：GET/POST /api/agent/* 懒加载转交 adapter，不动原历史工作流
+- 结果按 integration/联调协议.md 通用 result 输出，产物仍走既有 /runs/{run_id}/{file}
+- engine/proj_fix.py: 修 PROJ_LIB 被 PostGIS 抢占导致所有坐标转换报 EPSG unknown
+- grid_median 增加 min_count=3 默认值，剔除 n<3 的稀疏网格（口径修正，见 README）
+- 自测：python engine/agent/smoke_test.py 全通过；tests/acceptance_api.py 仍 PASS
+
+
+diff --git a/.gitignore b/.gitignore
+index 3a16af6..4e73570 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -25,3 +25,9 @@ __pycache__/
+ *.py[cod]
+ .server.pid
+ packup_zyq.txt
++
++# 运行时产物：栅格分析落盘在此，不入库
++outputs/
++
++# 本地虚拟环境
++.venv/
+diff --git a/config/agent_requirements.txt b/config/agent_requirements.txt
+new file mode 100644
+index 0000000..5aece9b
+--- /dev/null
++++ b/config/agent_requirements.txt
+@@ -0,0 +1,12 @@
++# 6 号 Agent 的额外依赖（平台本体依赖见 config/requirements.txt）
++#
++# 安装：
++#   pip install -r config/requirements.txt -r config/agent_requirements.txt
++#
++# 说明：只有 /api/agent/chat（LLM 工具链）需要下面这些；
++#       /api/agent/plan 与 /api/agent/runs 是纯本地确定性计算，不装也能跑。
++
++openai>=1.40
++pydantic>=2          # openai 新版的硬依赖，缺了会 import 失败
++# openai 客户端解 brotli 时会传 output_buffer_limit，1.1.x 的 brotlicffi 不认这个参数
++brotlicffi>=1.2.0
+diff --git a/engine/agent/README.md b/engine/agent/README.md
+new file mode 100644
+index 0000000..b680460
+--- /dev/null
++++ b/engine/agent/README.md
+@@ -0,0 +1,84 @@
++# engine/agent —— 6 号 Agent
++
++唯一主 Agent 层。职责见 `integration/联调协议.md` §1：**工具注册、连续执行、输入输出传递、人工确认、异常恢复、运行记录**，结果通过 API 交给 2 号。
++不另起第二套任务引擎，计算全部复用 `engine/research.py`。
++
++## 目录
++
++```
++engine/agent/
++├── contract.py     接口契约：ok()/fail()/guard/check。所有工具必须按它返回
++├── bridge.py       把 2 号已有的 history_tools / advanced_research 转成契约形状（不复制数据）
++├── tools.py        工具注册表：12 个工具的 JSON Schema + dispatch
++├── mini_agent.py   Agent 主循环（DeepSeek 函数调用），命令行 REPL
++├── adapter.py      /api/agent/* 适配层，把结果转成协议通用 result
++└── smoke_test.py   自测：计划 → 确认 → 执行 → 结果校验
++```
++
++## 跑起来
++
++```powershell
++# 仓库根目录
++pip install -r config/requirements.txt -r config/agent_requirements.txt
++
++python engine/agent/smoke_test.py        # 不需要 key，验证接口与计算链路
++python engine/agent/mini_agent.py --dry-run   # 不需要 key，验证工具链路
++$env:DEEPSEEK_API_KEY="sk-xxx"
++python engine/agent/mini_agent.py        # 交互模式（需要 key）
++.\run.bat                                # 平台本体，agent 接口在同端口下
++```
++
++租金类工具需要课程原始数据目录（含 `03类型三：小区信息数据`）。仓库里没有这些大文件，按以下顺序自动查找，也可显式指定：
++
++```powershell
++$env:SZ_DATA_DIR="D:\文件\课程\大三上\数据挖掘导论\深圳数据"
++```
++
++查找顺序：`SZ_DATA_DIR` → `<repo>/raw` → `<repo 同级>/深圳数据` → 仓库根。
++
++## 接口
++
++两条路径分工不同，**不要混淆成「模型自主规划已验证」**：
++
++| 接口 | 说明 | 需要 key |
++|---|---|---|
++| `GET /api/agent/tools` | 已注册工具清单 | 否 |
++| `POST /api/agent/plan` | `{question,parameters:{start_year,end_year,region_id}}` → 计划 + 年份修正建议 + `requires_confirmation` | 否 |
++| `POST /api/agent/runs` | `{plan_id,confirmed:true}` → `run_id`；未确认一律拒绝 | 否 |
++| `GET /api/agent/runs/{run_id}` | `{state,events,result,message}` | 否 |
++| `POST /api/agent/chat` | `{question,dry_run}` → LLM 工具链一次闭环，返回事件序列 + 回答 | 是 |
++
++`plan/runs` 走 `research.make_plan / run_workflow` 的确定性流程：可复现、有质量校验、2011 这类无效年会被修正并要求人工确认。
++`chat` 走 DeepSeek 函数调用：模型自己选工具，每一步计入 events，可在前端逐条展示。
++
++结果结构（协议 §4 通用 result）：
++
++```json
++{"dataset_id","workflow_id","engine_signature","parameters",
++ "metrics":[...],"artifacts":[...],"checks":{},"warnings":[],"summary"}
++```
++
++产物通过既有 `GET /runs/{run_id}/{file}` 下载，不新开静态目录。
++
++## 加一个新工具（三步）
++
++1. 在 `tools.py` 写函数，用 `@guard`，返回 `ok() / fail()`；
++2. 在 `TOOLS` 里加 schema —— `description` 必须写清「什么时候用 / 什么时候不要用」，这是模型唯一的决策依据；
++3. 在 `_REGISTRY` 里登记函数名。
++
++不要改 `mini_agent.py` 的循环。用 `python engine/agent/smoke_test.py` 回归。
++
++## 已知限制（写进报告，不要藏）
++
++- `/api/agent/chat` 是一次性返回，不是流式；前端要逐字效果需要再补 SSE。
++- `chat` 的步骤记录没有做 run_id 目录落盘，只有 `plan/runs` 有完整 trace。
++- 三类租金的坐标基准（WGS84 / GCJ-02）与时点（2023/2024/2025）尚未统一，跨类型比较在此之前不可用。
++- 租金工具只在原始数据目录存在时可用；仓库内只有历史与栅格数据。
++- `tools.py` 的 `grid_median` 默认 `min_count=3`，会剔除稀疏网格；这与旧版（不过滤）结果不同，属于口径修正。
++
++## 环境坑
++
++- `PROJ_LIB` 被 PostGIS/PostgreSQL 设成它自己的旧 proj 目录时，rasterio 所有坐标转换会报
++  `The EPSG code is unknown ... from another PROJ installation`。
++  `engine/proj_fix.py` 已在进程内改指回 rasterio 自带 proj_data；如果需要彻底解决，把系统环境变量 `PROJ_LIB` 删掉。
++- `contract.py` 的 `@guard` 只接受关键字参数（`fn(**kwargs)`），调用工具时一律 `fn(**args)`，不要传位置参数。
+diff --git a/engine/agent/__init__.py b/engine/agent/__init__.py
+new file mode 100644
+index 0000000..b85b50f
+--- /dev/null
++++ b/engine/agent/__init__.py
+@@ -0,0 +1,8 @@
++# -*- coding: utf-8 -*-
++"""6 号 Agent：唯一主 Agent 层。
++
++边界（见 integration/联调协议.md）：
++- 只做「计划 → 人工确认 → 执行 → 记录」这一条链路，不另起第二套任务引擎；
++- 复用 engine/research.py 的确定性计算，本包只负责编排、校验、事件与结果适配；
++- 通过 engine/server.py 的 /api/agent/* 暴露给 2 号前端，结果结构与前端解耦。
++"""
+diff --git a/engine/agent/adapter.py b/engine/agent/adapter.py
+new file mode 100644
+index 0000000..7d7fbdd
+--- /dev/null
++++ b/engine/agent/adapter.py
+@@ -0,0 +1,215 @@
++# -*- coding: utf-8 -*-
++"""agent 与平台之间的适配层（只此一层，不另起第二套任务引擎）。
++
++对应 integration/联调协议.md §4 拟定的通用接口：
++    GET  /api/agent/tools                 工具清单（模型能看见的 schema）
++    POST /api/agent/plan                  {question,dataset_id,parameters} → 计划（含修正建议）
++    POST /api/agent/runs                  {plan_id,confirmed:true}       → run_id
++    GET  /api/agent/runs/{run_id}         → {state,events,result,message}
++    POST /api/agent/chat                  {question,dry_run}             → LLM 工具链一次闭环
++
++两条路径的分工要写清楚，否则会被误读成「模型自主规划已验证」：
++- plan/runs 走 engine/research.py 的确定性流程，真实、可复现、不需要 API key；
++- chat 走 DeepSeek 函数调用，模型自己选工具，需要 key，步骤记录在 events 里。
++
++结果结构按协议给的通用 result：
++    dataset_id, workflow_id, engine_signature, parameters,
++    metrics[], artifacts[], checks{}, warnings[], summary
++"""
++
++from __future__ import annotations
++
++import copy
++import sys
++import threading
++import uuid
++from pathlib import Path
++
++ENGINE = Path(__file__).resolve().parents[1]
++AGENT_DIR = Path(__file__).resolve().parent
++for _p in (ENGINE, AGENT_DIR):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++from proj_fix import fix_proj            # noqa: E402
++
++fix_proj(verbose=False)                  # 进程内修 PROJ 冲突，见 engine/proj_fix.py
++
++import research as r                     # noqa: E402
++
++PLANS: dict = {}
++RUNS: dict = {}
++LOCK = threading.RLock()
++
++DATASET_ID = "land-change-v1"
++
++
++def _now() -> str:
++    return r.now()
++
++
++def _normalize_event(ev: dict) -> dict:
++    """把 research 的事件补成协议约定的字段，前端不必猜结构。"""
++    out = {
++        "step": ev.get("step"),
++        "tool": ev.get("step"),          # 历史工作流里 step 即工具，保留两个键方便前端沿用
++        "state": ev.get("state"),
++        "input": ev.get("inputs") or ev.get("input") or {},
++        "output": ev.get("output"),
++        "timestamp": ev.get("time") or _now(),
++        "elapsed_ms": ev.get("elapsed_ms"),
++        "message": ev.get("message"),
++    }
++    return out
++
++
++def _adapt_result(run_id: str, plan: dict, raw: dict) -> dict:
++    """把 research 的历史专用结果，转成协议要求的通用 result。"""
++    s = raw.get("stats") or {}
++    metrics = [
++        {"label": "起始建设用地", "value": s.get("start_km2"), "unit": "km²"},
++        {"label": "结束建设用地", "value": s.get("end_km2"), "unit": "km²"},
++        {"label": "新增", "value": s.get("gain_km2"), "unit": "km²"},
++        {"label": "转出", "value": s.get("loss_km2"), "unit": "km²"},
++        {"label": "净增", "value": s.get("net_km2"), "unit": "km²"},
++        {"label": "年均净增", "value": s.get("annual_net_km2"), "unit": "km²/年"},
++        {"label": "有效网格数", "value": raw.get("valid_cells"), "unit": "格"},
++    ]
++    artifacts = [
++        {"type": Path(name).suffix.lstrip("."), "relative_url": f"/runs/{run_id}/{name}", "label": k}
++        for k, name in (raw.get("artifacts") or {}).items()
++    ]
++    summary = (f"{raw['years'][0]}–{raw['years'][1]} 建设用地 {s.get('start_km2', 0):.2f}→"
++               f"{s.get('end_km2', 0):.2f} km²，净增 {s.get('net_km2', 0):+.2f} km²"
++               f"（{raw.get('region', {}).get('label', '')}）")
++    return {
++        "dataset_id": raw.get("dataset_id", DATASET_ID),
++        "workflow_id": run_id,
++        "engine_signature": raw.get("engine_signature"),
++        "parameters": {"start_year": plan["start_year"], "end_year": plan["end_year"],
++                       "region_id": plan["region_id"], "requested_years": plan["requested_years"],
++                       "origin": plan.get("origin")},
++        "metrics": metrics,
++        "artifacts": artifacts,
++        "checks": raw.get("checks") or {},
++        "warnings": raw.get("warnings") or [],
++        "summary": summary,
++        "region": raw.get("region"),
++        "centroids": raw.get("centroids"),
++    }
++
++
++def handle_get(query_path: str, query: dict) -> dict:
++    """GET /api/agent/* 的统一入口，返回可 JSON 序列化的 dict。调用方负责写响应。"""
++    if query_path == "/api/agent/tools":
++        from tools import TOOLS
++        return {"count": len(TOOLS),
++                "tools": [{"name": t["function"]["name"],
++                           "description": t["function"]["description"]} for t in TOOLS]}
++
++    if query_path.startswith("/api/agent/runs/"):
++        rid = query_path[len("/api/agent/runs/"):].strip("/")
++        with LOCK:
++            job = copy.deepcopy(RUNS.get(rid))
++        if job is None:
++            f = r.RUNS / rid / "job.json"
++            if len(rid) == 32 and all(c in "0123456789abcdef" for c in rid) and f.is_file():
++                import json
++                job = json.loads(f.read_text(encoding="utf-8"))
++        if job is None:
++            return {"error": "运行不存在"}
++        return {"run_id": rid, "state": job.get("state"), "events": job.get("events", []),
++                "result": job.get("result"), "message": job.get("message"),
++                "plan": job.get("plan")}
++
++    return {"error": "未知 agent 接口"}
++
++
++def post_plan(body: dict) -> dict:
++    """生成计划但不执行；有年份修正时必须人工确认后再跑。"""
++    params = body.get("parameters") or {}
++    start = params.get("start_year", body.get("start_year"))
++    end = params.get("end_year", body.get("end_year"))
++    region = params.get("region_id", body.get("region_id", "all"))
++    try:
++        start, end = int(start), int(end)
++    except (TypeError, ValueError):
++        raise ValueError("start_year / end_year 必须是整数")
++    plan = r.make_plan(start, end, region, question=str(body.get("question", ""))[:2000])
++    with LOCK:
++        PLANS[plan["plan_id"]] = plan
++    return {
++        "plan_id": plan["plan_id"],
++        "dataset_id": plan["dataset_id"],
++        "pipeline": plan["pipeline"],
++        "engine_signature": plan["engine_signature"],
++        "steps": plan["steps"],
++        "parameters": {"start_year": plan["start_year"], "end_year": plan["end_year"],
++                       "region_id": plan["region_id"], "requested_years": plan["requested_years"]},
++        "corrections": plan["corrections"],
++        "warnings": plan["warnings"],
++        "requires_confirmation": True,
++    }
++
++
++def post_runs(body: dict) -> dict:
++    """确认后启动后台执行，返回 run_id；未确认一律拒绝。"""
++    with LOCK:
++        plan = copy.deepcopy(PLANS.get(body.get("plan_id")))
++    if plan is None:
++        raise ValueError("计划不存在，请先调用 /api/agent/plan")
++    if body.get("confirmed") is not True:
++        raise ValueError("必须人工确认（confirmed:true）后才能执行")
++    plan["approval"] = {"confirmed": True, "time": _now(), "corrections": plan["corrections"]}
++    return {"run_id": _launch(plan)}
++
++
++def _launch(plan: dict) -> str:
++    rid = uuid.uuid4().hex
++    job = {"run_id": rid, "state": "running", "plan": plan, "events": []}
++    with LOCK:
++        RUNS[rid] = job
++
++    def emit(ev):
++        with LOCK:
++            job["events"].append(_normalize_event(ev))
++
++    def worker():
++        d = r.RUNS / rid
++        try:
++            d.mkdir(parents=True, exist_ok=True)
++            r.dump(d / "plan.json", plan)
++            raw = r.run_workflow(plan, d, emit)
++            result = _adapt_result(rid, plan, raw)
++            r.dump(d / "agent_result.json", result)
++            with LOCK:
++                job.update(state="success", result=result)
++        except Exception as exc:                      # noqa: BLE001
++            with LOCK:
++                job.update(state="error", message=f"{type(exc).__name__}: {exc}")
++        finally:
++            import json
++            with LOCK:
++                (d / "job.json").write_text(
++                    json.dumps(job, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
++
++    threading.Thread(target=worker, daemon=True).start()
++    return rid
++
++
++def post_chat(body: dict) -> dict:
++    """LLM 工具链一次闭环。返回完整事件序列与最终回答（v1 非流式，便于前端先跑通）。"""
++    question = str(body.get("question") or "").strip()
++    if not question:
++        raise ValueError("question 不能为空")
++    dry = bool(body.get("dry_run"))
++
++    import mini_agent
++    events, answer = [], ""
++    for ev in mini_agent.run_events(question, dry_run=dry, verbose=False):
++        events.append({"kind": ev.get("type"), "timestamp": _now(), **{
++            k: v for k, v in ev.items() if k != "type"}})
++        if ev["type"] == "answer":
++            answer = ev["text"]
++    return {"question": question, "dry_run": dry, "events": events, "answer": answer,
++            "tools_used": [e["name"] for e in events if e["kind"] == "tool_call"]}
+diff --git a/engine/agent/bridge.py b/engine/agent/bridge.py
+new file mode 100644
+index 0000000..c592e8c
+--- /dev/null
++++ b/engine/agent/bridge.py
+@@ -0,0 +1,140 @@
++# -*- coding: utf-8 -*-
++"""把 engine/ 下已有的历史与高级研究工具，桥接成 agent 的 ok/fail 契约。
++
++为什么要有这一层：
++- engine/history_tools.py 返回 {"status":"success","tool":...,"data":...}，是 2 号的口径；
++- engine/advanced_research.py 返回 {"status":"success","data":...}，同口径；
++- agent 要的是 {"ok","summary","data","artifacts","warnings"}，且 summary 必须是一句中文结论。
++
++所以这里只做「形状转换 + 写一句人话总结」，不重算任何数字、不改任何数据路径。
++数字全部来自被调用的原工具，可回溯。
++"""
++
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++
++from contract import fail, guard, ok
++
++ENGINE = Path(__file__).resolve().parents[1]
++ROOT = ENGINE.parent
++if str(ENGINE) not in sys.path:          # server.py 作为入口时已在 sys.path，独立跑时补上
++    sys.path.insert(0, str(ENGINE))
++
++from proj_fix import fix_proj            # noqa: E402
++
++fix_proj()                               # 必须在 import rasterio 依赖链之前
++
++import advanced_research as ar          # noqa: E402
++import history_tools as ht              # noqa: E402
++
++
++def _unwrap(result: dict):
++    """统一解包 2 号工具的 status 口径；失败原样抬成异常交给 @guard 转 fail()。"""
++    if result.get("status") != "success":
++        raise ValueError(result.get("message") or "本地分析失败")
++    return result.get("data", {})
++
++
++@guard
++def get_data_catalog() -> dict:
++    """查询历史与宏观模块的数据覆盖范围、真实栅格年份与限制。"""
++    d = _unwrap(ht.run_tool("get_data_catalog", {}))
++    yrs = d.get("landuse_observed_years", [])
++    return ok(
++        f"数据覆盖：经济 {d['economy_years'][0]}–{d['economy_years'][1]}，"
++        f"出让金 {d['land_revenue_years'][0]}–{d['land_revenue_years'][1]}，"
++        f"真实栅格 {len(yrs)} 期（{yrs[0]}–{yrs[-1]}）",
++        d, warnings=d.get("warnings", []))
++
++
++@guard
++def analyze_economy(start_year: int = 1980, end_year: int = 2023) -> dict:
++    """深圳名义 GDP、年末常住人口与三次产业占比的年度序列。"""
++    d = _unwrap(ht.run_tool("analyze_economy", {"start_year": start_year, "end_year": end_year}))
++    s = d["summary"]
++    return ok(
++        f"深圳 {start_year}–{end_year} 年：GDP {s['gdp_start_100m_cny']:.1f}→{s['gdp_end_100m_cny']:.1f} 亿元，"
++        f"常住人口 {s['population_start_10k']:.1f}→{s['population_end_10k']:.1f} 万人（当年价，非实际增速）",
++        d, warnings=d.get("warnings", []))
++
++
++@guard
++def analyze_land_revenue(start_year: int = 1999, end_year: int = 2022) -> dict:
++    """土地出让金年度变化与候选转折节点（描述性，非显著性检验）。"""
++    d = _unwrap(ht.run_tool("analyze_land_revenue", {"start_year": start_year, "end_year": end_year}))
++    s = d["summary"]
++    tail = ""
++    if s.get("largest_yoy_candidate"):
++        p = s["largest_yoy_candidate"]
++        tail = f"；区间内最大同比在 {p['year']} 年（+{p['yoy_pct']:.1f}%），仅为候选节点"
++    return ok(
++        f"土地出让金 {start_year}–{end_year}：峰值 {s['max_year']} 年、谷值 {s['min_year']} 年{tail}",
++        d, warnings=d.get("warnings", []))
++
++
++@guard
++def analyze_land_evolution(start_year: int = 1980, end_year: int = 2023) -> dict:
++    """建设用地面积与面积重心轨迹，只用真实观测年，不插值。"""
++    d = _unwrap(ht.run_tool("analyze_land_evolution", {"start_year": start_year, "end_year": end_year}))
++    rec = d.get("records") or []
++    if not rec:
++        return fail(f"{start_year}–{end_year} 区间内没有真实栅格观测年", {"observed": d.get("actual_observed_years", [])})
++    a, b = rec[0], rec[-1]
++    return ok(
++        f"建设用地 {a['year']} 年 {a['builtup_grid_area_km2']:.1f} km² → "
++        f"{b['year']} 年 {b['builtup_grid_area_km2']:.1f} km²（{len(rec)} 期真实观测，未插值）",
++        d, warnings=d.get("warnings", []))
++
++
++@guard
++def compare_landuse(start_year: int = 2000, end_year: int = 2023) -> dict:
++    """两期真实观测的建设用地增减、地类转移与变化栅格。"""
++    d = _unwrap(ht.run_tool("compare_landuse", {"start_year": start_year, "end_year": end_year}))
++    s = d["summary"]
++    art = d.get("change_raster")
++    artifacts = [str(ROOT / art)] if art and (ROOT / art).is_file() else []
++    return ok(
++        f"{start_year}→{end_year} 建设用地 {s['start_area_km2']:.1f}→{s['end_area_km2']:.1f} km²；"
++        f"新增 {s['gained_km2']:.1f}、转出 {s['lost_km2']:.1f}、净增 {s['net_change_km2']:+.1f} km²",
++        d, artifacts=artifacts, warnings=d.get("warnings", []))
++
++
++@guard
++def get_history_events(start_year: int = 1980, end_year: int = 2025) -> dict:
++    """检索城市发展事件、政策与规划背景节点。"""
++    d = _unwrap(ht.run_tool("get_history_events", {"start_year": start_year, "end_year": end_year}))
++    n = len(d.get("records") or [])
++    return ok(f"{start_year}–{end_year} 年共 {n} 条城市发展与规划事件（背景线索，非因果证据）",
++              d, warnings=d.get("warnings", []))
++
++
++@guard
++def transition_matrix(start_year: int = 1980, end_year: int = 2023) -> dict:
++    """两期地类转移矩阵（行=起始类，列=目标类）。"""
++    d = _unwrap(ar.run_advanced_tool("transition_matrix",
++                                     {"start_year": start_year, "end_year": end_year}))
++    return ok(
++        f"{start_year}→{end_year} 转移矩阵：建设用地新增 {d['gain_km2']:.1f}、"
++        f"转出 {d['loss_km2']:.1f}、净增 {d['net_km2']:+.1f} km²",
++        d, warnings=d.get("warnings", []))
++
++
++@guard
++def centroid_trajectory() -> dict:
++    """12 期建设用地几何重心轨迹（不是租金或功能中心）。"""
++    d = _unwrap(ar.run_advanced_tool("centroid_trajectory", {}))
++    return ok(
++        f"建设用地重心 1980→2023 累计位移 {d['net_km']:.2f} km，轨迹总长 {d['path_km']:.2f} km",
++        {k: v for k, v in d.items() if k != "geojson"},
++        warnings=d.get("warnings", []))
++
++
++@guard
++def land_market_stages() -> dict:
++    """土地出让金的探索性两阶段划分（按最大年度同比，非结构断点检验）。"""
++    d = _unwrap(ar.run_advanced_tool("land_market_stages", {}))
++    return ok(
++        f"出让金候选节点 {d['pivot_year']} 年（同比 +{d['pivot_growth_pct']:.1f}%），据此划分两阶段作描述",
++        d, warnings=d.get("warnings", []))
+diff --git a/engine/agent/contract.py b/engine/agent/contract.py
+new file mode 100644
+index 0000000..5d9667a
+--- /dev/null
++++ b/engine/agent/contract.py
+@@ -0,0 +1,82 @@
++# -*- coding: utf-8 -*-
++"""接口契约：所有人交付的分析函数都按这一份写，agent 才能不改一行地接上。
++
++交给组员时只需说三句话：
++1. 函数签名固定为 (dataset: str, **params) → dict，不要 *args，不要交互输入；
++2. 返回值必须用 ok() / fail() 造，不许自己拼字典；
++3. 函数上不加 try/except，异常交给 guard 统一兜。
++
++自己写完，跑一下 python contract.py 自检，通过才算交付。
++"""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++REQUIRED_KEYS = ("ok", "summary", "data", "artifacts", "warnings")
++
++
++def ok(summary: str, data: dict | None = None,
++       artifacts: list[str] | None = None, warnings: list[str] | None = None) -> dict:
++    """成功返回。summary 是给人看的一句话结论，data 是给模型看的结构化结果。"""
++    return {"ok": True, "summary": summary, "data": data or {},
++            "artifacts": artifacts or [], "warnings": warnings or []}
++
++
++def fail(summary: str, data: dict | None = None) -> dict:
++    """失败返回。summary 要写清“为什么失败 + 模型下一步可以怎么改”，它会照着读。"""
++    return {"ok": False, "summary": summary, "data": data or {},
++            "artifacts": [], "warnings": []}
++
++
++def check(result) -> dict:
++    """校验返回值合同。不合格直接报错，避免带病函数混进 agent。"""
++    if not isinstance(result, dict):
++        raise TypeError(f"返回值必须是 dict，实际是 {type(result).__name__}")
++    missing = [k for k in REQUIRED_KEYS if k not in result]
++    if missing:
++        raise ValueError(f"缺少必需字段 {missing}，用 ok()/fail() 构造返回值")
++    if not isinstance(result["summary"], str) or not result["summary"].strip():
++        raise ValueError("summary 必须是非空字符串")
++    if not isinstance(result["data"], dict):
++        raise ValueError("data 必须是 dict")
++    if not isinstance(result["artifacts"], list):
++        raise ValueError("artifacts 必须是 list（图/表的相对路径）")
++    for p in result["artifacts"]:
++        if not Path(p).exists():
++            raise FileNotFoundError(f"artifacts 里写的文件不存在：{p}")
++    json.dumps(result, ensure_ascii=False)   # 必须能被 agent 直接序列化回填给模型
++    return result
++
++
++def guard(fn):
++    """把任何异常转成 fail()。agent 的循环不能因为一个函数报错就整体崩掉。"""
++    def wrapper(**kwargs):
++        try:
++            return check(fn(**kwargs))
++        except Exception as e:  # noqa: BLE001
++            return fail(f"{fn.__name__} 执行失败：{type(e).__name__}: {e}")
++    wrapper.__name__ = getattr(fn, "__name__", "tool")
++    wrapper.__doc__ = getattr(fn, "__doc__", "")
++    return wrapper
++
++
++def self_test(fn, **sample_kwargs) -> str:
++    """交付前自检：结构对不对、能不能序列化、异常有没有被兜住。"""
++    r = fn(**sample_kwargs)
++    check(r)
++    bad = fn(**{"dataset": "__不存在的__"})       # 故意传错，应当返回 ok=False 而不是抛异常
++    assert bad["ok"] is False, "传错参数时应当返回 fail()，不要抛异常"
++    return f"✓ {fn.__name__} 通过：ok={r['ok']}，data 键={list(r['data'])[:6]}"
++
++
++if __name__ == "__main__":
++    @guard
++    def demo(dataset: str = "residential", **params):
++        """样例函数，说明一个合格的工具长什么样。"""
++        if dataset != "residential":
++            return fail(f"不认识的数据集 {dataset}", {"supported": ["residential"]})
++        return ok(f"{dataset}：假数据 {params.get('n', 10)} 行", {"rows": params.get("n", 10)})
++
++    print(self_test(demo, dataset="residential"))
+diff --git a/engine/agent/mini_agent.py b/engine/agent/mini_agent.py
+new file mode 100644
+index 0000000..82b8ebe
+--- /dev/null
++++ b/engine/agent/mini_agent.py
+@@ -0,0 +1,266 @@
++# -*- coding: utf-8 -*-
++"""6 号 Agent 主循环：自然语言任务 → DeepSeek 解析 → 调本地工具 → 回填 → 出结论。
++
++跑法（在仓库根目录）：
++    PowerShell:  $env:DEEPSEEK_API_KEY="sk-xxx"
++    python engine/agent/mini_agent.py                 # 交互模式
++    python engine/agent/mini_agent.py "2000到2023建设用地变化"   # 单次
++    python engine/agent/mini_agent.py --dry-run       # 不联网，验证工具链路
++
++设计要点见文末注释。数字全部来自工具返回值，模型只做「选什么工具 + 怎么组织」。
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import sys
++from pathlib import Path
++
++from tools import TOOLS, dispatch
++
++MODEL = os.environ.get("DS_MODEL", "deepseek-v4-flash")
++BASE_URL = "https://api.deepseek.com"
++MAX_ROUNDS = 8
++
++# 不带参数运行时用的任务。改这一行就能改默认行为。
++DEFAULT_TASK = "比较 2000 年和 2023 年深圳建设用地变化，并说明新增建设用地主要来自哪些地类"
++
++SYSTEM_PROMPT = """你是「深圳城市功能空间格局与历史演变」研究的数据分析助手。按以下规则工作：
++
++1. 凡是需要数据事实，必须调用工具获取；不允许凭记忆、常识或猜测给出数字。
++2. 先根据需求选择工具分类：
++   - 租金空间分布：先看数据位置（list_datasets），再看表结构（inspect_table），确认字段可用后再做网格聚合（grid_median）。
++   - 城市历史与宏观分析：先查数据目录（get_data_catalog），再按需调用宏观经济（analyze_economy）、土地出让金（analyze_land_revenue）、建设用地演变（analyze_land_evolution）、用地对比（compare_landuse）与历史事件（get_history_events）。
++   - 地类转移与重心：transition_matrix 看新增建设用地的来源地类；centroid_trajectory 看建设用地几何重心轨迹；land_market_stages 看出让金的两阶段描述。
++3. 年份只能用真实观测年：1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023。用户给了 2011 这类年份时，工具会报错并给可用年份，照它给的建议年重试，不要插值。
++4. 一次只做当前必要的一步，拿到结果再决定下一步。
++5. 工具返回 ok=false 时，读 summary 里的错误信息，换参数或换工具重试一次；不要原样重复调用。
++6. 最终用中文回答，写清三件事：用了哪些工具、关键数值是多少、结论的边界与注意事项（warnings）。
++7. 建设用地重心不是租金中心；单期不同年份的中心差异不能论证时间迁移；不同类型租金单位可能不同。这些边界必须写进结论。
++8. 数据不足就直接说不足，不要编造。"""
++
++
++def _load_key() -> str | None:
++    """先读环境变量，再读本目录下的 .env（每行一个 KEY=VALUE）。"""
++    key = os.environ.get("DEEPSEEK_API_KEY")
++    if key:
++        return key.strip()
++    env_file = Path(__file__).with_name(".env")
++    if env_file.exists():
++        # utf-8-sig：PowerShell 写出的文件可能带 BOM，普通 utf-8 读出来键名会带 \ufeff
++        for line in env_file.read_text(encoding="utf-8-sig").splitlines():
++            line = line.strip().lstrip("\ufeff")
++            if not line or line.startswith("#") or "=" not in line:
++                continue
++            k, v = line.split("=", 1)
++            if k.strip() == "DEEPSEEK_API_KEY":
++                return v.strip().strip('"').strip("'")
++    return None
++
++
++def _client():
++    key = _load_key()
++    if not key:
++        sys.exit("未找到 DEEPSEEK_API_KEY（设环境变量，或在本目录 .env 里写一行）")
++    try:
++        from openai import OpenAI          # 延迟导入：dry-run 不需要装 openai
++    except ImportError as e:
++        sys.exit(f"导入 openai 失败（{e}）\n"
++                 f"用这个解释器装：{sys.executable} -m pip install -r config/agent_requirements.txt")
++    return OpenAI(api_key=key, base_url=BASE_URL)
++
++
++def _dry_run_message(round_no: int):
++    """模拟模型的第一轮规划：先查数据目录，再跑一次真实的两期对比。"""
++    if round_no == 1:
++        return {
++            "role": "assistant",
++            "content": None,
++            "tool_calls": [{
++                "id": "call_demo_1", "type": "function",
++                "function": {"name": "get_data_catalog", "arguments": "{}"},
++            }],
++        }
++    if round_no == 2:
++        return {
++            "role": "assistant",
++            "content": None,
++            "tool_calls": [{
++                "id": "call_demo_2", "type": "function",
++                "function": {"name": "compare_landuse", "arguments": json.dumps(
++                    {"start_year": 2000, "end_year": 2023})},
++            }],
++        }
++    return {"role": "assistant",
++            "content": "（dry-run）以上是模型在真实调用时会收到的 JSON。接上 API 后，这一轮由模型生成结论。",
++            "tool_calls": None}
++
++
++def _ask(client, messages):
++    resp = client.chat.completions.create(
++        model=MODEL,
++        messages=messages,
++        tools=TOOLS,
++        tool_choice="auto",
++        temperature=0.2,
++        extra_body={"thinking": {"type": "disabled"}},   # 关思考模式：函数调用更稳、更快
++    )
++    return resp.choices[0].message.model_dump()
++
++
++def run_events(task: str, dry_run: bool = False, verbose: bool = True,
++               history: list | None = None, client=None):
++    """一次完整闭环，把过程逐步 yield 出来，供网页端做流式展示。
++
++    事件类型：tool_call / tool_result / answer
++    """
++    if not dry_run and client is None:
++        client = _client()
++    # history 不为空说明在多轮对话里，沿用同一个 messages 列表（模型靠它记住上文）
++    messages = history if history is not None else [{"role": "system", "content": SYSTEM_PROMPT}]
++    messages.append({"role": "user", "content": task})
++
++    for rnd in range(1, MAX_ROUNDS + 1):
++        msg = _dry_run_message(rnd) if dry_run else _ask(client, messages)
++        calls = msg.get("tool_calls") or []
++
++        if not calls:
++            yield {"type": "answer", "text": msg.get("content") or ""}
++            return
++
++        # 关键：assistant 这条消息必须原样放回 messages，否则下一轮会 400
++        messages.append({k: msg[k] for k in ("role", "content", "tool_calls", "reasoning_content")
++                         if msg.get(k) is not None})
++
++        for call in calls:
++            name = call["function"]["name"]
++            raw = call["function"].get("arguments") or "{}"
++            try:
++                args = json.loads(raw)
++            except json.JSONDecodeError:
++                args = {}
++            yield {"type": "tool_call", "round": rnd, "name": name, "args": args}
++            if verbose:
++                print(f"[{rnd}] 调用 {name}({json.dumps(args, ensure_ascii=False)})")
++
++            result = dispatch(name, args)
++            yield {"type": "tool_result", "round": rnd, "name": name,
++                   "ok": bool(result.get("ok")), "summary": result.get("summary") or "",
++                   "artifacts": result.get("artifacts") or []}
++            if verbose:
++                print(f"     → {'OK' if result.get('ok') else 'FAIL'}：{result.get('summary')}")
++
++            # 工具结果必须是字符串，并且带 tool_call_id 才能对上号
++            messages.append({
++                "role": "tool",
++                "tool_call_id": call["id"],
++                "content": json.dumps(result, ensure_ascii=False),
++            })
++
++    yield {"type": "answer",
++           "text": f"超过 {MAX_ROUNDS} 轮仍未收敛，已中止（通常是任务太笼统，拆小一点再问）。"}
++
++
++def run(task: str, dry_run: bool = False, verbose: bool = True,
++        history: list | None = None, client=None) -> str:
++    """命令行用的薄封装：吃掉事件流，只返回最终文字。"""
++    answer = ""
++    for ev in run_events(task, dry_run=dry_run, verbose=verbose, history=history, client=client):
++        if ev["type"] == "answer":
++            answer = ev["text"]
++    return answer
++
++
++def _friendly(e: Exception) -> str:
++    """把常见的失败翻译成一句人话，而不是抛一大段栈。"""
++    msg = str(e)
++    if "401" in msg or "Authentication" in msg:
++        return "API 返回 401：key 无效或没配好。"
++    if "402" in msg or "Insufficient" in msg:
++        return "API 返回 402：账户余额不足。"
++    if "output_buffer_limit" in msg:
++        return '解压库版本过旧。执行：pip install -U "brotlicffi>=1.2.0"'
++    return f"{type(e).__name__}: {msg}"
++
++
++def repl(verbose: bool = True) -> None:
++    """交互模式：一行一行问，上下文在会话内保留。"""
++    print("=" * 58)
++    print("交互模式：直接输入你的分析需求，回车即执行。")
++    print("  /help 看能问什么    /reset 清空上下文    /exit 退出")
++    print("=" * 58)
++
++    try:
++        client = _client()                 # 只建一次，不用每轮都读环境变量
++    except SystemExit as e:
++        print(f"\n{e}")
++        return
++
++    history = [{"role": "system", "content": SYSTEM_PROMPT}]
++    while True:
++        try:
++            task = input("\n你> ").strip()
++        except (EOFError, KeyboardInterrupt):
++            print("\n已退出。")
++            return
++        if not task:
++            continue
++        if task in {"/exit", "/quit", "exit", "quit"}:
++            print("已退出。")
++            return
++        if task == "/reset":
++            history = [{"role": "system", "content": SYSTEM_PROMPT}]
++            print("（上下文已清空，下一句重新开始）")
++            continue
++        if task == "/help":
++            print("可以这样问：\n"
++                  "  · 深圳 1980 到 2023 年 GDP 和人口变化趋势\n"
++                  "  · 比较 2000 年和 2023 年深圳建设用地变化\n"
++                  "  · 新增建设用地主要来自哪些地类\n"
++                  "  · 建设用地重心这些年往哪个方向移动\n"
++                  "  · 查查 2000 到 2010 年深圳有什么城市规划与重大事件\n"
++                  "  · 住宅租金按 500 米网格看高租金集中在哪（需先配 SZ_DATA_DIR）\n"
++                  "现有工具：" + " / ".join(t["function"]["name"] for t in TOOLS))
++            continue
++        try:
++            answer = run(task, verbose=verbose, history=history, client=client)
++        except Exception as e:              # noqa: BLE001
++            print(f"[出错] {_friendly(e)}")
++            continue
++        print("\n助手> " + answer)
++
++
++def main():
++    ap = argparse.ArgumentParser(description="6 号 Agent（Python 直连 DeepSeek）。不带参数进入交互模式。")
++    ap.add_argument("task", nargs="?", default=None, help="一句话任务，直接单次执行；不填则进入交互模式")
++    ap.add_argument("--dry-run", action="store_true", help="不联网，用预设任务验证工具链路")
++    ap.add_argument("--quiet", action="store_true", help="不打印每轮工具调用")
++    a = ap.parse_args()
++
++    if a.task is None and not a.dry_run:
++        repl(verbose=not a.quiet)
++        return
++
++    task = a.task or DEFAULT_TASK
++    print(f"[任务] {task}\n")
++    try:
++        answer = run(task, dry_run=a.dry_run, verbose=not a.quiet)
++    except Exception as e:                  # noqa: BLE001
++        sys.exit(_friendly(e))
++    print("\n===== 最终回答 =====")
++    print(answer)
++
++
++if __name__ == "__main__":
++    main()
++
++# ---------------------------------------------------------------------------
++# 为什么这样写（对应报告 4.3 的「一个循环 + 一组工具」）：
++# 1. 模型只负责「理解任务 + 决定下一步调什么」，算数全部落在 Python 里 —— 这是可信的前提。
++# 2. 每轮都把 assistant(tool_calls) 和 tool(结果) 成对写回 messages，模型才知道自己调过什么。
++# 3. 工具失败也返回结构化的 ok=false，模型能读到原因并自我修正，而不是整个流程崩掉。
++# 4. MAX_ROUNDS 是硬闸门：没有它，参数写错时会无限循环、白烧 token。
++# 5. 想加分析能力，只需在 tools.py 里加函数 + 在 TOOLS 里加 schema，loop 一行都不用改。
++# ---------------------------------------------------------------------------
+diff --git a/engine/agent/smoke_test.py b/engine/agent/smoke_test.py
+new file mode 100644
+index 0000000..67ad54a
+--- /dev/null
++++ b/engine/agent/smoke_test.py
+@@ -0,0 +1,143 @@
++# -*- coding: utf-8 -*-
++"""agent 接口自测：计划(含2011修正) → 未确认应拒绝 → 确认执行 → 结果结构校验 → 产物下载。
++
++跑法（仓库根目录）：
++    python engine/agent/smoke_test.py
++
++会自己起一个临时服务（默认 8022 端口），跑完自动关掉，不需要手动开服务。
++"""
++
++from __future__ import annotations
++
++import json
++import subprocess
++import sys
++import time
++import urllib.error
++import urllib.request
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[2]
++PORT = 8022
++BASE = f"http://127.0.0.1:{PORT}"
++FAILED: list[str] = []
++
++
++def call(path: str, payload: dict | None = None, timeout: float = 30) -> dict:
++    data = json.dumps(payload).encode() if payload is not None else None
++    req = urllib.request.Request(BASE + path, data=data,
++                                 headers={"Content-Type": "application/json"},
++                                 method="POST" if data else "GET")
++    with urllib.request.urlopen(req, timeout=timeout) as resp:
++        return json.loads(resp.read().decode("utf-8"))
++
++
++def status(path: str) -> int:
++    try:
++        with urllib.request.urlopen(BASE + path, timeout=15) as resp:
++            return resp.status
++    except urllib.error.HTTPError as e:
++        return e.code
++    except Exception:
++        return 0
++
++
++def check(label: str, ok: bool, detail: str = "") -> None:
++    print(f"  [{'PASS' if ok else 'FAIL'}] {label}{'：' + detail if detail else ''}")
++    if not ok:
++        FAILED.append(label)
++
++
++def wait_ready(proc: subprocess.Popen, seconds: int = 25) -> bool:
++    for _ in range(seconds * 2):
++        if proc.poll() is not None:
++            return False
++        try:
++            call("/api/catalog", timeout=3)
++            return True
++        except Exception:
++            time.sleep(0.5)
++    return False
++
++
++def main() -> int:
++    print(f"启动临时服务 127.0.0.1:{PORT} …")
++    proc = subprocess.Popen([sys.executable, str(ROOT / "engine" / "server.py"), "--port", str(PORT)],
++                            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    try:
++        if not wait_ready(proc):
++            print("服务未能启动，先单独跑一次 python engine/server.py 看报错。")
++            return 1
++
++        print("\n1) 计划：故意给不存在的 2011 年")
++        plan = call("/api/agent/plan", {"question": "2011到2023年建设用地变化",
++                                        "parameters": {"start_year": 2011, "end_year": 2023,
++                                                       "region_id": "all"}})
++        p = plan["parameters"]
++        check("年份被修正为真实观测年", [p["start_year"], p["end_year"]] == [2010, 2023],
++              f"{p['start_year']}→{p['end_year']}（原请求 {p['requested_years']}）")
++        check("返回修正说明", bool(plan["corrections"]),
++              json.dumps(plan["corrections"], ensure_ascii=False))
++        check("要求人工确认", plan["requires_confirmation"] is True)
++
++        print("\n2) 未确认就执行")
++        try:
++            call("/api/agent/runs", {"plan_id": plan["plan_id"]})
++            check("未确认被拒绝", False, "竟然执行了")
++        except urllib.error.HTTPError as e:
++            msg = json.loads(e.read().decode())["error"]
++            check("未确认被拒绝", "确认" in msg, msg)
++
++        print("\n3) 确认后执行")
++        run = call("/api/agent/runs", {"plan_id": plan["plan_id"], "confirmed": True})
++        rid = run["run_id"]
++        check("拿到 run_id", len(rid) == 32, rid[:8] + "…")
++
++        print("\n4) 等待执行")
++        job, state = {}, "running"
++        for _ in range(120):
++            job = call(f"/api/agent/runs/{rid}")
++            state = job.get("state")
++            if state in ("success", "error"):
++                break
++            time.sleep(0.5)
++        check("执行成功", state == "success", state + (" / " + job.get("message", "") if state == "error" else ""))
++
++        print("\n5) 结果结构（联调协议 §4 通用 result）")
++        r = job.get("result") or {}
++        need = ["dataset_id", "workflow_id", "engine_signature", "parameters",
++                "metrics", "artifacts", "checks", "warnings", "summary"]
++        missing = [k for k in need if k not in r]
++        check("字段齐全", not missing, "缺 " + str(missing) if missing else "9/9")
++        check("质量校验全通过", bool(r.get("checks")) and all(r["checks"].values()),
++              json.dumps(r.get("checks"), ensure_ascii=False))
++        check("metrics 非空", bool(r.get("metrics")), f"{len(r.get('metrics', []))} 项")
++        check("artifacts 非空", bool(r.get("artifacts")), f"{len(r.get('artifacts', []))} 个")
++        check("事件有记录", len(job.get("events", [])) >= 6, f"{len(job.get('events', []))} 条")
++        print("  summary:", r.get("summary"))
++        for m in r.get("metrics", [])[:4]:
++            print(f"    · {m['label']}: {m['value']} {m['unit']}")
++
++        print("\n6) 产物下载")
++        for f in ("change.geojson", "transitions.csv", "summary.json"):
++            code = status(f"/runs/{rid}/{f}")
++            check(f"/runs/<run>/{f}", code == 200, str(code))
++
++        print("\n7) 工具清单")
++        tools = call("/api/agent/tools")
++        check("工具已注册", tools["count"] >= 9,
++              " / ".join(t["name"] for t in tools["tools"]))
++
++    finally:
++        proc.terminate()
++        try:
++            proc.wait(timeout=8)
++        except subprocess.TimeoutExpired:
++            proc.kill()
++
++    print("\n" + ("全部通过" if not FAILED else f"有 {len(FAILED)} 项失败：{FAILED}"))
++    return 0 if not FAILED else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/engine/agent/tools.py b/engine/agent/tools.py
+new file mode 100644
+index 0000000..940ece7
+--- /dev/null
++++ b/engine/agent/tools.py
+@@ -0,0 +1,343 @@
++# -*- coding: utf-8 -*-
++"""agent 的工具注册表：模型只能看见 TOOLS 里的 JSON Schema，执行走 dispatch。
++
++三条统一约定：
++1. 入参只有 JSON 可序列化的字段，且都带默认值 —— 模型漏传也不会崩；
++2. 返回值固定是 dict，含 ok / summary / data / artifacts / warnings（见 contract.py）；
++3. 只读原始数据、不写文件 —— 落盘由 agent 层统一管，工具保持无状态。
++
++数据位置：
++- 历史/宏观/栅格数据在仓库内 data/，由 bridge.py 转调 2 号已有工具，不复制；
++- 三类租金原始表体积大且未入 git，用 SZ_DATA_DIR 指向课程原始数据目录（见 resolve_data_dir）。
++"""
++
++from __future__ import annotations
++
++import os
++from pathlib import Path
++
++import pandas as pd
++
++import bridge
++from contract import fail, guard, ok
++
++ROOT = Path(__file__).resolve().parents[2]
++
++
++def resolve_data_dir() -> Path:
++    """按优先级找工作区里的课程原始数据目录（含 01类型一… 05类型五）。
++
++    顺序：环境变量 SZ_DATA_DIR → 仓库内 raw/ → 仓库同级 深圳数据/ → 仓库根。
++    找不到就直接报错并写清怎么设，不要让工具静默返回空结果。
++    """
++    candidates: list[Path] = []
++    env = os.environ.get("SZ_DATA_DIR")
++    if env:
++        candidates.append(Path(env))
++    candidates += [ROOT / "raw", ROOT.parent / "深圳数据", ROOT]
++    for p in candidates:
++        if (p / "03类型三：小区信息数据").is_dir():
++            return p.resolve()
++    raise FileNotFoundError(
++        "找不到课程原始数据目录（应包含「03类型三：小区信息数据」）。"
++        f"已尝试：{[str(c) for c in candidates]}。"
++        "请设置环境变量 SZ_DATA_DIR 指向该目录，或把数据放到仓库的 raw/ 下。")
++
++
++DATA_DIR = None            # 惰性解析：dry-run 只查历史工具时不需要原始租金数据
++
++
++def _data_dir() -> Path:
++    global DATA_DIR
++    if DATA_DIR is None:
++        DATA_DIR = resolve_data_dir()
++    return DATA_DIR
++
++RENT_FILES = {
++    "住宅租金": "03类型三：小区信息数据/7.深圳市小区平均租金数据（2025年5月）/[20250528]深圳市小区平均租金数据（2025年5月）/深圳市2025年小区租金数据.csv",
++    "商铺租金": "02类型二：经济社会数据/01商铺租金数据（2023年）/深圳市_商铺租金2023.csv",
++    "办公租金": "02类型二：经济社会数据/02办公租金数据（2024年）/深圳市办公出租数据2024年.xlsx",
++}
++
++
++def _resolve(path: str) -> Path:
++    """允许模型传相对路径（相对数据目录）或绝对路径。"""
++    p = Path(path)
++    return p if p.is_absolute() else _data_dir() / p
++
++
++def _read_table(path: str) -> pd.DataFrame:
++    p = _resolve(path)
++    if not p.exists():
++        raise FileNotFoundError(f"找不到文件：{p}")
++    if p.suffix.lower() in {".xlsx", ".xls"}:
++        return pd.read_excel(p)
++    last = None
++    for enc in ("utf-8-sig", "gbk", "gb18030"):
++        try:
++            return pd.read_csv(p, encoding=enc)
++        except UnicodeDecodeError as e:      # 课程数据多为 GBK
++            last = e
++    raise ValueError(f"无法解码 {p.name}：{last}")
++
++
++@guard
++def list_datasets() -> dict:
++    """列出三类租金数据的文件位置与是否存在。"""
++    data = {}
++    for name, rel in RENT_FILES.items():
++        p = _data_dir() / rel
++        data[name] = {"path": rel, "exists": p.exists(),
++                      "size_kb": round(p.stat().st_size / 1024, 1) if p.exists() else 0}
++    n = sum(1 for v in data.values() if v["exists"])
++    return ok(f"登记 {len(data)} 个租金数据集，其中 {n} 个文件实际存在", data)
++
++
++@guard
++def inspect_table(path: str, preview_rows: int = 3) -> dict:
++    """看一张表的规模、字段、缺失和数值分布，用来判断能不能直接分析。"""
++    df = _read_table(path)
++    numeric = {}
++    for col in df.select_dtypes("number").columns:
++        s = df[col].dropna()
++        if len(s):
++            numeric[col] = {"min": float(s.min()), "median": float(s.median()), "max": float(s.max())}
++    preview = df.head(max(1, preview_rows)).astype(object).where(lambda d: d.notna(), None)
++    return ok(
++        f"{Path(path).name}：{len(df)} 行 × {len(df.columns)} 列，数值列 {len(numeric)} 个",
++        {"rows": int(len(df)), "cols": int(len(df.columns)), "columns": list(df.columns),
++         "missing": {c: int(df[c].isna().sum()) for c in df.columns},
++         "numeric": numeric, "preview": preview.to_dict("records")})
++
++
++@guard
++def grid_median(path: str, value_col: str, lng_col: str = "lng84", lat_col: str = "lat84",
++                cell: float = 0.005, min_count: int = 3, top_n: int = 5) -> dict:
++    """把点位聚合到网格取中位数（默认 0.005°≈550 m），只保留样本数达标的网格。
++
++    min_count 默认 3：真实数据里 n=1 的网格中位数其实是单个小区的值，
++    不能代表 500 米范围，必须先在工具层拦掉，而不是靠模型自觉。
++    """
++    df = _read_table(path)
++    for c in (value_col, lng_col, lat_col):
++        if c not in df.columns:
++            return fail(f"字段 {c} 不存在", {"columns": list(df.columns)})
++    d = df[[value_col, lng_col, lat_col]].apply(pd.to_numeric, errors="coerce").dropna()
++    if d.empty:
++        return fail("清洗后没有可用记录（数值或坐标为空）")
++
++    d = d.assign(gx=(d[lng_col] / cell).round().astype(int), gy=(d[lat_col] / cell).round().astype(int))
++    g = d.groupby(["gx", "gy"])[value_col].agg(["median", "count"]).reset_index()
++    total_cells = len(g)
++    kept = g[g["count"] >= max(1, min_count)]
++    if kept.empty:
++        return fail(f"没有任何网格达到 min_count={min_count}；请降低阈值或换更粗的网格",
++                    {"cells_total": int(total_cells), "points": int(len(d))})
++    top = kept.nlargest(min(top_n, len(kept)), "median").to_dict("records")
++    return ok(
++        f"{len(d)} 个点落入 {total_cells} 个约 {cell * 111000:.0f} m 网格，"
++        f"其中 {len(kept)} 个样本数≥{min_count}；中位数最高 {top[0]['median']:.1f}",
++        {"points": int(len(d)), "cells_total": int(total_cells), "cells_kept": int(len(kept)),
++         "min_count": int(min_count), "cell_deg": cell, "value_col": value_col,
++         "top_cells": [{"lng": round(r["gx"] * cell, 4), "lat": round(r["gy"] * cell, 4),
++                        "median": round(float(r["median"]), 2), "n": int(r["count"])} for r in top]},
++        warnings=[f"另有 {total_cells - len(kept)} 个网格样本数不足 {min_count} 已剔除，"
++                  f"其值不代表 {cell * 111000:.0f} m 范围的租金水平"])
++
++
++# ---------------------------------------------------------------- 工具注册表
++# 模型只看得到这份 JSON Schema，看不到函数实现 —— 描述写得越具体，调用越准。
++# description 里必须写清「什么时候用 / 什么时候不要用」。
++TOOLS = [
++    {
++        "type": "function",
++        "function": {
++            "name": "list_datasets",
++            "description": "列出三类租金数据（住宅/商铺/办公）的文件相对路径与是否存在。不确定数据在哪时先调这个。只处理租金表，不处理历史/宏观数据。",
++            "parameters": {"type": "object", "properties": {}, "required": []},
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "inspect_table",
++            "description": "检查一张表：行数、列名、缺失值、数值列的 min/median/max、前几行样例。用于在分析前判断字段是否可用（例如租金列是不是字符串）。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "path": {"type": "string", "description": "数据文件路径，可传 list_datasets 返回的相对路径"},
++                    "preview_rows": {"type": "integer", "description": "返回几行样例，默认 3"},
++                },
++                "required": ["path"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "grid_median",
++            "description": "把租金点位聚合到经纬度网格（默认 0.005 度≈550 米）取中位数，返回高值网格。默认剔除样本数<3 的稀疏网格。只用于租金点位表，不用于栅格。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "path": {"type": "string", "description": "数据文件路径"},
++                    "value_col": {"type": "string", "description": "要聚合的数值列，如 租金_元_月_平米"},
++                    "lng_col": {"type": "string", "description": "经度列名", "default": "lng84"},
++                    "lat_col": {"type": "string", "description": "纬度列名", "default": "lat84"},
++                    "cell": {"type": "number", "description": "网格边长（度），默认 0.005"},
++                    "min_count": {"type": "integer", "description": "网格最少样本数，默认 3；调小会引入单点噪声"},
++                    "top_n": {"type": "integer", "description": "返回多少个高值网格，默认 5"},
++                },
++                "required": ["path", "value_col"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "get_data_catalog",
++            "description": "查询深圳历史与宏观模块的数据覆盖范围、真实栅格年份及限制条件。做历史演变或宏观分析前先调这个。",
++            "parameters": {"type": "object", "properties": {}, "required": []},
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "analyze_economy",
++            "description": "查询深圳 1980—2023 年名义 GDP、年末常住人口及三次产业占比的年度序列。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {"type": "integer", "description": "起始年份(1980-2023)，默认1980"},
++                    "end_year": {"type": "integer", "description": "结束年份(1980-2023)，默认2023"},
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "analyze_land_revenue",
++            "description": "分析深圳 1999—2022 年土地出让金年度变化、移动平均和候选转折点，并对照名义 GDP。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {"type": "integer", "description": "起始年份(1999-2022)，默认1999"},
++                    "end_year": {"type": "integer", "description": "结束年份(1999-2022)，默认2022"},
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "analyze_land_evolution",
++            "description": "计算 1980—2023 年真实观测期深圳建设用地面积变化和投影坐标重心轨迹（不插值）。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {"type": "integer", "description": "起始年份(1980-2023)，默认1980"},
++                    "end_year": {"type": "integer", "description": "结束年份(1980-2023)，默认2023"},
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "compare_landuse",
++            "description": "比较两个真实栅格观测年份的建设用地增减、地类转移矩阵和变化 GeoTIFF 图件。年份必须是 12 个实际观测年之一，没有 2011 等年份。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {
++                        "type": "integer",
++                        "description": "起始观测年份，可选: 1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023",
++                        "enum": [1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023],
++                    },
++                    "end_year": {
++                        "type": "integer",
++                        "description": "结束观测年份，可选: 1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023",
++                        "enum": [1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023],
++                    },
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "get_history_events",
++            "description": "检索深圳 1980—2025 年间重点城市发展历史事件、政策及规划背景节点。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {"type": "integer", "description": "起始年份(1980-2025)，默认1980"},
++                    "end_year": {"type": "integer", "description": "结束年份(1980-2025)，默认2025"},
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "transition_matrix",
++            "description": "两期地类转移矩阵（行=起始类，列=目标类），给出建设用地新增来源与占比。用于回答「新增建设用地是从什么地类转来的」。",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "start_year": {"type": "integer", "description": "起始真实观测年，默认 1980"},
++                    "end_year": {"type": "integer", "description": "结束真实观测年，默认 2023"},
++                },
++                "required": ["start_year", "end_year"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "centroid_trajectory",
++            "description": "12 期建设用地几何重心轨迹与累计位移。注意：这是建设用地重心，不是商业/办公/住宅租金中心，不能拿来论证租金迁移。",
++            "parameters": {"type": "object", "properties": {}, "required": []},
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "land_market_stages",
++            "description": "土地出让金的探索性两阶段划分（按最大年度同比），附同期 GDP 指数对照。是描述性候选节点，不是统计显著断点。",
++            "parameters": {"type": "object", "properties": {}, "required": []},
++        },
++    },
++]
++
++_REGISTRY = {
++    "list_datasets": list_datasets,
++    "inspect_table": inspect_table,
++    "grid_median": grid_median,
++    "get_data_catalog": bridge.get_data_catalog,
++    "analyze_economy": bridge.analyze_economy,
++    "analyze_land_revenue": bridge.analyze_land_revenue,
++    "analyze_land_evolution": bridge.analyze_land_evolution,
++    "compare_landuse": bridge.compare_landuse,
++    "get_history_events": bridge.get_history_events,
++    "transition_matrix": bridge.transition_matrix,
++    "centroid_trajectory": bridge.centroid_trajectory,
++    "land_market_stages": bridge.land_market_stages,
++}
++
++
++def dispatch(name: str, args: dict) -> dict:
++    """按名字执行工具。任何异常都转成 ok=false 的结构化结果，绝不让 loop 崩掉。"""
++    fn = _REGISTRY.get(name)
++    if fn is None:
++        return fail(f"没有叫 {name} 的工具", {"available": list(_REGISTRY)})
++    try:
++        return fn(**(args or {}))
++    except Exception as e:              # noqa: BLE001 - 模型需要看到错误原因才能自我修正
++        return fail(f"{type(e).__name__}: {e}", {"tool": name})
+diff --git a/engine/proj_fix.py b/engine/proj_fix.py
+new file mode 100644
+index 0000000..8b31bc8
+--- /dev/null
++++ b/engine/proj_fix.py
+@@ -0,0 +1,40 @@
++# -*- coding: utf-8 -*-
++"""启动前的投影库自愈（engine 级，server.py 与 agent 共用）。
++
++已知坑（本机实测）：装过 PostGIS / PostgreSQL 后，系统环境变量会留下
++    PROJ_LIB = D:\\tool\\postSQL\\pg\\share\\contrib\\postgis-3.4\\proj
++该目录的 proj.db 是旧版 DATABASE.LAYOUT，rasterio 会报
++    "The EPSG code is unknown ... It comes from another PROJ installation."
++后果：所有坐标转换（EPSG:4326 互转、重心、GeoJSON 导出）全部失败，
++但报错看起来像数据问题，极易误判。
++
++这里不修改系统环境变量，只在当前 Python 进程内把 PROJ_LIB / PROJ_DATA
++指回 rasterio 自带的 proj_data，并打印一行提示，不静默改变行为。
++"""
++
++from __future__ import annotations
++
++import os
++from pathlib import Path
++
++
++def fix_proj(verbose: bool = True) -> str | None:
++    """把 PROJ 数据目录指回 rasterio 自带版本；返回改成的路径（没改则 None）。"""
++    try:
++        import rasterio
++    except ImportError:
++        return None
++
++    bundled = Path(rasterio.__file__).resolve().parent / "proj_data"
++    if not bundled.is_dir():
++        return None
++
++    current = os.environ.get("PROJ_LIB") or os.environ.get("PROJ_DATA")
++    if current and Path(current).resolve() == bundled:
++        return None
++
++    os.environ["PROJ_LIB"] = str(bundled)
++    os.environ["PROJ_DATA"] = str(bundled)
++    if verbose:
++        print(f"[env] PROJ 数据目录从 {current or '(未设置)'} 改指到 rasterio 自带版本", flush=True)
++    return str(bundled)
+diff --git a/engine/server.py b/engine/server.py
+index b9f3054..9e6b38a 100644
+--- a/engine/server.py
++++ b/engine/server.py
+@@ -6,6 +6,10 @@ from urllib.parse import urlparse, unquote, parse_qs
+ from pathlib import Path
+ import json, threading, mimetypes, uuid, traceback, copy
+ import socket, os, sys, time, atexit, signal, subprocess
++try:
++    import proj_fix; proj_fix.fix_proj(verbose=False)   # 修 PROJ_LIB 被 PostGIS 抢占导致的 EPSG 报错
++except ImportError:
++    pass
+ import pandas as pd
+ import research as r
+ import advanced_research as ar
+@@ -203,6 +207,10 @@ class Handler(BaseHTTPRequestHandler):
+                     if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
+                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
+             if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
++            if path.startswith("/api/agent"):
++                from agent import adapter
++                res=adapter.handle_get(path,parse_qs(urlparse(self.path).query))
++                return self.respond(res,404 if res.get("error") else 200)
+             if path.startswith("/api/"):return self.respond({"error":"未知API"},404)
+             return self.sendfile(WEB,path.lstrip("/") or "index.html")
+         except Exception as exc:return self.respond({"error":str(exc)},500)
+@@ -231,6 +239,12 @@ class Handler(BaseHTTPRequestHandler):
+                 p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
+                 p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
+                 return self.respond({"run_id":launch(p,src["run_id"])})
++            if path.startswith("/api/agent/"):
++                from agent import adapter
++                if path=="/api/agent/plan":return self.respond(adapter.post_plan(b))
++                if path=="/api/agent/runs":return self.respond(adapter.post_runs(b))
++                if path=="/api/agent/chat":return self.respond(adapter.post_chat(b))
++                return self.respond({"error":"未知agent接口"},404)
+             return self.respond({"error":"未知API"},404)
+         except Exception as exc:return self.respond({"error":str(exc)},400)
+ def serve(port=8011):

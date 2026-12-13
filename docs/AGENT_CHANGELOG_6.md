@@ -253,6 +253,36 @@ diff -q /tmp/x.diff docs/agent_changelog.diff
 
 ## 8. 附：本文件未覆盖的内容
 
-- `docs/agent_changelog.diff` 为 `git show HEAD` 的完整输出，是本次提交的权威原文。
+- `docs/agent_changelog.diff` 为 `git diff origin/main..HEAD` 的输出（已排除自身），
+  是「最终状态 vs main」的完整差异，可与 `git log -p` 交叉验证。
 - 更细的运行说明见 `engine/agent/README.md`；接口约定原文见 `integration/联调协议.md`、`integration/成果接入规范.md`。
 - 上一版 Agent 的实现与踩坑记录在 `深圳数据/agent_min/HANDOFF.md`（未入库，属开发副本）。
+
+---
+
+## 9. 后续变更（本文档第 1—7 节描述的是 `a3c2cd0`）
+
+第 1—7 节写于 `a3c2cd0` 当时，未随后续提交更新，**以代码为准**。之后的 5 个提交如下：
+
+| 提交 | 内容 |
+|---|---|
+| `9381c33` | 新增本文件、`docs/GIT_协作速查.md`、diff 快照 |
+| `745ddee` | 新增独立页 `web/agent.html` / `agent.js` / `agent.css`（不改 `app.js`）；`/api/agent/status`；`mini_agent.llm_available()` |
+| `091c661` | **大屏 AI 模式真正接入**：`catalog.ai_available` 改为真实判断、`/api/plan` 的 `mode=ai` 转交新增的 `agent/planner.py`；`tests/acceptance_api.py` 两条断言随行为更新 |
+| `9545aba` | 修「模型静默替换年份导致人工确认被跳过」：`planner` 回抄 `requested_*_year` 并补 `corrections` |
+| `243cfa5` | 速查卡补充 ZIP/clone 区别与 CRLF 假差异 |
+
+### 9.1 验证状态的变化（重要）
+
+第 6.4 节说「`/api/agent/chat` 未真实调用」——**这条仍然成立**。
+但 **AI 规划路径已真实调用验证**：本机配置 key 后请求 `/api/plan?mode=ai`，
+模型返回 `requested_start_year=2011 / start_year=2010 / region_id=west`，
+`origin="deepseek_tool_plan"`、`model="deepseek-v4-flash"`、`corrections` 非空。
+
+### 9.2 新增风险
+
+| 编号 | 内容 | 处理 |
+|---|---|---|
+| R9 | 本机配了**有效** key 时跑 `tests/acceptance_api.py` 会真调模型（花钱、依赖网络、结果不稳定） | 批量回归不设 key；联网验证单独做 |
+| R10 | `ai_available` 依赖本机 `.env`。队友拉代码后默认 `false`，下拉灰置，容易被误认为「没接入」 | PR 说明里写明；或统一发一个测试 key |
+| R11 | `web/agent.html` 等 3 个文件属 2 号前端地盘（本次为新增、未修改其文件） | 由 2 号决定是否保留该独立页 |

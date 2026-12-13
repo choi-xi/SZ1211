@@ -1,17 +1,18 @@
-commit a3c2cd0bb394d549d48433fda1a2a8856b98deed
-Author: TV0312 <3569547565qaq@gmail.com>
-Date: 2026-12-13 21:18:20 +0800
+# ============================================================
+# 6 号 Agent 接入：完整改动（origin/main → feat/6-agent 的最终差异）
+# 生成命令：git diff origin/main..HEAD -- . ':(exclude)docs/agent_changelog.diff'
+# 范围：775d5ff(origin/main) → 243cfa5
+# 注意：这是「最终状态 vs main」的合并差异，不含逐提交历史；
+#       要逐提交看：git log -p origin/main..HEAD
+# ============================================================
 
-feat(6号): 接入唯一主 Agent 与 /api/agent/* 通用接口
-
-- engine/agent/: contract 契约、bridge 桥接 2 号已有工具、tools 12 个工具注册、
-  mini_agent 主循环、adapter 适配层、smoke_test 自测
-- server.py 仅加 11 行：GET/POST /api/agent/* 懒加载转交 adapter，不动原历史工作流
-- 结果按 integration/联调协议.md 通用 result 输出，产物仍走既有 /runs/{run_id}/{file}
-- engine/proj_fix.py: 修 PROJ_LIB 被 PostGIS 抢占导致所有坐标转换报 EPSG unknown
-- grid_median 增加 min_count=3 默认值，剔除 n<3 的稀疏网格（口径修正，见 README）
-- 自测：python engine/agent/smoke_test.py 全通过；tests/acceptance_api.py 仍 PASS
-
+# 提交清单：
+#   a3c2cd0 feat(6号): 接入唯一主 Agent 与 /api/agent/* 通用接口
+#   9381c33 docs: 新增 6 号变更记录（供审查）与 Git 协作速查
+#   745ddee feat(6号): 新增 agent 独立页面与状态接口（未改动 app.js）
+#   091c661 feat(6号): 大屏 AI 模式真正接入（app.js 零改动，后端适配）
+#   9545aba fix(6号): AI 规划不再静默替换非法年份，保留原年份并要求确认
+#   243cfa5 docs: 速查卡补充 ZIP 与 clone 的区别、CRLF 造成的假差异
 
 diff --git a/.gitignore b/.gitignore
 index 3a16af6..4e73570 100644
@@ -45,6 +46,631 @@ index 0000000..5aece9b
 +pydantic>=2          # openai 新版的硬依赖，缺了会 import 失败
 +# openai 客户端解 brotli 时会传 output_buffer_limit，1.1.x 的 brotlicffi 不认这个参数
 +brotlicffi>=1.2.0
+diff --git a/docs/AGENT_CHANGELOG_6.md b/docs/AGENT_CHANGELOG_6.md
+new file mode 100644
+index 0000000..7cb4de8
+--- /dev/null
++++ b/docs/AGENT_CHANGELOG_6.md
+@@ -0,0 +1,258 @@
++# 修改记录：6 号 Agent 接入 SZ1211（供第三方审查）
++
++| 项 | 值 |
++|---|---|
++| 仓库 | `https://github.com/choi-xi/SZ1211.git` |
++| 本地路径 | `D:\文件\课程\大三上\数据挖掘导论\SZ1211` |
++| 分支 | `feat/6-agent`（基于 `main` @ `775d5ff`） |
++| 提交 | `a3c2cd0` — `feat(6号): 接入唯一主 Agent 与 /api/agent/* 通用接口` |
++| 时间 | 2026-12-13 21:18:20 +0800 |
++| 规模 | 12 个文件，+1353 / −0 行 |
++| 完整 diff | 仓库内 `docs/agent_changelog.diff`（1461 行，68 KB） |
++| 审查状态 | 本地已提交，**尚未 push、尚未开 PR** |
++
++> 给审查者：本文件描述的是「一次提交的全貌」。请按第 5 节的检查清单逐条验证，凡是结论与代码不符的，以代码为准。
++
++---
++
++## 1. 这次改动做了什么、没做什么
++
++**做的是**：把原本独立在 `深圳数据/agent_min/` 的最小 Agent，按 `integration/联调协议.md` 第 3、4 节接进平台，形成 `engine/agent/` 子包 + `/api/agent/*` 接口；顺带修了一个会让整台机器上所有坐标转换失效的环境问题。
++
++**没做的是**（刻意保持边界，避免和队友冲突）：
++
++- 未改 `web/`（前端归 2 号）、未改 `data/`（数据归 1/3/4/5 号）
++- 未改 `engine/research.py`、`engine/history_tools.py`、`engine/advanced_research.py`、`engine/group_results.py`
++- 未改 `README.md`、`integration/*`、`tests/*`（唯一例外：`.gitignore` 追加 6 行）
++- 未接入任何租金数据（三类租金原始表仍在仓库外）
++- 未实现 SSE 流式、未实现 `/api/agent/resume`、`/api/agent/transfer`
++
++---
++
++## 2. 变更清单
++
++| 文件 | 类型 | 行数 | 作用 |
++|---|---|---|---|
++| `engine/agent/__init__.py` | 新增 | 8 | 包说明与职责边界 |
++| `engine/agent/contract.py` | 新增 | 82 | 接口契约 `ok/fail/guard/check`，从 `agent_min/contract.py` 原样搬入 |
++| `engine/agent/bridge.py` | 新增 | 140 | 把 2 号已有工具转成契约形状，**不复制数据** |
++| `engine/agent/tools.py` | 新增 | 343 | 12 个工具的 JSON Schema + `dispatch` 白名单 |
++| `engine/agent/mini_agent.py` | 新增 | 266 | DeepSeek 函数调用主循环 + REPL + dry-run |
++| `engine/agent/adapter.py` | 新增 | 215 | `/api/agent/*` 实现，结果转通用 `result` |
++| `engine/agent/smoke_test.py` | 新增 | 143 | 端到端自测：计划→门禁→确认→执行→校验→下载 |
++| `engine/agent/README.md` | 新增 | 84 | 运行方式、接口表、加工具三步、已知限制 |
++| `engine/proj_fix.py` | 新增 | 40 | 进程内修正 `PROJ_LIB` 冲突 |
++| `config/agent_requirements.txt` | 新增 | 12 | agent 额外依赖，避开改 2 号的 `requirements.txt` |
++| `engine/server.py` | **修改** | +14 | 3 处挂钩（1 行 proj_fix + 3 行 GET + 6 行 POST） |
++| `.gitignore` | **修改** | +6 | 追加 `outputs/`、`.venv/` |
++
++`engine/server.py` 的三处改动位置：
++
++- `L9-12`：`try: import proj_fix; proj_fix.fix_proj(...)` —— 包在 `try/except ImportError` 里，缺文件不阻断启动
++- `L210-213`：`GET` 分支，`path.startswith("/api/agent")` → 懒加载 `from agent import adapter`
++- `L242-247`：`POST` 分支，`/api/agent/plan|runs|chat` 三个子路径分发
++
++---
++
++## 3. 逐文件说明
++
++### 3.1 `engine/agent/contract.py`（原地搬运）
++
++与 `深圳数据/agent_min/contract.py` 逐字一致，**不是新写的**。契约五条：签名 `fn(dataset, **params)`、只用 `ok()/fail()`、`summary` 一句话结论、`artifacts` 文件必须存在、函数体内不写 `try/except`（交给 `@guard`）。
++
++- `guard` 在 `L53`，实现为 `def wrapper(**kwargs)`：**只接受关键字参数**，传位置参数会 `TypeError`。这是审查时容易踩的点，见第 5 节 C4。
++- `check` 在 `L33`，用 `Path(p).exists()` 校验 artifacts —— 依赖**当前工作目录**。
++
++### 3.2 `engine/agent/bridge.py`（桥接，本次设计核心）
++
++`engine/history_tools.py` 返回 `{"status":"success","tool":...,"data":...}`，`advanced_research.py` 同族口径；agent 需要 `{ok,summary,data,artifacts,warnings}`。`bridge.py` 只做「形状转换 + 写一句中文 summary」，**不重算任何数字**。
++
++- `_unwrap()` @ `L33`：把 `status != "success"` 抬成异常，交给 `@guard` 转 `fail()`，模型能读到原工具的报错原文
++- 9 个包装函数：`get_data_catalog`(L41)、`analyze_economy`(L53)、`analyze_land_revenue`(L64)、`analyze_land_evolution`(L78)、`compare_landuse`(L92)、`get_history_events`(L105)、`transition_matrix`(L114)、`centroid_trajectory`(L125)、`land_market_stages`(L135)
++- 设计取舍：**不复制 `data/`**。原 `agent_min/` 自带一份数据副本，搬进仓库会形成两份数据各自漂移，故改为转调。副作用：租金工具仍需仓库外的原始数据，见 3.3。
++
++### 3.3 `engine/agent/tools.py`（工具注册表）
++
++- `resolve_data_dir()` @ `L27`：按 `SZ_DATA_DIR` → `<repo>/raw` → `<repo同级>/深圳数据` → 仓库根 依次查找含 `03类型三：小区信息数据` 的目录，找不到就抛 `FileNotFoundError`，不静默返回空结果
++- `DATA_DIR` 惰性解析 @ `L47-53`：只用历史工具时不需要原始租金数据
++- `grid_median` @ `L114`：**新增 `min_count: int = 3`**，剔除样本数不足的网格。这是口径修正（见第 4 节 R2）
++- `TOOLS` @ `L151`：12 个 schema；`_REGISTRY` @ `L319`；`dispatch` @ `L335` —— 白名单查表，`fn(**(args or {}))`，异常统一转 `fail()`，**不使用 `eval`**
++- `inspect_table` 接受任意路径，**未做白名单**：沿用 `agent_min` 的已知缺陷，本地单机只读场景下暂不修，见第 4 节 R3
++
++### 3.4 `engine/agent/mini_agent.py`（主循环）
++
++与 `agent_min/mini_agent.py` 同构，改了四处：`DEFAULT_TASK`(L28) 换成仓库内真实可跑的任务；`_dry_run_message`(L75) 改走 `get_data_catalog` + `compare_landuse`；`SYSTEM_PROMPT` 补 3 个新工具与年份红线；`_client` 报错指向 `config/agent_requirements.txt`。
++
++`run_events`(L113)：`MAX_ROUNDS = 8` 硬闸门；每轮把 `assistant(tool_calls)` 原样写回 messages 再追 `tool` 结果；`extra_body={"thinking":{"type":"disabled"}}` 关思考模式。
++
++### 3.5 `engine/agent/adapter.py`（接口层）
++
++| 函数 | 行 | 职责 |
++|---|---|---|
++| `handle_get` | 102 | `/api/agent/tools`、`/api/agent/runs/{id}`；服务器重启后从 `runs/{id}/job.json` 兜底读取 |
++| `post_plan` | 128 | 调 `research.make_plan`，返回 `corrections` / `requires_confirmation` |
++| `post_runs` | 155 | 校验 `confirmed is True`，否则抛错拒绝 |
++| `_launch` | 167 | 起后台线程跑 `research.run_workflow`，事件经 `_normalize_event` 入库并落盘 |
++| `post_chat` | 200 | 跑 `mini_agent.run_events`，返回 `events + answer + tools_used` |
++| `_adapt_result` | 66 | 历史专用结果 → 协议通用 `result`（9 个字段） |
++
++`_normalize_event`(L51) 把 research 的事件补成协议字段 `step/tool/state/input/output/timestamp/elapsed_ms/message`，前端不必猜结构。
++
++### 3.6 `engine/proj_fix.py`
++
++问题：本机 `PROJ_LIB` 被指向 `D:\tool\postSQL\pg\share\contrib\postgis-3.4\proj`，其 `proj.db` 是旧版 `DATABASE.LAYOUT`，rasterio 报 `The EPSG code is unknown ... from another PROJ installation`，导致**所有** EPSG:4326 互转、重心计算、GeoJSON 导出失效，且报错形似数据问题。
++
++做法：只在当前进程内把 `PROJ_LIB`/`PROJ_DATA` 改指 rasterio 自带的 `proj_data`，不写系统环境变量，改了就打印一行提示，不静默改行为。`server.py` L9-12 与 `agent/bridge.py`、`agent/adapter.py` 各调用一次（幂等）。
++
++---
++
++## 4. 风险与需人工确认的清单
++
++| 编号 | 内容 | 严重度 | 建议处理人 |
++|---|---|---|---|
++| R1 | `compare_landuse` 的 artifacts 返回**绝对路径**，偏离契约「相对路径」约定（因 `check()` 依赖 cwd，相对路径在别的 cwd 下会误判失败） | 中 | 6 号 |
++| R2 | `grid_median` 默认 `min_count=3`，与旧版（不过滤）结果不可直接对比；早期口头/文档里的 top 表格需重跑 | 中 | 6 号 + 1 号确认口径 |
++| R3 | `inspect_table(path)` 无路径白名单，可读本机任意可访问文件 | 中 | 6 号（本地单机可接受，若要部署必须修） |
++| R4 | `RESULT.metrics` 单位与 `stats` 字段名做了映射，若有前端直接读 `result.stats` 会拿不到 | 低 | 2 号 |
++| R5 | `post_chat` 走 LLM，一次请求耗时可达数十秒，`http.server` 单线程处理该连接期间其他请求排队 | 中 | 6 号（SSE/线程池后续补） |
++| R6 | `PLANS` 只在内存，服务重启后 `plan_id` 失效（`runs` 有 `job.json` 兜底，`plans` 没有） | 低 | 6 号 |
++| R7 | `resolve_data_dir()` 回退链含 `<repo同级>/深圳数据`，带个人机器路径假设；队友需显式设 `SZ_DATA_DIR` | 低 | 全组 |
++| R8 | 三类租金的坐标基准（WGS84/GCJ-02）与时点（2023/2024/2025）尚未统一，跨类型比较此刻不可用 | 高 | 1/3/4/5 号 |
++
++---
++
++## 5. 给审查 AI 的检查清单
++
++请逐条核对代码，不要只看文档结论。
++
++**A. 是否伪造执行痕迹（本课程最敏感的一条）**
++
++- A1. `bridge.py` 里是否有任何写死的数字或 `return ok(...)` 中的常量结论？应当全部来自 `history_tools` / `advanced_research` 的返回。
++- A2. `adapter.py` `_adapt_result` 是否只做字段搬运，没有补造 `checks`？
++- A3. `mini_agent.py` 的 `SYSTEM_PROMPT` 是否禁止模型自造数字；工具失败是否返回 `ok=false` 而非崩掉。
++
++**B. 是否引入第二套任务引擎 / 数据副本**
++
++- B1. `grep -rn "rasterio.open\|pd.read_csv" engine/agent/` —— 只应出现在 `tools.py` 的租金表读取里；栅格读取必须仍走 `research.py`/`history_tools.py`。
++- B2. 仓库内是否存在第二份 `data/` 副本（本次刻意不复制）。
++- B3. `adapter.py` 是否复用了 `research.run_workflow`，而不是另写执行器。
++
++**C. 契约一致性**
++
++- C1. 每个工具返回值是否恰好包含 `ok/summary/data/artifacts/warnings` 五键（多键会破坏契约）。
++- C2. `summary` 是否都是非空中文结论，且与 `data` 里的数字一致（抽查 `analyze_economy`）。
++- C3. `artifacts` 中的文件是否真的存在（`compare_landuse` 实测见第 6 节）。
++- C4. `contract.guard` 只接 `**kwargs`：所有调用点是否都用了关键字参数（`dispatch` 内为 `fn(**args)`，符合）。**若用位置参数会 `TypeError`**。
++- C5. 函数体内是否混入 `try/except`（`bridge.py`/`tools.py` 中不应有，`adapter.py` 的 `worker` 里允许，因为要落盘错误状态）。
++
++**D. 门禁与人工确认**
++
++- D1. `post_runs` 是否对 `confirmed is not True` 一律拒绝（注意 `1`/`"true"` 也应拒绝，代码用 `is not True` 满足）。
++- D2. 2011 这类无效年份是否走 `make_plan` 的 `corrections` 而非静默替换。
++- D3. 是否只有 `research.run_workflow` 在 `approval.confirmed` 之后才执行。
++
++**E. 安全性**
++
++- E1. `dispatch` 是否白名单查表 + 无 `eval/exec`。
++- E2. `GET /runs/{id}/{file}` 的文件穿越防护是否仍由原 `sendfile` 的 `is_relative_to` 保证（本次未改该函数）。
++- E3. `/api/agent/chat` 是否可能返回 API key（不应，key 只在 `_load_key` 后传给 client）。
++- E4. `.env` 是否被 `.gitignore` 覆盖（`git check-ignore -v engine/agent/.env` 应命中 `.env` 规则）。
++
++**F. 可移植性**
++
++- F1. `proj_fix` 在 `PROJ_LIB` 正常时应为 no-op（`fix_proj` 里先比较 `bundled`，相同则 `return None`）。
++- F2. 缺 `proj_fix.py` 时 `server.py` 是否仍能启动（`try/except ImportError`）。
++- F3. 未装 `openai/pydantic` 时，`/api/agent/plan`、`/api/agent/runs` 是否仍可用（`openai` 为延迟导入，应可用）。
++
++**G. 回归**
++
++- G1. `python tests/acceptance_api.py` 是否仍 `TOTAL: PASS`。
++- G2. `engine_signature` 是否仍为 `174fe92ea0d5d8ca`（本次未改 `research.py`/`config.json`，签名应不变）。
++- G3. `git diff HEAD~1 HEAD -- engine/server.py` 是否只有 14 行新增、0 行删除。
++
++---
++
++## 6. 验证记录（可复现）
++
++环境：Windows 11 / Git Bash、Python 3.13.14、rasterio 1.5.2、pydantic 2.14.4、openai 3.59.0、pandas 3.1.1。
++
++**6.1 工具链 dry-run（不需要 API key）**
++
++```bash
++python engine/agent/mini_agent.py --dry-run
++```
++
++实测输出（节选）：
++
++```
++[1] 调用 get_data_catalog({})
++     → OK：数据覆盖：经济 1980–2023，出让金 1999–2022，真实栅格 12 期（1980–2023）
++[2] 调用 compare_landuse({"start_year": 2000, "end_year": 2023})
++     → OK：2000→2023 建设用地 601.0→1000.0 km²；新增 399.0、转出 0.0、净增 +399.0 km²
++```
++
++**6.2 接口端到端自测**
++
++```bash
++python engine/agent/smoke_test.py     # 自起 8022 端口，跑完自动关
++```
++
++实测 7 组全 PASS：
++
++```
++1) 计划：故意给 2011 年
++   [PASS] 年份被修正为真实观测年：2010→2023（原请求 [2011, 2023]）
++   [PASS] 返回修正说明：[{"requested":2011,"suggested":2010,"reason":"无该期真实观测…须人工确认"}]
++   [PASS] 要求人工确认
++2) [PASS] 未确认被拒绝：必须人工确认（confirmed:true）后才能执行
++3) [PASS] 拿到 run_id
++4) [PASS] 执行成功：success
++5) [PASS] 字段齐全 9/9
++   [PASS] 质量校验全通过 {net_identity:true, gain_loss_identity:true,
++          transition_area_identity:true, change_area_identity:true, artifacts_exist:true}
++   [PASS] metrics 非空 7 项 / artifacts 非空 7 个 / 事件 12 条
++   summary: 2010–2023 建设用地 950.00→1000.00 km²，净增 +50.00 km²（全域共同有效范围）
++6) [PASS] change.geojson 200 / transitions.csv 200 / summary.json 200
++7) [PASS] 工具已注册（12 个）
++全部通过
++```
++
++**6.3 原平台验收未回归**
++
++```bash
++python engine/server.py --port 8035 &
++BASE_URL="http://127.0.0.1:8035" python tests/acceptance_api.py
++```
++
++结果：`37 项 PASS`、`TOTAL: PASS`、`两次运行签名一致 — 174fe92ea0d5d8ca`。
++（该脚本会覆写 `tests/acceptance_api.log`，本次已 `git checkout` 还原，未纳入提交。）
++
++**6.4 未验证项（请审查者注意，不要当成已验证）**
++
++- 真实 DeepSeek 调用：**本机未配 key，`/api/agent/chat` 只验证了 `dry_run=true`**。联网链路的真实输出尚未取得。
++- 前端渲染：`web/` 未改，`/api/agent/*` 尚无页面消费。
++- 浏览器 WebGL/Cesium 相关：与本次改动无关，未测。
++
++---
++
++## 7. 复现审查的最短路径
++
++```bash
++git clone https://github.com/choi-xi/SZ1211.git && cd SZ1211
++# 若已 push 分支：
++git switch feat/6-agent        # 或 git fetch origin feat/6-agent && git switch feat/6-agent
++pip install -r config/requirements.txt -r config/agent_requirements.txt
++python engine/agent/smoke_test.py
++
++# 校验 docs/agent_changelog.diff 与本次提交是否逐字一致（该命令已实测无差异）：
++git show --format="commit %H%nAuthor: %an <%ae>%nDate: %ad%n%n%B" --date=iso HEAD > /tmp/x.diff
++diff -q /tmp/x.diff docs/agent_changelog.diff
++```
++
++---
++
++## 8. 附：本文件未覆盖的内容
++
++- `docs/agent_changelog.diff` 为 `git show HEAD` 的完整输出，是本次提交的权威原文。
++- 更细的运行说明见 `engine/agent/README.md`；接口约定原文见 `integration/联调协议.md`、`integration/成果接入规范.md`。
++- 上一版 Agent 的实现与踩坑记录在 `深圳数据/agent_min/HANDOFF.md`（未入库，属开发副本）。
+diff --git "a/docs/AGENT_\345\211\215\347\253\257\346\216\245\345\205\245\346\270\205\345\215\225.md" "b/docs/AGENT_\345\211\215\347\253\257\346\216\245\345\205\245\346\270\205\345\215\225.md"
+new file mode 100644
+index 0000000..1a82d88
+--- /dev/null
++++ "b/docs/AGENT_\345\211\215\347\253\257\346\216\245\345\205\245\346\270\205\345\215\225.md"
+@@ -0,0 +1,125 @@
++# Agent 前端接入清单（6 号 → 2 号）
++
++> **状态：已并入（2026-12-13，commit 见 git log）**
++> 结论先说：**`web/app.js` 与 `web/index.html` 一行都没有改**。
++> 并入是通过「后端适配旧接口」完成的——大屏仍调 `/api/plan`，`mode=ai` 时后端转交 agent 的 AI 规划。
++> 原因是 2 号当初就把 `plan.origin === "deepseek_tool_plan"` 和 `plan.model` 的渲染写好了（`app.js` L431），只差后端返回这两个字段。
++
++---
++
++## 1. 三个入口，别搞混
++
++| 入口 | 文件 | 状态 | 用途 |
++|---|---|---|---|
++| 大屏内的 AI 模式 | `web/app.js` L425 / L434 | ✅ **已可用**（有 key 时下拉解锁） | 课堂演示主线 |
++| 独立页 | `web/agent.html` + `agent.js` + `agent.css` | ✅ 可用 | 不依赖 `app.js`，可直接访问 `/agent.html` |
++| `agent_min` 自带 demo | `深圳数据/demo/js/agent.js` | ⚠️ 独立 Flask 服务 | 开发参考，不搬进仓库 |
++
++---
++
++## 2. 并入方式：后端适配，前端零改动
++
++### 2.1 改了 `engine/server.py` 两处（6 号地盘）
++
++| 位置 | 原来 | 现在 |
++|---|---|---|
++| `catalog()` | `"ai_available":False`（写死） | `"ai_available":_agent_llm_ready()`，另加 `"agent_available":True` |
++| `POST /api/plan` 的 ai 分支 | `raise ValueError("待接入…")` | `from agent.planner import ai_plan`，用模型抽取参数后交给 `research.make_plan` |
++
++`_agent_llm_ready()` 只在「有 key 且 openai 可导入」时返回 `True`，任何异常都当 `False`，所以下拉框不会在没配 key 时假解锁。
++
++### 2.2 新增 `engine/agent/planner.py`
++
++只做一件事：**模型从自然语言里抽取 `start_year / end_year / region_id`**，然后立刻交给 `research.make_plan` 校验。
++
++- 年份仍由 `make_plan` 校正：模型给 2011 也只会得到「建议 2010，须人工确认」；
++- 区域非法则回退到表单区域，并写进 `warnings`；
++- 模型调用失败 → `origin="fallback_form"`、`model=None`，并在 `warnings` 写明「本次使用表单参数，未使用 AI 规划」——**绝不把降级包装成 AI 规划**。
++
++### 2.3 前端为什么不用改（逐条对照）
++
++| `app.js` 位置 | 逻辑 | 为什么不用改 |
++|---|---|---|
++| L425 | `!catalog.ai_available` 时禁用下拉 | 后端现在返回真实值，无需前端改动 |
++| L434 | `api("/api/plan",{mode,start_year,end_year,region_id,question})` | 后端 ai 分支已接收这组字段 |
++| L431 | `plan.origin==="deepseek_tool_plan"?"DeepSeek 规划 / "+plan.model:"本地确定性规划"` | 后端现在返回 `origin` 与 `model` |
++| L440 | `api("/api/runs",{plan_id,confirmed:true})` + `poll` | 执行仍走原引擎，结果结构未变 |
++| `displayResult()` | 读 `result.stats.*` | 未改结果结构，`stats` 仍在 |
++
++---
++
++## 3. 两种环境下的真实行为
++
++| 场景 | `catalog.ai_available` | 下拉框 | 点「制定方案」 |
++|---|---|---|---|
++| 未配 `DEEPSEEK_API_KEY` | `false` | 灰置，提示「AI 入口待 6 号接入」 | 无法选择（前端挡住） |
++| 配了 key，但 key 无效 | `true` | 可用 | 返回计划但 `origin="fallback_form"`，warnings 记录 401 原因 |
++| 配了有效 key | `true` | 可用 | `origin="deepseek_tool_plan"`，显示「DeepSeek 规划 / deepseek-v4-flash」 |
++
++第二行是关键设计：**有 key 但调不通时不会假装成功**，也不会报错卡住用户，而是明确降级并留痕。
++
++---
++
++## 4. 测试相应更新（`tests/acceptance_api.py`）
++
++原脚本有两条断言是**针对「未接入」写的**，行为变了必须跟着改：
++
++| 行 | 原断言 | 现断言 |
++|---|---|---|
++| L78 | `ai_available is False` | `ai_available` 是布尔值 + `agent_available is True` |
++| L99-100 | `status==400 and "待接入" in error` | 有 key → 断言 `origin=="deepseek_tool_plan"`；无 key → 断言 400 且错误含 `api_key` |
++
++⚠️ 注意：**如果本机配了有效 key，L99 那条会真的调用模型**（花钱、耗时、受网络影响）。批量回归时建议不设 key，把联网验证单独做。
++
++本机验证结果（无 key）：`TOTAL: PASS`；
++`python engine/agent/test_planner.py` 5 组离线用例全 PASS（含 2011 修正、非法区域回退、调用失败降级）。
++
++---
++
++## 5. `/api/agent/*` 仍然独立可用
++
++大屏走的是适配路径，但通用接口没有废弃，独立页与外部调用仍在用：
++
++| 路径 | 说明 |
++|---|---|
++| `GET /api/agent/status` | 工具数、`llm_available`、区域目录 |
++| `GET /api/agent/tools` | 12 个工具清单 |
++| `POST /api/agent/plan` | 确定性计划（不调模型） |
++| `POST /api/agent/runs` | 确认后执行，返回 `run_id` |
++| `GET /api/agent/runs/{id}` | 状态 + 事件 + 通用 `result`（`metrics/artifacts/checks`） |
++| `POST /api/agent/chat` | LLM 工具链一次闭环（非 SSE） |
++
++**若将来要让大屏显示通用 `result`（指标卡 + 产物下载链接）**，才需要改 `displayResult()`：按 `result.metrics` / `result.artifacts[].relative_url` 渲染。这是可选升级，不是当前必需。
++
++---
++
++## 6. 验收
++
++```powershell
++.\run.bat
++# 浏览器打开（必须走 http，不能双击 html 文件）
++http://127.0.0.1:8011/index.html          # 大屏 → 连续执行页
++http://127.0.0.1:8011/agent.html          # 独立页
++
++python engine/agent/test_planner.py       # 离线：抽取/修正/降级
++python engine/agent/smoke_test.py         # 接口：plan→确认→执行→结果
++python tests/acceptance_api.py            # 平台回归
++```
++
++手动验证 2011 门禁：连续执行页把起始年填 **2011** → 制定方案 → 应出现「2011 年无真实栅格 → 建议 2010 年」，未点确认不执行。
++
++---
++
++## 7. 遗留建议（不阻塞）
++
++1. `renderPlan()` 目前只显示 `corrections` 与 `steps`，不显示 `plan.warnings`。若要让用户看到「模型降级」原因，加一行渲染即可。
++2. 大屏 `displayResult()` 仍按历史 `stats` 渲染，通用 `metrics` 暂未用上——见第 5 节。
++3. `ai_available` 每次 `/api/catalog` 会读一次 `.env`（几毫秒），量级可忽略。
++
++---
++
++## 8. 明确不做的
++
++- 不搬 `agent_min/demo/` 进仓库（那会变成第二套展示层）。
++- 不在前端存 API key（key 只在 Python 侧读取）。
++- 不声称「模型自主规划已验证」：`plan/runs` 是确定性执行，只有参数抽取用了模型。
+diff --git "a/docs/GIT_\345\215\217\344\275\234\351\200\237\346\237\245.md" "b/docs/GIT_\345\215\217\344\275\234\351\200\237\346\237\245.md"
+new file mode 100644
+index 0000000..868b18b
+--- /dev/null
++++ "b/docs/GIT_\345\215\217\344\275\234\351\200\237\346\237\245.md"
+@@ -0,0 +1,224 @@
++# Git 协作速查（SZ1211 小组用）
++
++> 这是**操作手册**：具体怎么按键盘。规定本身在 `README.md` 第 4 节「Git 基本协作规定」，两份不冲突，冲突时以 README 为准。
++> 读者假设：会 commit，但没和别人并行改过同一个仓库。
++
++---
++
++## 0. 三句话心智模型
++
++1. **`main` 是唯一真相**，里面任何时候都应该是「能跑起来」的版本。谁都不要直接往 main 提交。
++2. **你的分支是你的工作台**，在上面怎么折腾都不会影响别人。搞砸了直接删掉重开。
++3. **PR 不是形式**，它是「我要合进去了，你们看一眼」的对话窗口，也是你唯一被别人看到改动的地方。
++
++三条推论：动手前先同步 main；一次只做一件事；合进去之后再开下一个分支。
++
++---
++
++## 1. 每天开工：先同步，再动手
++
++```bash
++git switch main          # 回到主线
++git pull                 # 拉最新，此时 main 是最新的
++git switch -c feat/6-agent-step2   # 从最新 main 开新分支
++```
++
++如果你手上已经有一个旧分支，要先把它接上最新 main：
++
++```bash
++git switch main && git pull
++git switch 你的分支
++git merge main           # 把 main 的新东西并进你的分支
++```
++
++**用 `merge` 而不是 `rebase`**：merge 不重写历史，冲突只需解决一次；rebase 会改写提交，新手容易把别人的提交搞丢，而 README 明确禁止改历史。
++
++---
++
++## 2. 干活期间：小步提交
++
++```bash
++git status                        # 随时看：哪些改了、哪些被暂存
++git diff                          # 看具体改了什么（比 status 详细）
++git add engine/agent/tools.py     # 只加你这次想提交的文件
++git commit -m "feat(6号): 工具表补 transition_matrix"
++```
++
++- **不要 `git add .`**。这个仓库有 `.env`、`runs/`、`outputs/`，一个 `add .` 就可能把密钥或几百 MB 产物塞进去。
++- 一次改动一个主题。改了两件不相干的事，就分两次 commit。
++- commit message 用你们的既有格式：`feat(2号): 时间轴支持拖动`、`fix(1号): 修正热点阈值`。
++
++---
++
++## 3. 推送与开 PR
++
++```bash
++git push -u origin feat/6-agent-step2    # -u 只需第一次，之后直接 git push
++```
++
++然后打开 https://github.com/choi-xi/SZ1211 ，顶部出现 **Compare & pull request**：
++
++- base 选 `main`，compare 选你的分支
++- 标题：`feat(6号): 一句话说清改了什么`
++- 描述写四件事（照抄这个模板）：
++
++```markdown
++## 改了什么
++- 新增 engine/agent/adapter.py 的 /api/agent/* 三个接口
++- server.py 加 6 行挂钩
++
++## 会影响谁
++- 2 号：server.py 的 GET/POST 分支末尾各加一段，未动原有路由
++- 4 号：暂不受影响
++
++## 怎么验证
++python engine/agent/smoke_test.py   → 全 PASS
++python tests/acceptance_api.py      → TOTAL: PASS
++
++## 需要谁确认
++- 1 号：metrics 的单位口径
++- 2 号：接口字段命名
++```
++
++**PR 越小越好**：一个 PR 改 200 行，队友十分钟能看完；改 2000 行，就没人看了，最后变成「你自己说的算」，这不是协作。
++
++---
++
++## 4. 合并之后：收尾，否则下次必冲突
++
++GitHub 上点 **Merge pull request** → **Delete branch**（删的是远端分支，安全）。
++
++本地收尾：
++
++```bash
++git switch main
++git pull                          # 把刚合并的内容拉下来
++git branch -d feat/6-agent-step2  # 删本地分支（已合并才能 -d）
++```
++
++然后开下一个分支前，回到第 1 节重新 pull。
++
++---
++
++## 5. 冲突：最让你害怕、其实最简单的一步
++
++冲突不是错误，是「同一文件的同一处，两个人改了不同内容，Git 不敢替你决定」。
++
++```bash
++git switch main && git pull
++git switch 你的分支
++git merge main
++# 输出：CONFLICT (content): Merge conflict in engine/server.py
++```
++
++处理三步：
++
++1. `git status` 看哪些文件标了 `both modified`
++2. 打开文件，会看到标记：
++
++```
++<<<<<<< HEAD
++你分支里的内容
++=======
++main 里的内容
++>>>>>>> main
++```
++
++   **保留正确的那份（或把两者合并），把 `<<<<<<<`、`=======`、`>>>>>>>` 三行标记全部删掉。** 用 VS Code 的「Accept Current / Accept Incoming / Accept Both」按钮更快。
++
++3. 收尾：
++
++```bash
++git add engine/server.py
++git commit                    # merge 冲突用默认信息即可
++git push
++```
++
++**铁律**：冲突时**先问对方这段是干什么的，再决定删哪边**。凭感觉删掉队友的逻辑，是最常见的翻车方式。拿不准就先在群里说「我这边 server.py 和你冲突了，你这段是给哪个页面用的」。
++
++---
++
++## 6. 这个仓库特有的 6 个坑
++
++| # | 坑 | 做法 |
++|---|---|---|
++| 1 | **数据不能进 git**。`深圳数据.rar` 是 1.2 GB，GitHub 单文件上限 100 MB，塞进去之后清理历史非常痛苦 | 数据走网盘 / 交付包；仓库只放处理后的小文件 |
++| 2 | **密钥不能进 git**。`agent_min/.env` 里有 DeepSeek key | `.gitignore` 已覆盖 `.env` 和 `.env.*`；仍要养成 `git add 具体文件` 的习惯 |
++| 3 | **`server.py`、`README.md` 是多人热点**，谁都想改 | 改动尽量小、尽早开 PR；不要在自己分支上憋一周再合 |
++| 4 | **运行产物不是代码** `runs/`、`outputs/`、`.server.pid` | 已在 `.gitignore`，别手动 `-f` 强加 |
++| 5 | **中文路径**在命令行会显示成 `\346\267\261...` 八进制 | 执行一次 `git config --global core.quotepath false`，中文就正常显示 |
++| 6 | **换行符**：本机 `core.autocrlf=true`，有人若设成 `false`，同一文件会整篇 diff | 建议团队加一个 `.gitattributes`：`* text=auto eol=lf` 加 `*.bat text eol=crlf`。**这是团队决定，不是一个人能定的**，先提出来 |
++
++---
++
++## 6.1 下载的 ZIP 不能当仓库用
++
++| 你手上的东西 | 有 `.git` 吗 | 能提交吗 |
++|---|---|---|
++| GitHub 上点 **Download ZIP** 解压的文件夹（名字常带 `-main`） | 没有 | 不能，只能看 |
++| `git clone` 出来的文件夹 | 有 | 能，这才是工作副本 |
++
++- **已经 clone 过，就不要再动 ZIP**。更不要把它里面的文件粘回克隆目录：ZIP 是某一时刻的快照，粘回去等于用旧文件覆盖队友后来的修改，而且 `git status` 会把这件事显示成「你改了那个文件」，让人以为是你改的。
++- 判断方法：在文件夹里 `ls -a`，看到 `.git` 才是仓库。
++- 同一台电脑上有多个 `index.html` 互不影响：浏览器访问的是**某个端口后面的服务**，不是磁盘上的某个文件。本仓库的 `engine/server.py` 把 `web/` 当作根目录，所以 `http://127.0.0.1:8011/index.html` 一定返回 `SZ1211/web/index.html`；`agent_min/server.py` 把 `../demo` 当作根目录，同样是 `/index.html` 却返回另一个文件。
++
++## 6.2 为什么 `git status` 干净，`diff` 却说整仓库都不同
++
++本机 `core.autocrlf=true`：**工作区是 CRLF，仓库里存 LF**。
++
++- `diff`、文件管理器、比较工具都逐字节比 → 显示「不同」；
++- `git` 会先把行尾正常化再比 → `git status` 是空的。
++
++实测：ZIP 快照与克隆目录用 `diff -rq` 比对有上百个文件 "differ"；加上 `--strip-trailing-cr` 后全部相同。
++
++**结论：判断「我有没有改动」，只认 `git status` 和 `git diff`，不要用别的工具比文件。**
++
++## 7. 减少冲突的根本办法：按目录分所有权
++
++6 个人改同一个仓库，冲突多少取决于**目录划分**，不取决于沟通多努力。建议一人一个地盘：
++
++| 人 | 地盘 | 说明 |
++|---|---|---|
++| 1 号 | `data/group_results/composite/`、`integration/` | 综合成果与联调文档 |
++| 2 号 | `web/`、`engine/research.py`、`engine/history_tools.py`、`engine/advanced_research.py` | 前端与历史工具 |
++| 3/4/5 号 | `data/group_results/{commercial,office,residential}/` | 各自租金成果，互不重叠 |
++| 6 号 | `engine/agent/`、`engine/server.py` 的 `/api/agent` 段 | 主 Agent 与接口 |
++
++规则：**动别人的目录，先在群里说一声，或者开一个只改那一处的 PR**。`engine/server.py` 归 6 号维护，但任何人要加接口都得改它，所以 6 号必须做到「只加不改、集中合并」。
++
++---
++
++## 8. 权限与仓库设置（组长 choi-xi 该做的三件事）
++
++1. **加人**：Settings → Collaborators → 邀请 5 位成员（Write 权限）。
++2. **保护 main**：Settings → Branches → 加规则保护 `main`：禁止直接 push、要求 PR、可选要求 1 个 approve。这样「有人直接推 main 把平台搞崩」就不会发生。
++3. **开 Issues**：把「1 号交付 6 个文件」「3/4/5 号交付 clean.csv」这类事写成 issue，PR 里写 `closes #3`，进度一眼可见。
++
++---
++
++## 9. 出事了怎么救（按严重程度）
++
++| 情况 | 命令 | 说明 |
++|---|---|---|
++| 提交信息写错了，还没 push | `git commit --amend -m "新信息"` | 只改最后一条 |
++| 多提交了文件，还没 push | `git reset --soft HEAD~1` | 撤销提交，改动留在工作区 |
++| 暂存错了文件 | `git restore --staged 文件` | 只取消暂存，不改内容 |
++| 已经 push 了，想撤销某个提交 | `git revert <commit>` | 生成一个反向提交，**不改历史**，可以安全 push |
++| 分支彻底乱了 | `git switch main; git branch -D 坏分支; git switch -c 新分支` | 只要改动已提交过就能找回；没提交的改动会丢 |
++| 不小心 commit 了大文件 | 别 push！先 `git reset --soft HEAD~1`，把它加进 `.gitignore` | 一旦 push 出去，清理历史要给所有人添麻烦 |
++
++**绝对不要做**：`git push --force`、`git reset --hard` 后再 push、`git rebase` 已经 push 的分支。这三件事会覆盖别人的工作。
++
++---
++
++## 10. 一页流程图
++
++```
++pull main ──► 开分支 ──► 小步 commit ──► push ──► 开 PR
++   ▲                                                 │
++   │                                                 ▼
++   └──── 合并后 pull、删分支 ◄── 队友 review / 改 ──┘
++                              （冲突就 merge main 解决）
++```
++
++记住一句话：**每次动手前 pull，每次动手后 PR。**
 diff --git a/engine/agent/README.md b/engine/agent/README.md
 new file mode 100644
 index 0000000..b680460
@@ -151,10 +777,10 @@ index 0000000..b85b50f
 +"""
 diff --git a/engine/agent/adapter.py b/engine/agent/adapter.py
 new file mode 100644
-index 0000000..7d7fbdd
+index 0000000..26dbdce
 --- /dev/null
 +++ b/engine/agent/adapter.py
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,228 @@
 +# -*- coding: utf-8 -*-
 +"""agent 与平台之间的适配层（只此一层，不另起第二套任务引擎）。
 +
@@ -258,6 +884,19 @@ index 0000000..7d7fbdd
 +
 +def handle_get(query_path: str, query: dict) -> dict:
 +    """GET /api/agent/* 的统一入口，返回可 JSON 序列化的 dict。调用方负责写响应。"""
++    if query_path == "/api/agent/status":
++        from tools import TOOLS
++        try:
++            import mini_agent
++            llm = mini_agent.llm_available()
++        except Exception:                 # noqa: BLE001 - 缺依赖时只是不能走模型，不该让状态接口挂
++            llm = False
++        return {"agent": True, "tools": len(TOOLS), "llm_available": llm,
++                "engine_signature": r.SIGNATURE, "dataset_id": r.CONFIG["dataset_id"],
++                "years": list(r.YEARS), "regions": list(r.REGIONS.values()),
++                "endpoints": ["/api/agent/tools", "/api/agent/plan", "/api/agent/runs",
++                              "/api/agent/runs/{run_id}", "/api/agent/chat"]}
++
 +    if query_path == "/api/agent/tools":
 +        from tools import TOOLS
 +        return {"count": len(TOOLS),
@@ -606,10 +1245,10 @@ index 0000000..5d9667a
 +    print(self_test(demo, dataset="residential"))
 diff --git a/engine/agent/mini_agent.py b/engine/agent/mini_agent.py
 new file mode 100644
-index 0000000..82b8ebe
+index 0000000..cda58e4
 --- /dev/null
 +++ b/engine/agent/mini_agent.py
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,277 @@
 +# -*- coding: utf-8 -*-
 +"""6 号 Agent 主循环：自然语言任务 → DeepSeek 解析 → 调本地工具 → 回填 → 出结论。
 +
@@ -682,6 +1321,17 @@ index 0000000..82b8ebe
 +        sys.exit(f"导入 openai 失败（{e}）\n"
 +                 f"用这个解释器装：{sys.executable} -m pip install -r config/agent_requirements.txt")
 +    return OpenAI(api_key=key, base_url=BASE_URL)
++
++
++def llm_available() -> bool:
++    """给接口层判断「能不能走模型」用：有 key 且 openai 装得上，才算可用。"""
++    if not _load_key():
++        return False
++    try:
++        import openai  # noqa: F401
++    except ImportError:
++        return False
++    return True
 +
 +
 +def _dry_run_message(round_no: int):
@@ -876,12 +1526,198 @@ index 0000000..82b8ebe
 +# 4. MAX_ROUNDS 是硬闸门：没有它，参数写错时会无限循环、白烧 token。
 +# 5. 想加分析能力，只需在 tools.py 里加函数 + 在 TOOLS 里加 schema，loop 一行都不用改。
 +# ---------------------------------------------------------------------------
+diff --git a/engine/agent/planner.py b/engine/agent/planner.py
+new file mode 100644
+index 0000000..2ae0217
+--- /dev/null
++++ b/engine/agent/planner.py
+@@ -0,0 +1,180 @@
++# -*- coding: utf-8 -*-
++"""AI 规划：让模型从自然语言任务里抽取结构化参数，再交给确定性规划器校验。
++
++为什么这样分层（而不是让模型直接算）：
++- 模型只做「理解 + 抽取」，年份与区域必须落在真实取值域内；
++- 真正的计划、修正建议、执行步骤仍由 research.make_plan 产出，可复现、可审计；
++- 模型抽取出错时回退到表单参数，并在 warnings 里写明「本次未使用模型」，
++  绝不把回退包装成 AI 规划（这正是 README 反复强调的边界）。
++
++对应大屏 app.js 的两个字段：
++- plan.origin === "deepseek_tool_plan" → 前端显示「DeepSeek 规划 / 模型名」
++- 其他 origin → 显示「本地确定性规划」
++"""
++
++from __future__ import annotations
++
++import json
++import os
++import re
++import sys
++from pathlib import Path
++
++ENGINE = Path(__file__).resolve().parents[1]
++AGENT_DIR = Path(__file__).resolve().parent
++for _p in (ENGINE, AGENT_DIR):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++import research as r                      # noqa: E402
++
++MODEL = os.environ.get("DS_MODEL", "deepseek-v4-flash")
++BASE_URL = "https://api.deepseek.com"
++TIMEOUT_S = 30
++
++
++def _key() -> str | None:
++    if os.environ.get("DEEPSEEK_API_KEY"):
++        return os.environ["DEEPSEEK_API_KEY"].strip()
++    env = AGENT_DIR / ".env"
++    if env.exists():
++        for line in env.read_text(encoding="utf-8-sig").splitlines():
++            line = line.strip().lstrip("\ufeff")
++            if line and not line.startswith("#") and "=" in line:
++                k, v = line.split("=", 1)
++                if k.strip() == "DEEPSEEK_API_KEY":
++                    return v.strip().strip('"').strip("'")
++    return None
++
++
++def llm_ready() -> bool:
++    """能真正调用模型才算可用：有 key 且 openai 可导入。"""
++    if not _key():
++        return False
++    try:
++        import openai  # noqa: F401
++    except ImportError:
++        return False
++    return True
++
++
++def _client():
++    from openai import OpenAI
++    return OpenAI(api_key=_key(), base_url=BASE_URL, timeout=TIMEOUT_S)
++
++
++SYSTEM_PROMPT = """你是一个参数抽取器，只做一件事：把用户的研究任务翻译成结构化参数。
++
++可选年份（必须从中选，不要编造）：{years}
++可选区域：{regions}
++
++输出要求：
++- 只输出一个 JSON 对象，不要任何解释、不要 markdown 代码围栏；
++- 字段：
++  * requested_start_year / requested_end_year：用户原话里实际说的年份（整数，没有就说 null）。
++    即使该年份不可用也照抄原话，这一项用于把「你的替换」告知用户；
++  * start_year / end_year：从可选年份里选的、程序实际会用的年份（整数）；
++  * region_id：字符串；用户没说区域时用 "all"；
++  * reason：一句话中文，说明为什么这样替换；
++- 若用户给的年份不在可选列表里，选最近的观测年，并在 reason 里写明替换关系。
++"""
++
++
++def _build_prompt(question: str, fallback: dict) -> str:
++    regions = "；".join(f'"{k}"={v["label"]}（{v["description"]}）' for k, v in r.REGIONS.items())
++    return SYSTEM_PROMPT.format(
++        years=list(r.YEARS), regions=regions,
++        default_start=fallback["start_year"], default_end=fallback["end_year"])
++
++
++def _parse_json(text: str) -> dict:
++    """容错解析：模型偶尔会带代码围栏或多余说明。"""
++    text = (text or "").strip()
++    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
++    try:
++        return json.loads(text)
++    except json.JSONDecodeError:
++        m = re.search(r"\{.*\}", text, flags=re.S)
++        if not m:
++            raise ValueError(f"模型没有返回 JSON：{text[:160]}")
++        return json.loads(m.group(0))
++
++
++def ai_plan(question: str, start_year: int, end_year: int, region_id: str = "all",
++            client=None) -> dict:
++    """返回可直接交给前端确认的 plan，字段与 research.make_plan 一致，额外带 model/extraction。"""
++    question = (question or "").strip()
++    if not question:
++        raise ValueError("AI 模式必须提供研究任务描述（question）")
++    if client is None and not llm_ready():
++        # 没配 key 就直接拒绝，而不是静默降级成「用表单参数」——
++        # 否则用户会以为自己在用 AI，实际是本地参数，属于伪装。
++        raise ValueError("AI 模式需要配置 DEEPSEEK_API_KEY（环境变量或 engine/agent/.env）；"
++                         "未配置时请改用本地确定性流程")
++
++    fallback = {"start_year": int(start_year), "end_year": int(end_year)}
++    notes: list[str] = []
++    extraction: dict = {}
++    origin = "deepseek_tool_plan"
++
++    try:
++        cli = client or _client()
++        resp = cli.chat.completions.create(
++            model=MODEL,
++            messages=[{"role": "system", "content": _build_prompt(question, fallback)},
++                      {"role": "user", "content": question}],
++            temperature=0,
++            extra_body={"thinking": {"type": "disabled"}},
++        )
++        extraction = _parse_json(resp.choices[0].message.content)
++    except Exception as exc:                      # noqa: BLE001
++        # 失败不伪装成 AI 规划：改用表单参数，并明确记录原因
++        extraction = {}
++        origin = "fallback_form"
++        notes.append(f"模型抽取失败（{type(exc).__name__}: {exc}），本次使用表单参数，未使用 AI 规划")
++
++    def _int(key: str, default: int) -> int:
++        try:
++            return int(extraction.get(key, default))
++        except (TypeError, ValueError):
++            return default
++
++    s = _int("start_year", fallback["start_year"])
++    e = _int("end_year", fallback["end_year"])
++    region = str(extraction.get("region_id") or region_id)
++    if region not in r.REGIONS:
++        notes.append(f"模型给出的区域 {region} 不在数据目录中，已改用 {region_id}")
++        region = region_id
++
++    plan = r.make_plan(s, e, region, origin=origin, question=question)
++    plan["model"] = MODEL if origin == "deepseek_tool_plan" else None
++    plan["extraction"] = {k: extraction.get(k) for k in
++                          ("requested_start_year", "requested_end_year",
++                           "start_year", "end_year", "region_id", "reason")}
++    plan["warnings"] = list(plan.get("warnings", [])) + notes
++    if extraction.get("reason"):
++        plan["extraction_note"] = str(extraction["reason"])[:200]
++
++    # 模型自己就把非法年份替换掉时，make_plan 不会再报修正，用户就看不到「原本问的是哪一年」。
++    # 这里按模型回抄的原话年份补一条 corrections，保证「建议年份必须人工确认」这一步不被跳过。
++    if origin == "deepseek_tool_plan":
++        raw_s, raw_e = extraction.get("requested_start_year"), extraction.get("requested_end_year")
++        reasons = str(extraction.get("reason") or "模型按最近观测年替换")
++        added = []
++        if isinstance(raw_s, int) and raw_s != plan["start_year"]:
++            added.append({"requested": raw_s, "suggested": plan["start_year"],
++                          "reason": f"原话年份无真实观测，模型替换为最近观测年；须人工确认。（{reasons}）"})
++        if isinstance(raw_e, int) and raw_e != plan["end_year"]:
++            added.append({"requested": raw_e, "suggested": plan["end_year"],
++                          "reason": f"原话年份无真实观测，模型替换为最近观测年；须人工确认。（{reasons}）"})
++        if added:
++            existing = {(c["requested"], c["suggested"]) for c in plan.get("corrections", [])}
++            plan["corrections"] = plan.get("corrections", []) + [
++                c for c in added if (c["requested"], c["suggested"]) not in existing]
++            req = plan.get("requested_years") or [plan["start_year"], plan["end_year"]]
++            if isinstance(raw_s, int):
++                req = [raw_s, req[1]]
++            if isinstance(raw_e, int):
++                req = [req[0], raw_e]
++            plan["requested_years"] = req
++    return plan
 diff --git a/engine/agent/smoke_test.py b/engine/agent/smoke_test.py
 new file mode 100644
-index 0000000..67ad54a
+index 0000000..33761e3
 --- /dev/null
 +++ b/engine/agent/smoke_test.py
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,151 @@
 +# -*- coding: utf-8 -*-
 +"""agent 接口自测：计划(含2011修正) → 未确认应拒绝 → 确认执行 → 结果结构校验 → 产物下载。
 +
@@ -1012,6 +1848,14 @@ index 0000000..67ad54a
 +        check("工具已注册", tools["count"] >= 9,
 +              " / ".join(t["name"] for t in tools["tools"]))
 +
++        print("\n8) 状态接口（前端据此决定对话区是否可用）")
++        st = call("/api/agent/status")
++        check("status 字段齐全",
++              all(k in st for k in ("agent", "tools", "llm_available", "regions", "years")))
++        check("llm_available 是布尔真实值", isinstance(st.get("llm_available"), bool),
++              f"llm_available={st.get('llm_available')}（未配 key 时为 False 属正常）")
++        check("区域目录非空", bool(st.get("regions")), ", ".join(r["id"] for r in st.get("regions", [])))
++
 +    finally:
 +        proc.terminate()
 +        try:
@@ -1025,6 +1869,115 @@ index 0000000..67ad54a
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/engine/agent/test_planner.py b/engine/agent/test_planner.py
+new file mode 100644
+index 0000000..02248e1
+--- /dev/null
++++ b/engine/agent/test_planner.py
+@@ -0,0 +1,103 @@
++# -*- coding: utf-8 -*-
++"""planner 的离线自测：用假模型客户端验证抽取 → 校验 → 修正的链路。
++
++跑法（仓库根目录）：
++    python engine/agent/test_planner.py
++
++为什么用假客户端：真实调用需要 API key 且会花钱、结果不稳定；
++这里要验证的是「模型给什么参数，后端怎么校验和修正」，与模型质量无关。
++"""
++
++from __future__ import annotations
++
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++HERE = Path(__file__).resolve().parent
++for p in (HERE.parent, HERE):
++    if str(p) not in sys.path:
++        sys.path.insert(0, str(p))
++
++import planner  # noqa: E402
++
++FAILED: list[str] = []
++
++
++def check(label: str, ok: bool, detail: str = "") -> None:
++    print(f"  [{'PASS' if ok else 'FAIL'}] {label}{'：' + detail if detail else ''}")
++    if not ok:
++        FAILED.append(label)
++
++
++class FakeClient:
++    """模仿 openai 客户端的最小接口：chat.completions.create(...).choices[0].message.content"""
++
++    def __init__(self, content: str | Exception):
++        self._content = content
++        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
++
++    def _create(self, **kwargs):
++        if isinstance(self._content, Exception):
++            raise self._content
++        msg = SimpleNamespace(content=self._content)
++        return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
++
++
++def run() -> int:
++    print("1) 正常抽取")
++    fake = FakeClient('{"start_year":2000,"end_year":2023,"region_id":"west","reason":"用户问西部样区"}')
++    plan = planner.ai_plan("看看西部 2000 到 2023 年的变化", 1980, 2023, "all", client=fake)
++    check("标记为模型规划", plan["origin"] == "deepseek_tool_plan", plan["origin"])
++    check("带回模型名", plan["model"] == planner.MODEL, str(plan["model"]))
++    check("采用了抽取的年份与区域",
++          (plan["start_year"], plan["end_year"], plan["region_id"]) == (2000, 2023, "west"),
++          f"{plan['start_year']}–{plan['end_year']} {plan['region_id']}")
++    check("保留抽取理由", bool(plan.get("extraction_note")), plan.get("extraction_note", ""))
++
++    print("\n2) 模型给不存在的年份 2011 → 必须修正为真实观测年并要人工确认")
++    fake = FakeClient('{"start_year":2011,"end_year":2023,"region_id":"all","reason":"用户说2011"}')
++    plan = planner.ai_plan("2011 到 2023 年建设用地变化", 2000, 2023, "all", client=fake)
++    check("起始年被修正", plan["start_year"] == 2010, str(plan["start_year"]))
++    check("保留原始请求年份", plan["requested_years"] == [2011, 2023], str(plan["requested_years"]))
++    check("给出修正理由", bool(plan["corrections"]),
++          str(plan["corrections"][0]["requested"]) + "→" + str(plan["corrections"][0]["suggested"]))
++
++    print("\n2b) 模型自己就把 2011 换成 2010 → 仍必须让用户看到原年份并要求确认")
++    fake = FakeClient('{"requested_start_year":2011,"requested_end_year":2023,'
++                      '"start_year":2010,"end_year":2023,"region_id":"west",'
++                      '"reason":"2011不在可选年份中，替换为最近的较小年份2010"}')
++    plan = planner.ai_plan("2011 到 2023 年西部变化", 2000, 2023, "all", client=fake)
++    check("计划采用 2010", plan["start_year"] == 2010, str(plan["start_year"]))
++    check("仍记录用户原话年份", plan["requested_years"] == [2011, 2023], str(plan["requested_years"]))
++    check("生成修正建议（前端会渲染成「2011 → 建议 2010」）",
++          any(c["requested"] == 2011 and c["suggested"] == 2010 for c in plan["corrections"]),
++          str(plan["corrections"]))
++
++    print("\n3) 模型给了不存在的区域 → 回退到表单区域并说明")
++    fake = FakeClient('{"start_year":2000,"end_year":2023,"region_id":"福田区"}')
++    plan = planner.ai_plan("福田区变化", 2000, 2023, "all", client=fake)
++    check("区域回退为 all", plan["region_id"] == "all", plan["region_id"])
++    check("有说明", any("区域" in w for w in plan["warnings"]), "warnings 已记录")
++
++    print("\n4) 模型调用失败 → 不得伪装成 AI 规划")
++    fake = FakeClient(RuntimeError("401 Unauthorized"))
++    plan = planner.ai_plan("随便问问", 2000, 2023, "all", client=fake)
++    check("origin 标记为 fallback", plan["origin"] == "fallback_form", plan["origin"])
++    check("model 为空", plan["model"] is None, str(plan["model"]))
++    check("警告写明原因", any("未使用 AI 规划" in w for w in plan["warnings"]),
++          next((w for w in plan["warnings"] if "未使用 AI" in w), ""))
++
++    print("\n5) 没有任务描述 → 直接拒绝")
++    try:
++        planner.ai_plan("   ", 2000, 2023, "all", client=FakeClient("{}"))
++        check("空任务被拒绝", False)
++    except ValueError as e:
++        check("空任务被拒绝", "question" in str(e), str(e))
++
++    print("\n" + ("全部通过" if not FAILED else f"有 {len(FAILED)} 项失败：{FAILED}"))
++    return 0 if not FAILED else 1
++
++
++if __name__ == "__main__":
++    sys.exit(run())
 diff --git a/engine/agent/tools.py b/engine/agent/tools.py
 new file mode 100644
 index 0000000..940ece7
@@ -1421,7 +2374,7 @@ index 0000000..8b31bc8
 +        print(f"[env] PROJ 数据目录从 {current or '(未设置)'} 改指到 rasterio 自带版本", flush=True)
 +    return str(bundled)
 diff --git a/engine/server.py b/engine/server.py
-index b9f3054..9e6b38a 100644
+index b9f3054..30cab66 100644
 --- a/engine/server.py
 +++ b/engine/server.py
 @@ -6,6 +6,10 @@ from urllib.parse import urlparse, unquote, parse_qs
@@ -1435,7 +2388,28 @@ index b9f3054..9e6b38a 100644
  import pandas as pd
  import research as r
  import advanced_research as ar
-@@ -203,6 +207,10 @@ class Handler(BaseHTTPRequestHandler):
+@@ -13,12 +17,19 @@ import group_results as gr
+ 
+ ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
+ PLANS={}; JOBS={}; LOCK=threading.RLock()
++def _agent_llm_ready():
++    """AI 规划是否真的可用（有 key 且 openai 装得上）。失败一律视为不可用。"""
++    try:
++        from agent.planner import llm_ready
++        return bool(llm_ready())
++    except Exception:
++        return False
+ def catalog():
+     return {"city":r.CONFIG["city"],"dataset_id":r.CONFIG["dataset_id"],"years":list(r.YEARS),
+             "regions":list(r.REGIONS.values()),"engine_signature":r.SIGNATURE,
+             "steps":list(r.STEPS),"warnings":r.WARNINGS,"class_legend":r.GROUPS,
+             "change_legend":r.CHANGE_COLORS,"cesium_local":(WEB/"vendor"/"cesium"/"Cesium.js").is_file(),
+-            "ai_available":False}
++            "ai_available":_agent_llm_ready(),"agent_available":True}
+ def launch(plan,transfer_from=None):
+     rid=uuid.uuid4().hex
+     job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
+@@ -203,6 +214,10 @@ class Handler(BaseHTTPRequestHandler):
                      if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
                  return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
              if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
@@ -1446,7 +2420,19 @@ index b9f3054..9e6b38a 100644
              if path.startswith("/api/"):return self.respond({"error":"未知API"},404)
              return self.sendfile(WEB,path.lstrip("/") or "index.html")
          except Exception as exc:return self.respond({"error":str(exc)},500)
-@@ -231,6 +239,12 @@ class Handler(BaseHTTPRequestHandler):
+@@ -213,7 +228,10 @@ class Handler(BaseHTTPRequestHandler):
+             if length>100000:raise ValueError("输入过长")
+             b=json.loads(self.rfile.read(length))
+             if path=="/api/plan":
+-                if b.get("mode")=="ai":raise ValueError("DeepSeek / 6号 Agent 待接入；请使用本地确定性流程")
++                if b.get("mode")=="ai":
++                    from agent.planner import ai_plan
++                    p=ai_plan(b.get("question",""),b.get("start_year"),b.get("end_year"),
++                              b.get("region_id","all"))
+                 else:p=r.make_plan(b["start_year"],b["end_year"],b["region_id"],question=b.get("question",""))
+                 with LOCK:PLANS[p["plan_id"]]=p
+                 return self.respond(p)
+@@ -231,6 +249,12 @@ class Handler(BaseHTTPRequestHandler):
                  p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
                  p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
                  return self.respond({"run_id":launch(p,src["run_id"])})
@@ -1459,3 +2445,579 @@ index b9f3054..9e6b38a 100644
              return self.respond({"error":"未知API"},404)
          except Exception as exc:return self.respond({"error":str(exc)},400)
  def serve(port=8011):
+diff --git a/tests/acceptance_api.py b/tests/acceptance_api.py
+index 2e9543a..2fd873c 100644
+--- a/tests/acceptance_api.py
++++ b/tests/acceptance_api.py
+@@ -75,7 +75,8 @@ def main():
+     status, cat = call("/api/catalog")
+     ok &= check("GET /api/catalog", status == 200)
+     ok &= check("12 个固定观测年", cat.get("years") == [1980, 1990, 1995, 2000, 2005, 2008, 2010, 2013, 2015, 2018, 2020, 2023])
+-    ok &= check("AI 模式未接入（catalog.ai_available=false）", cat.get("ai_available") is False)
++    ok &= check("AI 开关为真实布尔值（与 key 配置一致）", isinstance(cat.get("ai_available"), bool), f"ai_available={cat.get('ai_available')}")
++    ok &= check("agent 接口在线（/api/agent/*）", cat.get("agent_available") is True)
+     ok &= check("本地 Cesium 1.147 已安装（cesium_local=true）", cat.get("cesium_local") is True)
+ 
+     status, hist = call("/api/history")
+@@ -97,7 +98,12 @@ def main():
+     status, bad2 = call("/api/plan", {"mode": "local", "start_year": "2010", "end_year": 2023, "region_id": "all"})
+     ok &= check("错误年份类型被拒绝", status != 200)
+     status, ai = call("/api/plan", {"mode": "ai", "question": "分析2010到2023"})
+-    ok &= check("DeepSeek/6号入口待接入（不调用模型）", status == 400 and "待接入" in ai.get("error", ""))
++    if cat.get("ai_available"):
++        ok &= check("AI 模式已接入（有 key 时返回模型规划）",
++                    status == 200 and ai.get("origin") == "deepseek_tool_plan", str(ai.get("origin")))
++    else:
++        ok &= check("AI 模式无 key 时被拒绝，不伪造模型规划",
++                    status == 400 and "api_key" in ai.get("error", "").lower(), str(ai.get("error")))
+     status, unknown = call("/api/nonexistent")
+     ok &= check("未知 API 返回 404", status == 404)
+ 
+diff --git a/web/agent.css b/web/agent.css
+new file mode 100644
+index 0000000..8a9f743
+--- /dev/null
++++ b/web/agent.css
+@@ -0,0 +1,143 @@
++/* agent.css —— AI 分析助手独立页
++   颜色变量与 app.css 的 V0.2 主题一致（--paper/--panel/--edge/--muted/--cyan/--warm/--fg），
++   但这里重新定义而不是 @import：避免继承 app.css 里把 body 设为 overflow:hidden 的全屏布局。 */
++:root{
++  --paper:#243a49; --panel:#142733; --edge:#4e68746b; --muted:#a6bbc4;
++  --cyan:#a2d5d7; --warm:#d8ac8a; --fg:#e6eef0;
++  --card:rgba(25,44,55,.94); --card2:rgba(15,31,43,.93); --line:#76929b54;
++}
++*{box-sizing:border-box}
++html,body{margin:0}
++body{
++  min-height:100dvh; background:
++    radial-gradient(1100px 620px at 78% -10%, #33566a55, transparent 62%),
++    linear-gradient(160deg,#243a49,#1c303d 60%,#1a2c38);
++  color:var(--fg); font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
++  padding:16px 18px 26px; display:flex; flex-direction:column; gap:14px;
++}
++small{color:var(--muted); letter-spacing:1.6px; font-size:9px; font-weight:600}
++h1{font-size:19px; margin:3px 0 0; letter-spacing:.5px}
++h1 span{font-size:12px; color:var(--muted); margin-left:6px; font-weight:400}
++h3{font-size:14px; margin:0; color:var(--cyan); letter-spacing:.2px}
++a{color:var(--cyan)}
++
++/* 顶栏 */
++.top{
++  display:flex; align-items:center; justify-content:space-between; gap:14px;
++  padding:9px 14px 9px 10px; border:1px solid var(--line); border-radius:15px;
++  background:#122531c9; backdrop-filter:blur(14px); box-shadow:0 5px 24px #07172124;
++}
++.brand{display:flex; align-items:center; gap:11px}
++.mark{
++  font-size:15px; font-weight:800; color:var(--cyan); padding:8px 9px;
++  border:1px solid #71919b65; border-radius:9px; background:#1c3844aa;
++}
++.mark span{color:var(--warm)}
++.right{display:flex; align-items:center; gap:12px}
++.pill{
++  display:inline-flex; align-items:center; gap:7px; font-size:11px; color:#cad8dc;
++  border:1px solid #61798555; border-radius:999px; padding:6px 11px; background:#142a36b5;
++}
++.pill i{width:7px; height:7px; border-radius:50%; background:#8fa9b3}
++.pill.ok i{background:#7de6c8; box-shadow:0 0 10px #7de6c8}
++.pill.warn i{background:#ffad58; box-shadow:0 0 10px #ffad5899}
++.link{font-size:11px; text-decoration:none; border-bottom:1px solid #407887}
++
++/* 布局 */
++.grid{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(320px,.95fr); gap:14px; align-items:start}
++.card{
++  border:1px solid var(--line); border-radius:16px; padding:14px 15px;
++  background:linear-gradient(150deg,var(--card),var(--card2));
++  backdrop-filter:blur(18px); box-shadow:0 12px 38px #06162338;
++  display:flex; flex-direction:column; min-width:0;
++}
++.card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px}
++.sub{font-size:11px; color:var(--muted); margin:5px 0 10px; line-height:1.6}
++
++button{font:inherit; cursor:pointer; color:var(--fg); background:#122b3a; border:1px solid #325366;
++  border-radius:9px; padding:8px 12px; transition:border-color .15s,color .15s}
++button:hover{border-color:var(--cyan); color:var(--cyan)}
++button:disabled{opacity:.45; cursor:not-allowed}
++.primary{background:#133b47; border-color:#68d6db; color:#b6ffff}
++.ghost{background:transparent; border-color:#3f5c69; font-size:11px; padding:6px 10px}
++.full{width:100%}
++
++/* 对话区 */
++.chat{height:calc(100dvh - 132px)}
++.log{
++  flex:1; overflow:auto; min-height:160px; padding:6px 4px 4px; display:flex; flex-direction:column; gap:9px;
++  scrollbar-width:thin;
++}
++.empty{color:var(--muted); font-size:12px}
++.chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:9px}
++.chip{font-size:11px; padding:6px 10px; border-radius:999px; background:#16303f; border-color:#3f5c69; color:#cfe0e5}
++.msg{font-size:12.5px; line-height:1.72; padding:9px 11px; border-radius:11px; max-width:100%}
++.msg-user{align-self:flex-end; background:#1d4a58; border:1px solid #3f7684; color:#e2f7fa; max-width:82%}
++.msg-bot{background:#10222f; border:1px solid #2c4757}
++.msg-err{background:#3a1f1f; border:1px solid #7b3d3d; color:#ffb0a6}
++.md p{margin:6px 0}
++.md ul{margin:6px 0 6px 18px; padding:0}
++.md li{margin:3px 0}
++.md code{background:#0a1a24; padding:1px 5px; border-radius:4px; font-size:11.5px; color:#9fe3e6}
++.md table{border-collapse:collapse; width:100%; margin:8px 0; font-size:11.5px}
++.md th,.md td{border-bottom:1px solid var(--edge); padding:6px 5px; text-align:left}
++.md th{color:#a3beca}
++.md-h{margin:10px 0 4px; font-size:12px; color:var(--cyan)}
++
++/* 工具调用 */
++.tool{
++  display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:11px;
++  border:1px solid #2c4757; border-left:2px solid #447785; background:#0d2533;
++  padding:6px 9px; border-radius:7px; color:#c8dbe1;
++}
++.tool b{color:#d3eff3; font-weight:600}
++.tool-args{color:var(--muted); font-size:10.5px; word-break:break-all}
++.tool-dot{width:12px; display:inline-block; text-align:center; color:var(--muted)}
++.tool-ok{border-left-color:#5fbf9d}
++.tool-ok .tool-dot{color:#5fbf9d}
++.tool-fail{border-left-color:#d97d6f}
++.tool-fail .tool-dot{color:#d97d6f}
++.tool-sum{flex-basis:100%; color:#a9c3cd; font-size:10.5px; line-height:1.55; margin-top:2px}
++
++.input{display:flex; gap:8px; margin-top:10px; align-items:stretch}
++textarea{
++  flex:1; resize:vertical; min-height:44px; background:#071722; color:#e1f0f3;
++  border:1px solid #355464; border-radius:9px; padding:9px; font-size:12.5px;
++}
++textarea:focus,select:focus,input:focus{outline:2px solid var(--cyan); outline-offset:1px}
++.tip{font-size:11px; color:var(--muted); margin:7px 0 0; min-height:15px}
++
++/* 确定性流程 */
++.form{display:grid; gap:9px}
++.form label{display:grid; gap:5px; font-size:11px; color:#a9c3d1}
++.form input,.form select{
++  background:#071722; color:#e1f0f3; border:1px solid #355464; border-radius:8px; padding:8px; width:100%;
++}
++.two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
++#planSlot,#runSlot,#resultSlot{min-width:0}
++
++.plan{border:1px solid #355b6c; border-radius:9px; background:#0b2331; padding:11px; margin:11px 0}
++.plan h4{margin:0 0 6px; font-size:12px; color:var(--cyan)}
++.plan ol,.plan ul{margin:6px 0 6px 16px; padding:0; font-size:11px; color:#c3d7de; line-height:1.7}
++.note{border-left:2px solid #a58a58; background:#25302470; color:#ddca9c; padding:8px 10px;
++  font-size:11px; line-height:1.6; margin:8px 0; border-radius:4px}
++.steps{display:grid; gap:5px; margin:9px 0}
++.step{display:grid; grid-template-columns:15px 1fr auto; gap:6px; align-items:center;
++  background:#102734; border:1px solid #223f4d; border-radius:7px; padding:6px 8px; font-size:11px}
++.step .state{font-size:10px; color:#89a9b9}
++.step.success .state{color:#75dfba}
++.step.error .state{color:#ffb0a6}
++.step.running .state{color:#ffd18c}
++.metrics{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:9px 0}
++.metric{border:1px solid var(--edge); background:#102837a8; border-radius:8px; padding:8px}
++.metric small{letter-spacing:0; display:block; font-size:10px; color:var(--muted)}
++.metric strong{display:block; font-size:17px; color:#e9f6f8; font-variant-numeric:tabular-nums}
++.checks{font-size:11px; color:#86d9c1; line-height:1.7; margin:6px 0}
++.links{display:flex; flex-wrap:wrap; gap:9px; padding:5px 0}
++.links a{font-size:11px; text-decoration:none; border-bottom:1px solid #407887}
++
++@media(max-width:1000px){
++  .grid{grid-template-columns:minmax(0,1fr)}
++  .chat{height:auto; max-height:none}
++  .log{max-height:52vh}
++}
+diff --git a/web/agent.html b/web/agent.html
+new file mode 100644
+index 0000000..7e6c299
+--- /dev/null
++++ b/web/agent.html
+@@ -0,0 +1,77 @@
++<!DOCTYPE html>
++<html lang="zh-CN">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1">
++<title>AI 分析助手 · 智析鹏城</title>
++<!-- 独立页面：不改 app.js / index.html，配色变量与 app.css 保持一致 -->
++<link rel="stylesheet" href="agent.css">
++</head>
++<body>
++<header class="top">
++  <div class="brand">
++    <span class="mark">SZ<span>·</span></span>
++    <div>
++      <small>SHENZHEN URBAN SPATIAL LAB</small>
++      <h1>AI 分析助手 <span>6 号 Agent</span></h1>
++    </div>
++  </div>
++  <div class="right">
++    <span class="pill" id="statusPill"><i></i> 检查中…</span>
++    <a class="link" href="index.html">← 返回大屏</a>
++  </div>
++</header>
++
++<main class="grid">
++  <!-- 左：LLM 对话 -->
++  <section class="card chat">
++    <div class="card-head">
++      <div>
++        <h3>对话分析</h3>
++        <p class="sub">一句话提问，助手调用工具取数后作答；每个数字都能追溯到某次调用</p>
++      </div>
++      <button class="ghost" id="clearBtn" title="清空当前对话">清空</button>
++    </div>
++
++    <div class="log" id="log">
++      <div class="empty" id="empty">
++        <p>试试这些问题：</p>
++        <div class="chips">
++          <button class="chip">比较 2000 年和 2023 年建设用地变化</button>
++          <button class="chip">新增建设用地主要来自哪些地类</button>
++          <button class="chip">建设用地重心这些年往哪移动</button>
++          <button class="chip">1980 到 2023 年 GDP 和人口变化</button>
++        </div>
++      </div>
++    </div>
++
++    <form class="input" id="form">
++      <textarea id="q" rows="2" placeholder="例如：2000 到 2023 年深圳建设用地变化，并说明新增来自哪些地类"></textarea>
++      <button class="primary" id="send" type="submit">分析</button>
++    </form>
++    <p class="tip" id="tip"></p>
++  </section>
++
++  <!-- 右：确定性流程（不需要 key 也能演示） -->
++  <aside class="card flow">
++    <div class="card-head"><h3>连续执行（确定性流程）</h3></div>
++    <p class="sub">固定流程：制定计划 → 人工确认 → 真实计算 → 质量校验 → 导出。不需要 API key。</p>
++
++    <div class="form">
++      <div class="two">
++        <label>起始年<input id="startYear" type="number" value="2000" min="1980" max="2023"></label>
++        <label>结束年<input id="endYear" type="number" value="2023" min="1980" max="2023"></label>
++      </div>
++      <label>研究区域<select id="region"></select></label>
++      <button class="primary full" id="planBtn">1 / 制定计划</button>
++    </div>
++
++    <div id="planSlot"></div>
++    <div id="runSlot"></div>
++    <div id="resultSlot"></div>
++  </aside>
++</main>
++
++<script src="agent.js"></script>
++</body>
++</html>
+diff --git a/web/agent.js b/web/agent.js
+new file mode 100644
+index 0000000..94a8ef8
+--- /dev/null
++++ b/web/agent.js
+@@ -0,0 +1,310 @@
++/* agent.js —— AI 分析助手独立页
++ * 接口：/api/agent/status | /api/agent/chat | /api/agent/plan | /api/agent/runs
++ * 与 web/app.js 完全解耦：不改动大屏任何逻辑，仅新增本页。
++ */
++(function () {
++  "use strict";
++
++  const $ = (s) => document.querySelector(s);
++  const API = {
++    status: "/api/agent/status",
++    chat: "/api/agent/chat",
++    plan: "/api/agent/plan",
++    runs: "/api/agent/runs",
++    run: (id) => "/api/agent/runs/" + id,
++  };
++
++  let busy = false;
++  let status = null;
++  let plan = null;
++
++  /* ---------------- 极简 Markdown（标题/粗体/列表/表格/代码） ---------------- */
++  function esc(s) {
++    return String(s == null ? "" : s)
++      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
++  }
++  function inline(s) {
++    return esc(s)
++      .replace(/`([^`]+)`/g, "<code>$1</code>")
++      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
++  }
++  function md2html(md) {
++    const lines = String(md || "").replace(/\r/g, "").split("\n");
++    const out = [];
++    let i = 0;
++    while (i < lines.length) {
++      const line = lines[i];
++      if (/^\s*\|/.test(line) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
++        const head = line.split("|").slice(1, -1).map((c) => c.trim());
++        i += 2;
++        const rows = [];
++        while (i < lines.length && /^\s*\|/.test(lines[i])) {
++          rows.push(lines[i].split("|").slice(1, -1).map((c) => c.trim()));
++          i++;
++        }
++        out.push("<table><thead><tr>" + head.map((h) => `<th>${inline(h)}</th>`).join("") +
++          "</tr></thead><tbody>" +
++          rows.map((r) => "<tr>" + r.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") +
++          "</tbody></table>");
++        continue;
++      }
++      const h = line.match(/^(#{1,4})\s+(.*)$/);
++      if (h) { out.push(`<div class="md-h">${inline(h[2])}</div>`); i++; continue; }
++      if (/^\s*[-*]\s+/.test(line)) {
++        const items = [];
++        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
++          items.push(`<li>${inline(lines[i].replace(/^\s*[-*]\s+/, ""))}</li>`);
++          i++;
++        }
++        out.push(`<ul>${items.join("")}</ul>`);
++        continue;
++      }
++      if (!line.trim()) { i++; continue; }
++      out.push(`<p>${inline(line)}</p>`);
++      i++;
++    }
++    return out.join("");
++  }
++
++  function el(tag, cls, html) {
++    const d = document.createElement(tag);
++    if (cls) d.className = cls;
++    if (html != null) d.innerHTML = html;
++    return d;
++  }
++
++  function api(url, body) {
++    const opt = body === undefined ? {} : {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify(body),
++    };
++    return fetch(url, opt).then(async (r) => {
++      let data = {};
++      try { data = await r.json(); } catch (e) { data = {}; }
++      if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
++      return data;
++    });
++  }
++
++  /* ---------------- 对话 ---------------- */
++  const log = () => $("#log");
++
++  function addUser(text) {
++    const empty = $("#empty");
++    if (empty) empty.remove();
++    log().appendChild(el("div", "msg msg-user", esc(text).replace(/\n/g, "<br>")));
++  }
++  function addToolCall(ev) {
++    const args = ev.args && Object.keys(ev.args).length
++      ? Object.entries(ev.args).map(([k, v]) => `${k}=${v}`).join(", ")
++      : "无参数";
++    const box = el("div", "tool");
++    box.dataset.name = ev.name;
++    box.innerHTML = `<span class="tool-dot">·</span><b>${esc(ev.name)}</b>` +
++                    `<span class="tool-args">${esc(args)}</span>`;
++    log().appendChild(box);
++  }
++  function markToolResult(ev) {
++    const all = log().querySelectorAll(`.tool[data-name="${ev.name}"]`);
++    const box = all[all.length - 1];
++    if (!box) return;
++    box.classList.add(ev.ok ? "tool-ok" : "tool-fail");
++    box.querySelector(".tool-dot").textContent = ev.ok ? "✓" : "✕";
++    box.appendChild(el("div", "tool-sum", esc(ev.summary)));
++  }
++  function addAnswer(text) {
++    log().appendChild(el("div", "msg msg-bot md", md2html(text)));
++  }
++  function scroll() { const l = log(); l.scrollTop = l.scrollHeight; }
++
++  async function ask(question) {
++    if (busy) return;
++    if (!status || !status.llm_available) {
++      $("#tip").textContent = "未配置 DEEPSEEK_API_KEY，对话不可用；右侧确定性流程仍可完整演示。";
++      return;
++    }
++    busy = true;
++    $("#send").disabled = true;
++    $("#tip").textContent = "分析中… 工具调用会逐条出现在上方";
++    addUser(question);
++    scroll();
++    try {
++      const res = await api(API.chat, { question: question });
++      (res.events || []).forEach((ev) => {
++        if (ev.kind === "tool_call") addToolCall(ev);
++        else if (ev.kind === "tool_result") markToolResult(ev);
++        else if (ev.kind === "answer") addAnswer(ev.text);
++        scroll();
++      });
++      if (!res.answer) $("#tip").textContent = "本轮没有拿到结论，看上方工具返回。";
++      else $("#tip").textContent = "完成。使用工具：" + (res.tools_used || []).join(" → ");
++    } catch (err) {
++      log().appendChild(el("div", "msg msg-err", esc(err.message)));
++      scroll();
++    } finally {
++      busy = false;
++      $("#send").disabled = false;
++    }
++  }
++
++  /* ---------------- 确定性流程 ---------------- */
++  function renderPlan(p) {
++    const params = p.parameters || {};
++    const region = (status && status.regions || []).find((r) => r.id === params.region_id);
++    const regionText = region ? (region.label || region.id) : params.region_id;
++    const corr = (p.corrections || []).map((c) =>
++      `<div class="note">${c.requested} 年无真实栅格 → 建议 ${c.suggested} 年。确认后才使用建议年份。</div>`
++    ).join("");
++    const steps = (p.steps || []).map((s) => `<li>${esc(s)}</li>`).join("");
++    $("#planSlot").innerHTML = `
++      <div class="plan">
++        <h4>2 / 人工确认方案</h4>
++        <p class="sub">${esc(params.start_year)}—${esc(params.end_year)} ·
++          ${esc(regionText)} · 签名 ${esc(p.engine_signature)}</p>
++        ${corr}
++        <ol>${steps}</ol>
++        <button class="primary full" id="confirmBtn">确认方案并连续执行</button>
++      </div>`;
++    $("#confirmBtn").onclick = runSource;
++  }
++
++  async function runSource() {
++    if (!plan) return;
++    $("#confirmBtn").disabled = true;
++    $("#runSlot").innerHTML = `<div class="plan"><h4>3 / 执行中</h4><div class="steps" id="steps"></div></div>`;
++    try {
++      const { run_id } = await api(API.runs, { plan_id: plan.plan_id, confirmed: true });
++      let job = null;
++      for (let i = 0; i < 240; i++) {
++        job = await api(API.run(run_id));
++        renderSteps(job.events || []);
++        if (job.state !== "running") break;
++        await new Promise((r) => setTimeout(r, 400));
++      }
++      if (!job) throw new Error("没有拿到运行状态");
++      if (job.state === "error") {
++        $("#resultSlot").innerHTML = `<div class="note">执行失败：${esc(job.message || "")}</div>`;
++        return;
++      }
++      renderResult(job.result || {});
++    } catch (err) {
++      $("#resultSlot").innerHTML = `<div class="note">${esc(err.message)}</div>`;
++      $("#confirmBtn").disabled = false;
++    }
++  }
++
++  function renderSteps(events) {
++    const box = $("#steps");
++    if (!box) return;
++    box.innerHTML = events.map((e) => {
++      const st = e.state || "";
++      const extra = e.state === "error" ? (e.message || "") :
++        (e.elapsed_ms != null ? e.elapsed_ms + " ms" : "");
++      return `<div class="step ${esc(st)}"><span>${st === "success" ? "✓" : st === "error" ? "✕" : "·"}</span>` +
++             `<span>${esc(e.step || e.tool || "")}</span><span class="state">${esc(extra)}</span></div>`;
++    }).join("");
++  }
++
++  function renderResult(r) {
++    const metrics = (r.metrics || []).map((m) =>
++      `<div class="metric"><small>${esc(m.label)}</small>` +
++      `<strong>${m.value == null ? "—" : Number(m.value).toFixed(2)}</strong>` +
++      `<small>${esc(m.unit || "")}</small></div>`).join("");
++    const checks = Object.entries(r.checks || {})
++      .map(([k, v]) => `${v ? "✓" : "✕"} ${esc(k)}`).join(" · ");
++    const links = (r.artifacts || []).map((a) =>
++      `<a href="${esc(a.relative_url)}" download>${esc(a.label || a.type)}</a>`).join("");
++    $("#runSlot").innerHTML = "";
++    $("#resultSlot").innerHTML = `
++      <div class="plan">
++        <h4>4 / 结果</h4>
++        <p class="sub">${esc(r.summary || "")}</p>
++        <div class="metrics">${metrics}</div>
++        <div class="checks">质量校验：${checks}</div>
++        <div class="links">${links || "<span class='sub'>无产物</span>"}</div>
++      </div>`;
++  }
++
++  /* ---------------- 初始化 ---------------- */
++  async function loadStatus() {
++    const pill = $("#statusPill");
++    try {
++      status = await api(API.status);
++      const llm = status.llm_available;
++      pill.className = "pill " + (llm ? "ok" : "warn");
++      pill.innerHTML = `<i></i> ${status.tools} 个工具 · 模型${llm ? "已连接" : "未配置 key"}`;
++      $("#region").innerHTML = (status.regions || [])
++        .map((r) => `<option value="${esc(r.id)}">${esc(r.label || r.id)}</option>`).join("");
++      if (!llm) {
++        $("#tip").textContent =
++          "未检测到 DEEPSEEK_API_KEY：对话区不可用（这是真实状态，不是加载失败）。右侧确定性流程不需要 key。";
++        $("#send").disabled = true;
++      }
++    } catch (err) {
++      pill.className = "pill warn";
++      pill.innerHTML = "<i></i> 服务未启动";
++      $("#tip").textContent = "连不上 /api/agent/status：先运行 .\\run.bat，再刷新本页。";
++      $("#send").disabled = true;
++    }
++  }
++
++  function init() {
++    $("#form").addEventListener("submit", (e) => {
++      e.preventDefault();
++      const v = $("#q").value.trim();
++      if (!v) return;
++      $("#q").value = "";
++      ask(v);
++    });
++    $("#q").addEventListener("keydown", (e) => {
++      if (e.key === "Enter" && !e.shiftKey) {
++        e.preventDefault();
++        $("#form").requestSubmit();
++      }
++    });
++    document.querySelectorAll(".chip").forEach((b) => {
++      b.addEventListener("click", () => ask(b.textContent.trim()));
++    });
++    $("#clearBtn").addEventListener("click", () => {
++      $("#log").innerHTML = `<div class="empty" id="empty"><p>试试这些问题：</p><div class="chips">
++        <button class="chip">比较 2000 年和 2023 年建设用地变化</button>
++        <button class="chip">新增建设用地主要来自哪些地类</button>
++        <button class="chip">建设用地重心这些年往哪移动</button>
++        <button class="chip">1980 到 2023 年 GDP 和人口变化</button></div></div>`;
++      document.querySelectorAll(".chip").forEach((b) => {
++        b.addEventListener("click", () => ask(b.textContent.trim()));
++      });
++      $("#tip").textContent = "";
++    });
++    $("#planBtn").addEventListener("click", async () => {
++      const start = parseInt($("#startYear").value, 10);
++      const end = parseInt($("#endYear").value, 10);
++      if (!(start < end)) {
++        $("#planSlot").innerHTML = `<div class="note">起始年必须小于结束年。</div>`;
++        return;
++      }
++      $("#planBtn").disabled = true;
++      $("#runSlot").innerHTML = "";
++      $("#resultSlot").innerHTML = "";
++      try {
++        plan = await api(API.plan, {
++          question: "建设用地变化分析",
++          parameters: { start_year: start, end_year: end, region_id: $("#region").value },
++        });
++        renderPlan(plan);
++      } catch (err) {
++        $("#planSlot").innerHTML = `<div class="note">${esc(err.message)}</div>`;
++      } finally {
++        $("#planBtn").disabled = false;
++      }
++    });
++    loadStatus();
++  }
++
++  if (document.readyState === "loading") {
++    document.addEventListener("DOMContentLoaded", init);
++  } else {
++    init();
++  }
++})();

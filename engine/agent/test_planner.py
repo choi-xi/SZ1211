@@ -63,6 +63,17 @@ def run() -> int:
     check("给出修正理由", bool(plan["corrections"]),
           str(plan["corrections"][0]["requested"]) + "→" + str(plan["corrections"][0]["suggested"]))
 
+    print("\n2b) 模型自己就把 2011 换成 2010 → 仍必须让用户看到原年份并要求确认")
+    fake = FakeClient('{"requested_start_year":2011,"requested_end_year":2023,'
+                      '"start_year":2010,"end_year":2023,"region_id":"west",'
+                      '"reason":"2011不在可选年份中，替换为最近的较小年份2010"}')
+    plan = planner.ai_plan("2011 到 2023 年西部变化", 2000, 2023, "all", client=fake)
+    check("计划采用 2010", plan["start_year"] == 2010, str(plan["start_year"]))
+    check("仍记录用户原话年份", plan["requested_years"] == [2011, 2023], str(plan["requested_years"]))
+    check("生成修正建议（前端会渲染成「2011 → 建议 2010」）",
+          any(c["requested"] == 2011 and c["suggested"] == 2010 for c in plan["corrections"]),
+          str(plan["corrections"]))
+
     print("\n3) 模型给了不存在的区域 → 回退到表单区域并说明")
     fake = FakeClient('{"start_year":2000,"end_year":2023,"region_id":"福田区"}')
     plan = planner.ai_plan("福田区变化", 2000, 2023, "all", client=fake)

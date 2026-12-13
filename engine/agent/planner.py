@@ -70,11 +70,13 @@ SYSTEM_PROMPT = """你是一个参数抽取器，只做一件事：把用户的�
 
 输出要求：
 - 只输出一个 JSON 对象，不要任何解释、不要 markdown 代码围栏；
-- 字段：start_year（整数）、end_year（整数）、region_id（字符串）、reason（一句话，中文）；
-- 用户没提年份时，用 {default_start} 和 {default_end}；
-- 用户没说区域时用 "all"；
-- 若用户给的年份不在可选列表里，选最近的较小年份作为 start_year、最近的较大年份作为 end_year，
-  并在 reason 里写明替换关系。
+- 字段：
+  * requested_start_year / requested_end_year：用户原话里实际说的年份（整数，没有就说 null）。
+    即使该年份不可用也照抄原话，这一项用于把「你的替换」告知用户；
+  * start_year / end_year：从可选年份里选的、程序实际会用的年份（整数）；
+  * region_id：字符串；用户没说区域时用 "all"；
+  * reason：一句话中文，说明为什么这样替换；
+- 若用户给的年份不在可选列表里，选最近的观测年，并在 reason 里写明替换关系。
 """
 
 
@@ -146,8 +148,33 @@ def ai_plan(question: str, start_year: int, end_year: int, region_id: str = "all
 
     plan = r.make_plan(s, e, region, origin=origin, question=question)
     plan["model"] = MODEL if origin == "deepseek_tool_plan" else None
-    plan["extraction"] = {k: extraction.get(k) for k in ("start_year", "end_year", "region_id", "reason")}
+    plan["extraction"] = {k: extraction.get(k) for k in
+                          ("requested_start_year", "requested_end_year",
+                           "start_year", "end_year", "region_id", "reason")}
     plan["warnings"] = list(plan.get("warnings", [])) + notes
     if extraction.get("reason"):
         plan["extraction_note"] = str(extraction["reason"])[:200]
+
+    # 模型自己就把非法年份替换掉时，make_plan 不会再报修正，用户就看不到「原本问的是哪一年」。
+    # 这里按模型回抄的原话年份补一条 corrections，保证「建议年份必须人工确认」这一步不被跳过。
+    if origin == "deepseek_tool_plan":
+        raw_s, raw_e = extraction.get("requested_start_year"), extraction.get("requested_end_year")
+        reasons = str(extraction.get("reason") or "模型按最近观测年替换")
+        added = []
+        if isinstance(raw_s, int) and raw_s != plan["start_year"]:
+            added.append({"requested": raw_s, "suggested": plan["start_year"],
+                          "reason": f"原话年份无真实观测，模型替换为最近观测年；须人工确认。（{reasons}）"})
+        if isinstance(raw_e, int) and raw_e != plan["end_year"]:
+            added.append({"requested": raw_e, "suggested": plan["end_year"],
+                          "reason": f"原话年份无真实观测，模型替换为最近观测年；须人工确认。（{reasons}）"})
+        if added:
+            existing = {(c["requested"], c["suggested"]) for c in plan.get("corrections", [])}
+            plan["corrections"] = plan.get("corrections", []) + [
+                c for c in added if (c["requested"], c["suggested"]) not in existing]
+            req = plan.get("requested_years") or [plan["start_year"], plan["end_year"]]
+            if isinstance(raw_s, int):
+                req = [raw_s, req[1]]
+            if isinstance(raw_e, int):
+                req = [req[0], raw_e]
+            plan["requested_years"] = req
     return plan

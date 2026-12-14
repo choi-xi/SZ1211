@@ -21,7 +21,7 @@
 
 **没做的是**（刻意保持边界，避免和队友冲突）：
 
-- 未改 `web/`（前端归 2 号）、未改 `data/`（数据归 1/3/4/5 号）
+- 未改 `web/`（前端归 2 号）、未改 `data/`（数据归 1/3/4/5 号）【注：此为 `a3c2cd0` 当时边界；2026-12-14 已用补丁覆盖 5 个 web 文件，见第 10 节】
 - 未改 `engine/research.py`、`engine/history_tools.py`、`engine/advanced_research.py`、`engine/group_results.py`
 - 未改 `README.md`、`integration/*`、`tests/*`（唯一例外：`.gitignore` 追加 6 行）
 - 未接入任何租金数据（三类租金原始表仍在仓库外）
@@ -230,7 +230,7 @@ BASE_URL="http://127.0.0.1:8035" python tests/acceptance_api.py
 **6.4 未验证项（请审查者注意，不要当成已验证）**
 
 - 真实 DeepSeek 调用：**本机未配 key，`/api/agent/chat` 只验证了 `dry_run=true`**。联网链路的真实输出尚未取得。
-- 前端渲染：`web/` 未改，`/api/agent/*` 尚无页面消费。
+- 前端渲染：~~`web/` 未改，`/api/agent/*` 尚无页面消费~~ → 2026-12-14 补丁已覆盖 5 个 web 文件，`agent.js` 消费 `/api/agent/*`，见第 10 节。
 - 浏览器 WebGL/Cesium 相关：与本次改动无关，未测。
 
 ---
@@ -261,7 +261,7 @@ git diff origin/main..HEAD -- . ':(exclude)docs/agent_changelog.diff'
 
 ## 9. 后续变更（本文档第 1—7 节描述的是 `a3c2cd0`）
 
-第 1—7 节写于 `a3c2cd0` 当时，未随后续提交更新，**以代码为准**。之后的 5 个提交如下：
+第 1—7 节写于 `a3c2cd0` 当时，未随后续提交更新，**以代码为准**；最新状态见第 10 节（2026-12-14 前端补丁覆盖）。之后的 5 个提交如下：
 
 | 提交 | 内容 |
 |---|---|
@@ -284,4 +284,19 @@ git diff origin/main..HEAD -- . ':(exclude)docs/agent_changelog.diff'
 |---|---|---|
 | R9 | 本机配了**有效** key 时跑 `tests/acceptance_api.py` 会真调模型（花钱、依赖网络、结果不稳定） | 批量回归不设 key；联网验证单独做 |
 | R10 | `ai_available` 依赖本机 `.env`。队友拉代码后默认 `false`，下拉灰置，容易被误认为「没接入」 | PR 说明里写明；或统一发一个测试 key |
-| R11 | `web/agent.html` 等 3 个文件属 2 号前端地盘（本次为新增、未修改其文件） | 由 2 号决定是否保留该独立页 |
+| R11 | `web/agent.html` 等 3 个文件属 2 号前端地盘（本次为新增、未修改其文件） | 2026-12-14 用户决定以补丁为准，5 个文件已覆盖，独立页保留。 |
+
+---
+
+## 10. 前端局部更新补丁覆盖（2026-12-14）
+
+| 项 | 值 |
+|---|---|
+| 补丁包 | `E:\GIS\III-1_DataScience\materials\智析鹏城_AI前端更新补丁.zip` |
+| 决策 | 直接覆盖 5 个文件，以补丁为准；不做逐文件 diff，不保留旧路线 |
+| 覆盖文件 | `web/app.js`、`web/app.css`、`web/agent.html`、`web/agent.js`、`web/agent.css` |
+| 未覆盖 | `web/index.html`（补丁不含；入口由 `app.js` 动态注入到 `#panel-content`）、`README.md`（补丁 README 是说明文档，非替换项目 README）、`data/`、`web/maps/`、`web/vendor/`、`engine/`、`.env` |
+| 备份 | `E:\GIS\III-1_DataScience\_patch_backups\SZ1211_<时间戳>\original\`（项目外，需按实际执行时的时间戳定位） |
+| 验证 | `node --check` 两 JS 通过；5 文件 SHA256 与暂存区一致且与原文件不同；API 冒烟 `index/agent/catalog/agent-status/agent-tools` 均 200；`/api/agent/tools` 返回 12 项工具 |
+| 运行前置 | `engine/agent/.env` 需用户填 `DEEPSEEK_API_KEY`；`DS_MODEL=deepseek-flash` 环境变量；pip 依赖见补丁 README。未配置时 `llm_available=false`，助手页左侧对话不可用，右侧本地流程不受影响 |
+| 路线并存 | 大屏 `mode=ai` 后端适配仍保留；补丁新增的独立助手页与 `/api/agent/*` 通用接口并存，属预期行为 |

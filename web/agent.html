@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 分析助手 · 智析鹏城</title>
-<!-- 独立页面：不改 app.js / index.html，配色变量与 app.css 保持一致 -->
+<!-- 独立工具调用页面；从大屏连续执行顶部打开 -->
 <link rel="stylesheet" href="agent.css">
 </head>
 <body>
@@ -18,7 +18,8 @@
   </div>
   <div class="right">
     <span class="pill" id="statusPill"><i></i> 检查中…</span>
-    <a class="link" href="index.html">← 返回大屏</a>
+    <button class="ghost" id="refreshStatus" type="button">刷新状态</button>
+    <a class="link" href="index.html">← 打开大屏</a>
   </div>
 </header>
 
@@ -28,34 +29,30 @@
     <div class="card-head">
       <div>
         <h3>对话分析</h3>
-        <p class="sub">一句话提问，助手调用工具取数后作答；每个数字都能追溯到某次调用</p>
+        <p class="sub">独立任务 · 模型调度工具并返回记录；不跨轮记忆，不与大屏地图联动</p>
       </div>
       <button class="ghost" id="clearBtn" title="清空当前对话">清空</button>
     </div>
 
-    <div class="log" id="log">
-      <div class="empty" id="empty">
-        <p>试试这些问题：</p>
-        <div class="chips">
-          <button class="chip">比较 2000 年和 2023 年建设用地变化</button>
-          <button class="chip">新增建设用地主要来自哪些地类</button>
-          <button class="chip">建设用地重心这些年往哪移动</button>
-          <button class="chip">1980 到 2023 年 GDP 和人口变化</button>
-        </div>
-      </div>
+    <details class="tool-catalog" id="toolCatalog"><summary>查看已注册工具及用途</summary><div id="toolList">正在加载工具清单…</div></details>
+    <div class="example-strip" id="examples">
+      <label for="exampleSelect">示例任务</label><select id="exampleSelect" aria-label="选择示例任务"><option value="">选择研究问题…</option></select>
+      <button class="ghost" id="fillExample" type="button">填入问题</button>
     </div>
-
+    <p class="sub privacy-tip">仅分析本组课程数据。模型会收到工具返回的数据摘要，勿输入 Key、个人资料或无关文件路径。</p>
+    <div class="log" id="log" aria-live="polite"><div class="empty" id="empty">选择示例或输入一个完整研究问题，再点击分析。每次提问独立执行。</div></div>
     <form class="input" id="form">
       <textarea id="q" rows="2" placeholder="例如：2000 到 2023 年深圳建设用地变化，并说明新增来自哪些地类"></textarea>
       <button class="primary" id="send" type="submit">分析</button>
     </form>
-    <p class="tip" id="tip"></p>
+    <p class="tip" id="tip" role="status"></p>
+    <div class="round-actions"><span id="elapsed" class="sub">尚未执行</span><button class="ghost" id="copyAnswer" type="button" disabled>复制本轮回答</button><button class="ghost" id="exportRound" type="button" disabled>导出本轮记录</button></div>
   </section>
 
   <!-- 右：确定性流程（不需要 key 也能演示） -->
   <aside class="card flow">
     <div class="card-head"><h3>连续执行（确定性流程）</h3></div>
-    <p class="sub">固定流程：制定计划 → 人工确认 → 真实计算 → 质量校验 → 导出。不需要 API key。</p>
+    <p class="sub">固定流程：制定计划 → 人工确认 → 真实计算 → 质量校验 → 导出。不需要 API Key。本页任务与大屏基准运行相互独立；迁移请在大屏执行。</p>
 
     <div class="form">
       <div class="two">
@@ -66,7 +63,8 @@
       <button class="primary full" id="planBtn">1 / 制定计划</button>
     </div>
 
-    <div id="planSlot"></div>
+    <p id="observedYears" class="sub"></p>
+    <div id="planSlot" aria-live="polite"></div>
     <div id="runSlot"></div>
     <div id="resultSlot"></div>
   </aside>

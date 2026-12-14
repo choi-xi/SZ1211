@@ -1,8 +1,8 @@
 # Agent 前端接入清单（6 号 → 2 号）
 
-> **状态：已并入（2026-12-13，commit 见 git log）**
-> 结论先说：**`web/app.js` 与 `web/index.html` 一行都没有改**。
-> 并入是通过「后端适配旧接口」完成的——大屏仍调 `/api/plan`，`mode=ai` 时后端转交 agent 的 AI 规划。
+> **状态：2026-12-13 后端适配并入；2026-12-14 起叠加「AI 前端局部更新补丁」，以补丁前端为准**
+> 五个前端文件（`app.js` / `app.css` / `agent.html` / `agent.js` / `agent.css`）已按补丁覆盖；`web/index.html` 仍未改——补丁 `app.js` 通过 `$('panel-content').innerHTML` 动态注入「打开助手」入口，不依赖 `index.html` 新增节点。
+> 后端适配路线保留：`mode=ai` 仍由 `agent/planner.py` + `/api/plan` 承接；补丁另提供独立助手页与入口，两者并存属预期行为。
 > 原因是 2 号当初就把 `plan.origin === "deepseek_tool_plan"` 和 `plan.model` 的渲染写好了（`app.js` L431），只差后端返回这两个字段。
 
 ---
@@ -17,7 +17,7 @@
 
 ---
 
-## 2. 并入方式：后端适配，前端零改动
+## 2. 并入方式：后端适配（历史）+ 前端补丁覆盖（当前）
 
 ### 2.1 改了 `engine/server.py` 两处（6 号地盘）
 
@@ -36,7 +36,7 @@
 - 区域非法则回退到表单区域，并写进 `warnings`；
 - 模型调用失败 → `origin="fallback_form"`、`model=None`，并在 `warnings` 写明「本次使用表单参数，未使用 AI 规划」——**绝不把降级包装成 AI 规划**。
 
-### 2.3 前端为什么不用改（逐条对照）
+### 2.3 前端历史状态（补丁覆盖前的逐条对照，留档）
 
 | `app.js` 位置 | 逻辑 | 为什么不用改 |
 |---|---|---|
@@ -45,6 +45,8 @@
 | L431 | `plan.origin==="deepseek_tool_plan"?"DeepSeek 规划 / "+plan.model:"本地确定性规划"` | 后端现在返回 `origin` 与 `model` |
 | L440 | `api("/api/runs",{plan_id,confirmed:true})` + `poll` | 执行仍走原引擎，结果结构未变 |
 | `displayResult()` | 读 `result.stats.*` | 未改结果结构，`stats` 仍在 |
+
+> ⚠️ 2026-12-14：本节仅为历史记录；五个前端文件已按补丁覆盖，行号与渲染逻辑以现文件为准。
 
 ---
 
@@ -91,6 +93,8 @@
 
 **若将来要让大屏显示通用 `result`（指标卡 + 产物下载链接）**，才需要改 `displayResult()`：按 `result.metrics` / `result.artifacts[].relative_url` 渲染。这是可选升级，不是当前必需。
 
+补丁覆盖后，独立助手页 `agent.js` 已成为 `/api/agent/*` 的实际消费方，本节接口表仍然有效。
+
 ---
 
 ## 6. 验收
@@ -112,7 +116,7 @@ python tests/acceptance_api.py            # 平台回归
 
 ## 7. 遗留建议（不阻塞）
 
-1. `renderPlan()` 目前只显示 `corrections` 与 `steps`，不显示 `plan.warnings`。若要让用户看到「模型降级」原因，加一行渲染即可。
+1. ~~`renderPlan()` 不显示 `plan.warnings`~~（补丁已处理：展示真实方案修正 / 降级警告；以现文件为准）。
 2. 大屏 `displayResult()` 仍按历史 `stats` 渲染，通用 `metrics` 暂未用上——见第 5 节。
 3. `ai_available` 每次 `/api/catalog` 会读一次 `.env`（几毫秒），量级可忽略。
 
@@ -121,5 +125,5 @@ python tests/acceptance_api.py            # 平台回归
 ## 8. 明确不做的
 
 - 不搬 `agent_min/demo/` 进仓库（那会变成第二套展示层）。
-- 不在前端存 API key（key 只在 Python 侧读取）。
+- 不在前端存 API key（key 只在 Python 侧读取）。补丁同样未在前端存 Key（补丁 README 明确）；填写仍只在 `engine/agent/.env`。
 - 不声称「模型自主规划已验证」：`plan/runs` 是确定性执行，只有参数抽取用了模型。

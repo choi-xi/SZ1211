@@ -188,3 +188,17 @@ header .identity h1{padding-top:3px}
 #legend::before{grid-column:auto;white-space:nowrap}
 #legend>div{white-space:nowrap}
 @media(max-width:720px){#legend{column-gap:10px}}
+
+/* AI/Workflow local UI integration: preserve all Cesium and map styles. */
+.agent-entry{padding:12px;border:1px solid #759aa5;border-radius:10px;background:linear-gradient(120deg,#203f49,#192e3b);margin-bottom:14px}
+.agent-entry-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-entry-head strong{display:block;color:var(--fg);font-size:15px;margin-top:4px}
+.agent-open{color:#d9f7f6;text-decoration:none;border:1px solid #87b6b9;border-radius:8px;background:#42616b;padding:8px 10px;white-space:nowrap;font-size:12px}
+.agent-open:hover,.agent-open:focus-visible{background:#527985;outline:1px solid var(--cyan)}
+.agent-entry p{font-size:11px;line-height:1.55;margin:8px 0}
+.ai-readiness,.plan-origin{padding:7px 9px;border-radius:6px;border:1px solid #a58a5866;color:#e2c9a3;background:#4f49383d;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.ai-readiness.ready,.plan-origin.ready{color:#a9dfd6;border-color:#80b7ae66;background:#34554c55}
+.plan-origin.fallback{border-color:#b6986b;color:#ffe1aa}
+.mini-action{font-size:11px;padding:6px 9px;margin-top:7px;text-align:left}
+.workflow-trace{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;max-height:240px;overflow:auto}
+#plan-slot details summary{font-size:11px;color:var(--muted);cursor:pointer;margin-top:9px}

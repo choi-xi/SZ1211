@@ -61,9 +61,14 @@ RENT_FILES = {
 
 
 def _resolve(path: str) -> Path:
-    """允许模型传相对路径（相对数据目录）或绝对路径。"""
+    """仅允许课程已登记的三类租金文件；不读取任意本机路径。"""
+    root = _data_dir().resolve()
     p = Path(path)
-    return p if p.is_absolute() else _data_dir() / p
+    p = (p if p.is_absolute() else root / p).resolve()
+    allowed = {(root / rel).resolve() for rel in RENT_FILES.values()}
+    if not p.is_relative_to(root) or p not in allowed:
+        raise ValueError("仅允许读取 list_datasets 登记的课程租金文件")
+    return p
 
 
 def _read_table(path: str) -> pd.DataFrame:
@@ -102,12 +107,14 @@ def inspect_table(path: str, preview_rows: int = 3) -> dict:
         s = df[col].dropna()
         if len(s):
             numeric[col] = {"min": float(s.min()), "median": float(s.median()), "max": float(s.max())}
-    preview = df.head(max(1, preview_rows)).astype(object).where(lambda d: d.notna(), None)
+    # Only field names, missing counts and numeric aggregates are sent to the model.
+    # Do not send raw records (they may contain private addresses or identifiers).
+    preview = []
     return ok(
         f"{Path(path).name}：{len(df)} 行 × {len(df.columns)} 列，数值列 {len(numeric)} 个",
         {"rows": int(len(df)), "cols": int(len(df.columns)), "columns": list(df.columns),
          "missing": {c: int(df[c].isna().sum()) for c in df.columns},
-         "numeric": numeric, "preview": preview.to_dict("records")})
+         "numeric": numeric, "preview": preview})
 
 
 @guard
@@ -118,6 +125,8 @@ def grid_median(path: str, value_col: str, lng_col: str = "lng84", lat_col: str 
     min_count 默认 3：真实数据里 n=1 的网格中位数其实是单个小区的值，
     不能代表 500 米范围，必须先在工具层拦掉，而不是靠模型自觉。
     """
+    if not (0.0001 <= cell <= 0.1 and 1 <= min_count <= 10000 and 1 <= top_n <= 50):
+        return fail("cell 应为0.0001–0.1度、min_count 为1–10000、top_n 为1–50")
     df = _read_table(path)
     for c in (value_col, lng_col, lat_col):
         if c not in df.columns:
@@ -161,12 +170,12 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "inspect_table",
-            "description": "检查一张表：行数、列名、缺失值、数值列的 min/median/max、前几行样例。用于在分析前判断字段是否可用（例如租金列是不是字符串）。",
+            "description": "检查一张表：行数、列名、缺失值、数值列的 min/median/max；不返回原始记录。用于在分析前判断字段是否可用（例如租金列是不是字符串）。",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "数据文件路径，可传 list_datasets 返回的相对路径"},
-                    "preview_rows": {"type": "integer", "description": "返回几行样例，默认 3"},
+                    "preview_rows": {"type": "integer", "description": "兼容旧参数，原始记录已禁用"},
                 },
                 "required": ["path"],
             },

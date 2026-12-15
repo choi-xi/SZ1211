@@ -69,7 +69,7 @@ def _client():
     except ImportError as e:
         sys.exit(f"导入 openai 失败（{e}）\n"
                  f"用这个解释器装：{sys.executable} -m pip install -r config/agent_requirements.txt")
-    return OpenAI(api_key=key, base_url=BASE_URL)
+    return OpenAI(api_key=key, base_url=BASE_URL, timeout=60.0, max_retries=1)
 
 
 def llm_available() -> bool:
@@ -122,7 +122,7 @@ def _ask(client, messages):
 
 
 def run_events(task: str, dry_run: bool = False, verbose: bool = True,
-               history: list | None = None, client=None):
+               history: list | None = None, client=None, *, before_tool=None, include_data=False):
     """一次完整闭环，把过程逐步 yield 出来，供网页端做流式展示。
 
     事件类型：tool_call / tool_result / answer
@@ -138,6 +138,8 @@ def run_events(task: str, dry_run: bool = False, verbose: bool = True,
         calls = msg.get("tool_calls") or []
 
         if not calls:
+            if history is not None and include_data:
+                messages.append({"role": "assistant", "content": msg.get("content") or ""})
             yield {"type": "answer", "text": msg.get("content") or ""}
             return
 
@@ -152,14 +154,22 @@ def run_events(task: str, dry_run: bool = False, verbose: bool = True,
                 args = json.loads(raw)
             except json.JSONDecodeError:
                 args = {}
-            yield {"type": "tool_call", "round": rnd, "name": name, "args": args}
+            if before_tool is not None:
+                args = before_tool(name, args)
+            yield {"type": "tool_call", "round": rnd, "name": name, "args": args, "call_id": call["id"]}
             if verbose:
                 print(f"[{rnd}] 调用 {name}({json.dumps(args, ensure_ascii=False)})")
 
+            import time
+            started = time.perf_counter()
             result = dispatch(name, args)
-            yield {"type": "tool_result", "round": rnd, "name": name,
-                   "ok": bool(result.get("ok")), "summary": result.get("summary") or "",
-                   "artifacts": result.get("artifacts") or []}
+            event = {"type": "tool_result", "round": rnd, "name": name, "call_id": call["id"],
+                     "ok": bool(result.get("ok")), "summary": result.get("summary") or "",
+                     "artifacts": result.get("artifacts") or [],
+                     "elapsed_ms": round((time.perf_counter() - started) * 1000, 2)}
+            if include_data:
+                event.update(data=result.get("data") or {}, warnings=result.get("warnings") or [], args=args)
+            yield event
             if verbose:
                 print(f"     → {'OK' if result.get('ok') else 'FAIL'}：{result.get('summary')}")
 

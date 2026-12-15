@@ -97,7 +97,6 @@ header .identity,.rail,#timeline,#legend{background:rgba(23,37,45,.84);border-co
 .ticker-card{display:flex;gap:12px;align-items:center;animation:ticker-slide .38s ease-out}
 .ticker-card time{color:#d6b69a;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ticker-card strong{font-size:13px;color:#e5eeea;display:block}
-.ticker-card p{font-size:10px;line-height:1.4;margin:3px 0 0;color:#aebdbb}
 @keyframes ticker-slide{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes ticker-roll-out{from{transform:translateY(0);opacity:1}to{transform:translateY(-18px);opacity:0}}
 .ticker-card.is-exiting{animation:ticker-roll-out .18s ease-in forwards}
@@ -105,7 +104,7 @@ header .identity,.rail,#timeline,#legend{background:rgba(23,37,45,.84);border-co
 .ticker-close:hover{color:#fff}
 body.panel-collapsed #history-ticker{left:50%}
 @media(max-width:1150px) and (min-width:721px){#history-ticker{left:calc(50% - var(--panel-w)/2 + 60px);width:min(390px,40vw);top:83px}}
-@media(max-width:720px){#history-ticker{left:57px;right:12px;top:112px;transform:none;width:auto;padding:7px 10px}.ticker-card strong{font-size:12px}.ticker-card p{display:none}body.panel-collapsed #history-ticker{left:57px}}
+@media(max-width:720px){#history-ticker{left:57px;right:12px;top:112px;transform:none;width:auto;padding:7px 10px}.ticker-card strong{font-size:12px}body.panel-collapsed #history-ticker{left:57px}}
 @media(prefers-reduced-motion:reduce){.ticker-card,.ticker-card.is-exiting{animation:none}}
 
 @media(min-width:721px){#legend{left:18px;bottom:105px}}
@@ -128,9 +127,10 @@ header .status{display:none!important}
 .ticker-body{flex:1;min-width:0}
 .ticker-card strong{font-size:12.5px;line-height:1.25;display:block}
 .ticker-card.nowrap .ticker-body{flex:none;min-width:0}
-.ticker-card.nowrap strong,.ticker-card.nowrap p{white-space:nowrap;display:block;overflow:visible;-webkit-line-clamp:unset}
-.ticker-card.wrap strong,.ticker-card.wrap p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
-@media(max-width:720px){#history-ticker{left:57px;right:12px;width:auto;transform:none}.ticker-card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.ticker-card.nowrap strong{white-space:nowrap;display:block;overflow:visible;-webkit-line-clamp:unset}
+.ticker-card.wrap strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+#ticker-content{display:flex;flex-direction:column;gap:5px}
+@media(max-width:720px){#history-ticker{left:57px;right:12px;width:auto;transform:none}}
 /* 图例靠右：贴右面板左缘、时间轴上方 */
 @media(min-width:721px){#legend{left:auto;right:calc(var(--panel-w) + 36px);bottom:100px}}
 @media(min-width:1151px){#legend{right:calc(var(--panel-w) + 36px);bottom:100px}}
@@ -190,15 +190,12 @@ header .identity h1{padding-top:3px}
 @media(max-width:720px){#legend{column-gap:10px}}
 
 /* AI/Workflow local UI integration: preserve all Cesium and map styles. */
-.agent-entry{padding:12px;border:1px solid #759aa5;border-radius:10px;background:linear-gradient(120deg,#203f49,#192e3b);margin-bottom:14px}
-.agent-entry-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.agent-entry-head strong{display:block;color:var(--fg);font-size:15px;margin-top:4px}
-.agent-open{color:#d9f7f6;text-decoration:none;border:1px solid #87b6b9;border-radius:8px;background:#42616b;padding:8px 10px;white-space:nowrap;font-size:12px}
-.agent-open:hover,.agent-open:focus-visible{background:#527985;outline:1px solid var(--cyan)}
-.agent-entry p{font-size:11px;line-height:1.55;margin:8px 0}
+#panel-title.ai-readiness{font-size:11px;font-weight:400;line-height:1.5}
 .ai-readiness,.plan-origin{padding:7px 9px;border-radius:6px;border:1px solid #a58a5866;color:#e2c9a3;background:#4f49383d;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
 .ai-readiness.ready,.plan-origin.ready{color:#a9dfd6;border-color:#80b7ae66;background:#34554c55}
 .plan-origin.fallback{border-color:#b6986b;color:#ffe1aa}
 .mini-action{font-size:11px;padding:6px 9px;margin-top:7px;text-align:left}
 .workflow-trace{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;max-height:240px;overflow:auto}
 #plan-slot details summary{font-size:11px;color:var(--muted);cursor:pointer;margin-top:9px}
+/* bold=0：仅降字重，不动字号/颜色/display/wrap */
+.event strong.unbold,.ticker-card strong.unbold{font-weight:400}

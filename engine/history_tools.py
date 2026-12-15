@@ -1,4 +1,4 @@
-"""Member 2: local, deterministic tools for Shenzhen urban-history analysis.
+﻿"""Member 2: local, deterministic tools for Shenzhen urban-history analysis.
 
 No LLM, API key, network or PDF needed at runtime. Python 3.10+.
 Data paths are relative to this module. Each tool returns a JSON-compatible dict.
@@ -14,7 +14,7 @@ DATA = ROOT / "data"
 ECON = DATA / "economy"
 LAND = DATA / "landuse"
 OBSERVED_YEARS = (1980,1990,1995,2000,2005,2008,2010,2013,2015,2018,2020,2023)
-ECON_WARNING = "当年价GDP；同比是名义变化率，不是实际经济增速。2017年前后深汕统计范围变化，2025年鉴原注仍待核对。"
+ECON_WARNING = "当年价GDP；同比是名义变化率，不是实际经济增速。2017年起地区生产总值及分行业增加值含深汕特别合作区，增速按同口径计算（2025年鉴编者说明第6条）；1995—2016年GDP按研发支出纳入核算及第三次农业普查修订、2023年地区生产总值及相关指标按第五次全国经济普查修订，2018年起行业分类改用GB/T4754-2017（2025年鉴表2-1、表2-2注）。"
 LAND_WARNING = "1km离散地类整格面积估计，12期共同有效范围；1980及2013—2015变化需复核，不代表精确地块或租金中心。"
 REVENUE_WARNING = "课程原表口径未明确（合同金额或财政实际收入）；2019/2020相同、2013突增待复核；名义金额。"
 SOURCE_YEARBOOK = "https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjnj/content/post_12647191.html"
@@ -58,7 +58,7 @@ def analyze_economy(start_year:int=1980,end_year:int=2023):
                        "tertiary_share_start_pct":round(float(first.tertiary_share_pct),4),
                        "tertiary_share_end_pct":round(float(last.tertiary_share_pct),4)},
             "records":_records(df),"source":SOURCE_YEARBOOK,
-            "warnings":[ECON_WARNING,"完整年鉴PDF未复跑；三份CSV内部一致性及部分官方节点已通过。同比基于完整年度序列计算。"]}
+            "warnings":[ECON_WARNING,"2025年鉴PDF已核对（编者说明第6条及表2-1、表2-2注）；三份CSV内部一致性及部分官方节点已通过。同比基于完整年度序列计算。"]}
 
 def analyze_land_revenue(start_year:int=1999,end_year:int=2022):
     """Land grant amounts, YoY, trailing moving mean and largest YoY rise."""

@@ -10,14 +10,14 @@ function toast(s){clearTimeout(toastTimer);$("toast").textContent=s;$("toast").h
 function link(url,label){return /^https?:\/\//i.test(url??"")?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:""}
 function metric(label,value,unit=""){return `<div class="metric"><small>${esc(label)}</small><strong>${esc(value)}</strong><em>${esc(unit)}</em></div>`}
 function note(text){return `<div class="note">${esc(text)}</div>`}
-function title(t){$("panel-title").textContent=t}
+function title(t){const el=$("panel-title");el.classList.remove("ai-readiness","ready");el.textContent=t}
 function mapTitle(k,t,b){$("map-kicker").textContent=k;$("map-title").textContent=t;$("map-badge").textContent=b}
 async function geo(url){if(!geoCache.has(url)){const res=await fetch(url);if(!res.ok)throw Error("地图文件读取失败："+url);geoCache.set(url,await res.json())}return geoCache.get(url)}
 function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(c){if(typeof c[0]==="number"){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else for(const x of c)walk(x)}for(const f of fc.features)if(f.geometry)walk(f.geometry.coordinates);return b}
 let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,groupMode="commercial",groupLegend=[],groupGeneration=0,matrixGeneration=0;
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
-let cameraInitialized=false,playing=false,tickerEventId=null,tickerOpen=true,studyBounds=null,marketYear=null;
+let cameraInitialized=false,playing=false,tickerEventSig=null,tickerOpen=true,studyBounds=null,marketYear=null;
 /* 播放速度：查表避免浮点除法；pendingWrap 标记末年回绕首 tick；timer===null 表示 advance 正在 await */
 let playSpeed=1,pendingWrap=false;
 const PLAY_INTERVALS={0.5:4600,1:2300,2:1150,4:575};
@@ -324,7 +324,7 @@ async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
     const view=historyView;const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",view==="trajectory"?"/api/research/centroids":null,false);if(!ok||idx!==selected||mode!=="history"||historyView!==view)return false;updateTimeline(selected);
     title("城市空间演变");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
-    $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${history.events.filter(ev=>ev.year>previous&&ev.year<=y).map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p>${link(ev.source_url,ev.source_agency||"来源")}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
+    $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${eventsForYear(selected).map(ev=>`<div class="event"><strong${Number(ev.bold)===0?' class="unbold"':''}>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong></div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
     if(view==="trajectory")renderTrajectoryPanel(y);
     else if(view==="matrix")renderMatrixPanel();
     bindHistorySubnav();
@@ -332,7 +332,7 @@ async function showHistory(){
 }
 function renderMarketPanel(){
     const y=marketYear??catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，宏观地理范围需复核。土地出让金不是租金或土地单价。")}`;
+    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，2017年起含深汕特别合作区、增速按同口径计算（2025年鉴已核对）。土地出让金不是租金或土地单价。")}`;
     $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
     $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
 }
@@ -341,22 +341,36 @@ async function showMarket(){
     mapTitle("土地市场 · 背景地图",`深圳 · ${y}`,"实际观测参照");if(playing||marketYear===null)marketYear=y;
     renderMarketPanel();return true
 }
+function normEventDate(ev){
+    const d=String(ev.event_date||"");
+    if(ev.date_precision==="year")return ev.year+"-01-01";
+    if(ev.date_precision==="month")return d+"-01";
+    return d;
+}
+function eventsForYear(idx){
+    for(let i=idx;i>=0;i--){
+        const y=catalog.years[i], previous=i===0?y-1:catalog.years[i-1];
+        const evs=history.events.filter(ev=>Number(ev.year)>previous&&Number(ev.year)<=y).sort((a,b)=>Number(a.year)-Number(b.year)||normEventDate(a).localeCompare(normEventDate(b))||String(a.event_id).localeCompare(String(b.event_id)));
+        if(evs.length)return evs;
+    }
+    return [];
+}
 function latestEvent(year){
-    return history.events.filter(e=>Number(e.year)<=year).sort((a,b)=>Number(a.year)-Number(b.year)||String(a.event_id).localeCompare(String(b.event_id))).at(-1);
+    return history.events.filter(e=>Number(e.year)<=year).sort((a,b)=>Number(a.year)-Number(b.year)||normEventDate(a).localeCompare(normEventDate(b))||String(a.event_id).localeCompare(String(b.event_id))).at(-1);
 }
 function fitTicker(){
     const el=$("history-ticker");
     if(innerWidth<=720||el.hidden){el.style.width="";return}
-    const card=$("ticker-content").querySelector(".ticker-card");if(!card)return;
+    const cards=[...$("ticker-content").querySelectorAll(".ticker-card")];if(!cards.length)return;
     const mr=document.querySelector("main").getBoundingClientRect();
     const collapsed=document.body.classList.contains("panel-collapsed");
     const right=collapsed?innerWidth-8:$("panel").getBoundingClientRect().left-12;
     const left=mr.left+8, maxW=Math.max(180,right-left);
-    card.classList.add("nowrap");card.classList.remove("wrap");
+    cards.forEach(c=>{c.classList.add("nowrap");c.classList.remove("wrap")});
     el.style.width="max-content";
     const nat=el.getBoundingClientRect().width;
     if(nat<=maxW)el.style.width=nat+"px";
-    else{card.classList.remove("nowrap");card.classList.add("wrap");el.style.width=maxW+"px"}
+    else{cards.forEach(c=>{c.classList.remove("nowrap");c.classList.add("wrap")});el.style.width=maxW+"px"}
 }
 function alignTickerToMap(){
     const el=$("history-ticker"), main=document.querySelector("main"), id=document.querySelector("header .identity");
@@ -374,23 +388,26 @@ function alignTickerToMap(){
 function updateTicker(year){
     const el=$("history-ticker");
     if(!tickerOpen)return;
-    const ev=latestEvent(year);if(!ev){el.hidden=true;return}
+    const y=catalog.years[idx];
+    const evs=eventsForYear(idx);
+    if(!evs.length){el.hidden=true;return}
     el.hidden=false;alignTickerToMap();
-    if(tickerEventId===ev.event_id)return;
-    const gen=playGeneration, old=$("ticker-content").querySelector(".ticker-card");
+    const sig=y+"|"+evs.map(e=>e.event_id).join(",");
+    if(tickerEventSig===sig)return;
+    const gen=playGeneration, old=[...$("ticker-content").querySelectorAll(".ticker-card")];
     const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tickerEventId=ev.event_id;
+    tickerEventSig=sig;
     const commit=()=>{
         if(gen!==playGeneration||!tickerOpen||el.hidden)return;
-        $("ticker-content").innerHTML=`<div class="ticker-card"><time>${esc(ev.event_date||ev.year)}</time><div class="ticker-body"><strong>${esc(ev.event_name)}</strong><p>${esc(ev.research_relevance)}</p></div></div>`;
+        $("ticker-content").innerHTML=evs.map(ev=>`<div class="ticker-card"><time>${esc(ev.event_date||ev.year)}</time><div class="ticker-body"><strong${Number(ev.bold)===0?' class="unbold"':''}>${esc(ev.event_name)}</strong></div></div>`).join("");
         fitTicker();alignTickerToMap();
     };
-    if(old&&!reduced){old.classList.add("is-exiting");setTimeout(commit,180)}else commit();
+    if(old.length&&!reduced){old.forEach(c=>c.classList.add("is-exiting"));setTimeout(commit,180)}else commit();
 }
 function stopPlay(){playing=false;playGeneration++;clearTimeout(timer);timer=null;pendingWrap=false;setPlayButton(false)}
 function syncTickerToggle(){const t=$("ticker-toggle");if(!t)return;t.setAttribute("aria-pressed",tickerOpen?"true":"false");t.setAttribute("aria-label",tickerOpen?"隐藏历史节点窗":"显示历史节点窗")}
-function closeTicker(){tickerOpen=false;tickerEventId=null;$("history-ticker").hidden=true;syncTickerToggle()}
-function openTicker(){tickerOpen=true;tickerEventId=null;updateTicker(catalog.years[idx]);syncTickerToggle()}
+function closeTicker(){tickerOpen=false;tickerEventSig=null;$("history-ticker").hidden=true;syncTickerToggle()}
+function openTicker(){tickerOpen=true;tickerEventSig=null;updateTicker(catalog.years[idx]);syncTickerToggle()}
 function setTicker(open){open?openTicker():closeTicker()}
 function updateTimeline(selected){
     $("ht-year-num").textContent=catalog.years[selected];$("slider-ht").value=selected;
@@ -408,12 +425,14 @@ function setMode(m){
     if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
     mode=m;document.body.dataset.mode=m;
-    const locked=["rent","composite"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input,#timeline select").forEach(el=>el.disabled=locked);
-    document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+    const locked=["rent","composite","agent","workflow","transfer"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input,#timeline select").forEach(el=>el.disabled=locked);
+    document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===(["workflow","transfer"].includes(m)?"agent":m)));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
     if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode)}
     if(m==="composite")return showGroup("composite");
-    if(m==="workflow")return showWorkflow();if(m==="transfer")return showTransfer();
+    if(m==="agent"){$("history-ticker").hidden=true;showMapAgent();refreshMapAgent();return}
+    if(m==="workflow"){$("history-ticker").hidden=true;showWorkflow();mountAgentSubnav(m);refreshMapAgent();return}
+    if(m==="transfer"){$("history-ticker").hidden=true;showTransfer();mountAgentSubnav(m);refreshMapAgent();return}
 }
 function regionOpts(sel,except){return catalog.regions.filter(r=>r.id!==except).map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.label)}</option>`).join("")}
 function stepsView(job){const events=job?.events||[];return `<div class="steps">${catalog.steps.map((s,i)=>{const ev=events.filter(e=>e.step===s).at(-1);const state=ev?.state||"pending";return `<div class="step ${state}"><span>${state==="success"?"✓":state==="error"?"!":state==="running"?"◌":String(i+1).padStart(2,"0")}</span><span>${esc(labels[s]||s)}</span><span class="state">${state==="success"?num(ev.elapsed_ms,2)+" ms":state==="error"?"失败":state==="running"?"执行中":"待执行"}</span></div>`}).join("")}</div>`}
@@ -422,17 +441,15 @@ function resultSummary(job){if(!job?.result)return "";const s=job.result.stats;r
 function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("建设用地变化 · 运行结果",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
 function saveForm(){if(!$('start-year'))return;form={start:Number($('start-year').value),end:Number($('end-year').value),region:$('region').value,question:$('question').value,mode:$('plan-mode').value}}
 function errorHint(e){const m=String(e?.message||e||"未知错误");if(/401|authentication|invalid api key/i.test(m))return "API Key 无效或认证失败。请检查 engine/agent/.env。";if(/402|insufficient balance/i.test(m))return "DeepSeek 余额不足。请检查开放平台赠金或充值余额。";if(/429|rate limit/i.test(m))return "请求受限，请稍后重试。";if(/timeout|timed out|connection|failed to fetch/i.test(m))return "网络或服务连接异常。请检查后端服务、网络并重试。";return m.replace(/sk-[A-Za-z0-9_-]{8,}/g,"sk-[已隐藏]")}
-function workflowControls(lock){['plan-mode','question','start-year','end-year','region','make-plan','refresh-ai','demo-task'].forEach(id=>{if($(id))$(id).disabled=lock});if($('approve'))$('approve').disabled=lock}
-function aiStatusText(){return catalog.ai_available?"模型调用条件就绪（已检测到配置及依赖；尚未验证余额与联网）":"模型未就绪：配置 engine/agent/.env 中的 DEEPSEEK_API_KEY，并安装 Agent 依赖。"}
-function syncAIStatus(){const status=$('workflow-ai-status'),sel=$('plan-mode');if(!status||!sel)return;status.textContent=aiStatusText();status.classList.toggle('ready',!!catalog.ai_available);const ai=sel.querySelector('option[value="ai"]');ai.disabled=!catalog.ai_available;if(!catalog.ai_available&&sel.value==='ai'){sel.value='local';saveForm();invalidatePlan()}}
+function workflowControls(lock){['plan-mode','question','start-year','end-year','region','make-plan','demo-task'].forEach(id=>{if($(id))$(id).disabled=lock});if($('approve'))$('approve').disabled=lock}
+function syncAIStatus(){const sel=$('plan-mode');if(!sel)return;const ai=sel.querySelector('option[value="ai"]');ai.disabled=!catalog.ai_available;if(!catalog.ai_available&&sel.value==='ai'){sel.value='local';saveForm();invalidatePlan()}}
 function invalidatePlan(){saveForm();if(plan){plan=null;$('plan-slot').innerHTML=note("任务参数已修改，请重新制定并确认方案。")}}
 function showWorkflow(){
-    title("连续执行实验");if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
-    $('panel-content').innerHTML=`<div class="agent-entry"><div class="agent-entry-head"><div><small>AI 工具调度 · 独立页面</small><strong>AI 分析助手</strong></div><a href="agent.html" target="_blank" rel="noopener noreferrer" class="agent-open">打开助手 ↗</a></div><p>自然语言提问，由模型选择分析工具。新标签页打开，保留当前大屏与基准任务。</p><div id="workflow-ai-status" role="status" class="ai-readiness"></div><button id="refresh-ai" type="button" class="mini-action">刷新 AI 状态</button></div><div class="form"><label>计划来源<select id="plan-mode"><option value="local" ${form.mode==="local"?"selected":""}>本地参数化流程（免 Key）</option><option value="ai" ${form.mode==="ai"?"selected":""} ${!catalog.ai_available?"disabled":""}>DeepSeek AI 参数规划</option></select></label><label>研究任务（AI 从文字提取；本地按表单执行）<textarea id="question">${esc(form.question)}</textarea></label><button id="demo-task" type="button" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><button class="primary" id="make-plan" ${busy?"disabled":""}>1 / 制定并检查方案</button><p class="muted">AI 仅理解任务并提取年份、区域；两种模式都使用同一确定性计算流程，必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
+    renderAIStatus();if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
+    $('panel-content').innerHTML=`<div class="form"><label>计划来源<select id="plan-mode"><option value="local" ${form.mode==="local"?"selected":""}>本地参数化流程（免 Key）</option><option value="ai" ${form.mode==="ai"?"selected":""} ${!catalog.ai_available?"disabled":""}>DeepSeek AI 参数规划</option></select></label><label>研究任务（AI 从文字提取；本地按表单执行）<textarea id="question">${esc(form.question)}</textarea></label><button id="demo-task" type="button" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><button class="primary" id="make-plan" ${busy?"disabled":""}>1 / 制定并检查方案</button><p class="muted">AI 仅理解任务并提取年份、区域；两种模式都使用同一确定性计算流程，必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
     syncAIStatus();$('make-plan').onclick=makePlan;
     ['plan-mode','question','start-year','end-year','region'].forEach(id=>$(id).addEventListener(id==='question'||id.endsWith('-year')?'input':'change',invalidatePlan));
     $('demo-task').onclick=()=>{$('question').value='分析2011—2023年深圳西部样区建设用地变化，计算重心迁移和地类转移，并校验输出。';$('start-year').value=2011;$('end-year').value=2023;$('region').value='west';invalidatePlan()};
-    $('refresh-ai').onclick=async()=>{if(busy)return;const b=$('refresh-ai');b.disabled=true;try{const updated=await api('/api/catalog');catalog.ai_available=updated.ai_available;syncAIStatus();toast('已刷新配置检测状态（非联网测试）')}catch(e){toast(errorHint(e))}finally{b.disabled=false}};
     if(plan)renderPlan();
     if(sourceJob)renderJob(sourceJob,'run-slot');
     if(sourceJob?.state==='success')displayResult(sourceJob);else{mapTitle('连续执行 · 实验任务','工作流实验','等待运行');renderMap(`maps/land_${catalog.years[idx]}.geojson`,'landuse',null,false)}
@@ -451,7 +468,7 @@ async function runSource(){
     catch(e){$('run-slot').innerHTML=note(errorHint(e));if(sourceJob){renderJob(sourceJob,'run-slot');$('run-slot').insertAdjacentHTML('afterbegin',note('本次请求异常：'+errorHint(e)+'；下方为上次取得的运行状态。'))}toast(errorHint(e))}finally{busy=false;workflowControls(false)}
 }
 function showTransfer(){
-    title('迁移复用实验');
+    renderAIStatus();
     if(!sourceJob?.result||sourceJob.state!=='success'){$('panel-content').innerHTML=`<p>请先在本大屏完成一次成功的连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；请保留当前大屏标签页，不要刷新或重启后端。')}`;$('go-run').onclick=()=>setMode('workflow');return}
     const s=sourceJob.result;const defaultTarget=s.region.id==='east'?'west':'east';
     $('panel-content').innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p>分析引擎：${esc(s.engine_signature)}</p><p class="muted">基准运行ID：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><button id="transfer-run" class="primary">确认迁移并重新执行</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。本地执行不需要 Key。')}<div id="transfer-result" aria-live="polite"></div>`;

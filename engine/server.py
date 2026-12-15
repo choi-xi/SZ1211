@@ -214,6 +214,9 @@ class Handler(BaseHTTPRequestHandler):
                     if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
             if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
+            if path.startswith("/api/agent/chat/runs/"):
+                from agent import map_chat
+                res=map_chat.get(path.split("/")[-1]);return self.respond(res,404 if res.get("error") else 200)
             if path.startswith("/api/agent"):
                 from agent import adapter
                 res=adapter.handle_get(path,parse_qs(urlparse(self.path).query))
@@ -249,6 +252,12 @@ class Handler(BaseHTTPRequestHandler):
                 p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
                 p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
                 return self.respond({"run_id":launch(p,src["run_id"])})
+            if path=="/api/agent/chat/runs":
+                from agent import map_chat
+                return self.respond(map_chat.start(b))
+            if path.startswith("/api/agent/chat/runs/") and path.endswith("/confirm"):
+                from agent import map_chat
+                return self.respond(map_chat.confirm(path.split("/")[-2],b))
             if path.startswith("/api/agent/"):
                 from agent import adapter
                 if path=="/api/agent/plan":return self.respond(adapter.post_plan(b))

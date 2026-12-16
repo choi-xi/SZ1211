@@ -147,26 +147,26 @@
   },
   "market": {
     "pivot_year": 2013,
-    "pivot_growth_pct": 462.28299929936475,
+    "pivot_growth_pct": 309.9536842105263,
     "phases": [
       {
         "label": "候选节点之前",
         "start_year": 1999,
         "end_year": 2012,
         "n": 14,
-        "mean": 74.17859050000001,
-        "median": 60.799656,
-        "min": 37.532133,
-        "max": 155.3702
+        "mean": 91.66435121428572,
+        "median": 72.8277015,
+        "min": 42.833,
+        "max": 196.49
       },
       {
         "label": "候选节点及之后",
         "start_year": 2013,
         "end_year": 2022,
         "n": 10,
-        "mean": 754.847748,
-        "median": 710.55,
-        "min": 451.84,
+        "mean": 739.504,
+        "median": 735.99,
+        "min": 376.03,
         "max": 1117.45
       }
     ],
@@ -237,89 +237,89 @@
       },
       {
         "year": 2007,
-        "land_grant_100m_cny": 155.3702,
-        "growth_pct": 20.0789860113,
-        "moving_avg": 112.7669873333,
-        "land_index": 347.6431360651,
+        "land_grant_100m_cny": 63.7,
+        "growth_pct": -50.768992967,
+        "moving_avg": 82.210254,
+        "land_index": 142.5296985351,
         "gdp_index": 381.9989367346
       },
       {
         "year": 2008,
-        "land_grant_100m_cny": 115.71941,
-        "growth_pct": -25.5202027158,
-        "moving_avg": 133.4932033333,
-        "land_index": 258.9239030136,
+        "land_grant_100m_cny": 132.33,
+        "growth_pct": 107.7394034537,
+        "moving_avg": 108.4733333333,
+        "land_index": 296.0903454812,
         "gdp_index": 436.4367754085
       },
       {
         "year": 2009,
-        "land_grant_100m_cny": 37.532133,
-        "growth_pct": -67.5662596275,
-        "moving_avg": 102.8739143333,
-        "land_index": 83.9787064658,
+        "land_grant_100m_cny": 101.97,
+        "growth_pct": -22.9426433915,
+        "moving_avg": 99.3333333333,
+        "land_index": 228.1593934008,
         "gdp_index": 468.9772694397
       },
       {
         "year": 2010,
-        "land_grant_100m_cny": 50.845265,
-        "growth_pct": 35.4712906938,
-        "moving_avg": 68.0322693333,
-        "land_index": 113.7670375571,
+        "land_grant_100m_cny": 132.35,
+        "growth_pct": 29.793076395,
+        "moving_avg": 122.2166666667,
+        "land_index": 296.1350957791,
         "gdp_index": 555.514329611
       },
       {
         "year": 2011,
-        "land_grant_100m_cny": 43.776574,
-        "growth_pct": -13.9023584595,
-        "moving_avg": 44.051324,
-        "land_index": 97.9507361871,
+        "land_grant_100m_cny": 196.49,
+        "growth_pct": 48.4624102758,
+        "moving_avg": 143.6033333333,
+        "land_index": 439.6493008661,
         "gdp_index": 658.5425041857
       },
       {
         "year": 2012,
-        "land_grant_100m_cny": 97.545768,
-        "growth_pct": 122.8264093942,
-        "moving_avg": 64.055869,
-        "land_index": 218.260108421,
+        "land_grant_100m_cny": 118.75,
+        "growth_pct": -39.5643544201,
+        "moving_avg": 149.1966666667,
+        "land_index": 265.7048932661,
         "gdp_index": 745.4932437621
       },
       {
         "year": 2013,
-        "land_grant_100m_cny": 548.48327,
-        "growth_pct": 462.2829992994,
-        "moving_avg": 229.935204,
-        "land_index": 1227.2394839038,
+        "land_grant_100m_cny": 486.82,
+        "growth_pct": 309.9536842105,
+        "moving_avg": 267.3533333333,
+        "land_index": 1089.2669990719,
         "gdp_index": 841.7270155329
       },
       {
         "year": 2014,
-        "land_grant_100m_cny": 678.70556,
-        "growth_pct": 23.7422537975,
-        "moving_avg": 441.5781993333,
-        "land_index": 1518.6137968748,
+        "land_grant_100m_cny": 549.0,
+        "growth_pct": 12.7726880572,
+        "moving_avg": 384.8566666667,
+        "land_index": 1228.3956749732,
         "gdp_index": 926.7641819654
       },
       {
         "year": 2015,
-        "land_grant_100m_cny": 659.93785,
-        "growth_pct": -2.7652211955,
-        "moving_avg": 629.0422266667,
-        "land_index": 1476.6207662862,
+        "land_grant_100m_cny": 376.03,
+        "growth_pct": -31.5063752277,
+        "moving_avg": 470.6166666667,
+        "land_index": 841.3727243355,
         "gdp_index": 1015.9951287306
       },
       {
         "year": 2016,
-        "land_grant_100m_cny": 1040.1908,
-        "growth_pct": 57.6195091704,
-        "moving_avg": 792.9447366667,
-        "land_index": 2327.4424041292,
+        "land_grant_100m_cny": 1018.87,
+        "growth_pct": 170.9544451241,
+        "moving_avg": 647.9666666667,
+        "land_index": 2279.7367966484,
         "gdp_index": 1141.8289861195
       },
       {
         "year": 2017,
         "land_grant_100m_cny": 761.43,
-        "growth_pct": -26.79900649,
-        "moving_avg": 820.51955,
+        "growth_pct": -25.267207789,
+        "moving_avg": 718.7766666667,
         "land_index": 1703.7109631965,
         "gdp_index": 1279.4478829207
       },
@@ -327,7 +327,7 @@
         "year": 2018,
         "land_grant_100m_cny": 451.84,
         "growth_pct": -40.6590231538,
-        "moving_avg": 751.1536,
+        "moving_avg": 744.0466666667,
         "land_index": 1010.9987281965,
         "gdp_index": 1394.0360122415
       },
@@ -341,17 +341,17 @@
       },
       {
         "year": 2020,
-        "land_grant_100m_cny": 710.55,
-        "growth_pct": 0.0,
-        "moving_avg": 624.3133333333,
-        "land_index": 1589.8662055596,
+        "land_grant_100m_cny": 1053.71,
+        "growth_pct": 48.2949827598,
+        "moving_avg": 738.7,
+        "land_index": 2357.691815439,
         "gdp_index": 1539.576127343
       },
       {
         "year": 2021,
         "land_grant_100m_cny": 1117.45,
-        "growth_pct": 57.2654985575,
-        "moving_avg": 846.1833333333,
+        "growth_pct": 6.0491026943,
+        "moving_avg": 960.57,
         "land_index": 2500.3110145698,
         "gdp_index": 1711.5918657588
       },
@@ -359,19 +359,19 @@
         "year": 2022,
         "land_grant_100m_cny": 869.34,
         "growth_pct": -22.2032305696,
-        "moving_avg": 899.1133333333,
+        "moving_avg": 1013.5,
         "land_index": 1945.1611950478,
         "gdp_index": 1805.2737190513
       }
     ],
     "warnings": [
       "按最大年度同比划分的探索性两阶段，不是经显著性检验的结构断点。",
-      "原表未明确出让金具体口径；2013突增及2019/2020相同值需核对；所有金额为名义金额。",
+      "土地市场金额为混合来源研究整理值（研究采用值，非官方财政收入）；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；所有金额为名义金额。",
       "同期GDP趋势只作描述性背景，不能说明因果，也不能替代土地成交单价或租金。"
     ]
   },
   "dataset_id": "sz-course-grid-v1",
-  "source_engine_signature": "d1bece2df094b13f",
+  "source_engine_signature": "174fe92ea0d5d8ca",
   "default_matrix": {
     "years": [
       1980,

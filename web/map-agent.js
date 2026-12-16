@@ -5,7 +5,7 @@ const mapPrompts=[
  ['用地变化及来源','比较2000—2023年深圳建设用地变化，计算新增、转出及净增面积，并通过地类转移分析新增来源。'],
  ['异常年份检查','比较2011—2023年深圳建设用地变化，先检查观测年份，经确认后再计算。'],
  ['12期重心轨迹','计算12期深圳建设用地几何重心轨迹，区分首尾位移与累计路径。'],
- ['土地市场','分析1999—2022年深圳土地出让金的阶段变化及宏观经济背景。'],
+ ['土地市场','分析1999—2022年深圳土地市场金额（研究整理值）的阶段变化及宏观经济背景。'],
  ['住宅高值网格探索','列出住宅租金数据并检查字段；如有WGS84坐标，按0.005度格网、至少3个样本计算中位数，返回前5个高值网格及局限。不是500米显著性热点。']
 ];
 function agentSubnav(active){return `<div class="research-tabs ai-subnav" role="group" aria-label="AI功能">${[['agent','智能对话'],['workflow','连续执行'],['transfer','迁移复用']].map(([m,label])=>`<button type="button" data-ai-mode="${m}" class="${m===active?'active':''}" aria-pressed="${m===active}">${label}</button>`).join('')}</div>`}

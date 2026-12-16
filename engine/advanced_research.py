@@ -97,7 +97,7 @@ def land_market_stages():
     return {"pivot_year":year,"pivot_growth_pct":float(pivot.growth_pct),"phases":phases,
             "series":r.records(d[["year","land_grant_100m_cny","growth_pct","moving_avg","land_index","gdp_index"]]),
             "warnings":["按最大年度同比划分的探索性两阶段，不是经显著性检验的结构断点。",
-                        "原表未明确出让金具体口径；2013突增及2019/2020相同值需核对；所有金额为名义金额。",
+                        "土地市场金额为混合来源研究整理值（研究采用值，非官方财政收入）；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；所有金额为名义金额。",
                         "同期GDP趋势只作描述性背景，不能说明因果，也不能替代土地成交单价或租金。"]}
 
 def build_exports():

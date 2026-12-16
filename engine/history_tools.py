@@ -16,7 +16,7 @@ LAND = DATA / "landuse"
 OBSERVED_YEARS = (1980,1990,1995,2000,2005,2008,2010,2013,2015,2018,2020,2023)
 ECON_WARNING = "当年价GDP；同比是名义变化率，不是实际经济增速。2017年起地区生产总值及分行业增加值含深汕特别合作区，增速按同口径计算（2025年鉴编者说明第6条）；1995—2016年GDP按研发支出纳入核算及第三次农业普查修订、2023年地区生产总值及相关指标按第五次全国经济普查修订，2018年起行业分类改用GB/T4754-2017（2025年鉴表2-1、表2-2注）。"
 LAND_WARNING = "1km离散地类整格面积估计，12期共同有效范围；1980及2013—2015变化需复核，不代表精确地块或租金中心。"
-REVENUE_WARNING = "课程原表口径未明确（合同金额或财政实际收入）；2019/2020相同、2013突增待复核；名义金额。"
+REVENUE_WARNING = "土地市场金额（1999—2022）为混合来源研究整理值（亿元，名义金额），非官方财政收入；2007—2016及2020年采用外部参考修订，2014年549亿元为深圳规划国土委公布的含前海招拍挂合同总额，与其他年份成交价款统计可能存在口径差异；全序列尚未完全同口径核实。"
 SOURCE_YEARBOOK = "https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjnj/content/post_12647191.html"
 
 def _read(path):
@@ -40,7 +40,7 @@ def get_data_catalog():
             "land_revenue_years":[1999,2022],"landuse_observed_years":list(OBSERVED_YEARS),
             "history_years":[1980,2025],"builtup_codes":[51,52,53],
             "sources":{"economy":SOURCE_YEARBOOK,"landuse":"课程原始中科院栅格及分类字典",
-                       "land_revenue":"课程原始土地出让金表","history":"data/history/events.csv 各条官方来源"},
+                       "land_revenue":"土地市场金额研究整理序列（课程原值+外部参考修订；详见 web/research/data_quality_issues.json）","history":"data/history/events.csv 各条官方来源"},
             "warnings":[ECON_WARNING,LAND_WARNING,REVENUE_WARNING,
                         "区级仅有6个历史分组；当前租金结果及规划中心边界未纳入。"]}
 

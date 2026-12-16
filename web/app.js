@@ -8,8 +8,51 @@ let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
 function toast(s){clearTimeout(toastTimer);$("toast").textContent=s;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,4500)}
 function link(url,label){return /^https?:\/\//i.test(url??"")?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:""}
-function metric(label,value,unit=""){return `<div class="metric"><small>${esc(label)}</small><strong>${esc(value)}</strong><em>${esc(unit)}</em></div>`}
+function metric(label,value,unit="",extra=""){return `<div class="metric"><small>${esc(label)}${extra}</small><strong>${esc(value)}</strong><em>${esc(unit)}</em></div>`}
 function note(text){return `<div class="note">${esc(text)}</div>`}
+/* 统一数据质量小问号：低存在感图标 + 悬浮/聚焦/触屏浮层（附加到 body，避免面板裁剪） */
+function qm(ids,year){return qualityIssues.length?`<button type="button" class="qm" data-issues="${esc(ids)}"${year?` data-year="${year}"`:""} aria-label="数据质量说明" aria-haspopup="true"></button>`:""}
+function issueBlock(iss,row){
+    let h=`<div class="qm-item"><h4>${esc(iss.subject)}<span class="qm-status">${esc(iss.status)}</span></h4><p>${esc(iss.tooltip)}</p>`;
+    if(row&&["L03","L04","L06","L07"].includes(iss.id)&&row.original_value_100m_cny!=null&&Number(row.original_value_100m_cny)!==Number(row.land_grant_100m_cny))
+        h+=`<p class="qm-vals">原值 ${num(row.original_value_100m_cny,2)} 亿元 → 采用值 ${num(row.land_grant_100m_cny,2)} 亿元 · ${esc(row.verification_status||"研究整理值")}</p>`;
+    if(iss.action)h+=`<p class="qm-action">${esc(iss.action)}</p>`;
+    if(iss.sources?.length)h+=`<p class="qm-sources">来源：${iss.sources.map(u=>link(u,u.replace(/^https?:\/\/(www\.)?/,"").slice(0,46))).join(" ")}</p>`;
+    return h+"</div>";
+}
+function qmContent(btn){
+    const ids=String(btn.dataset.issues||"").split(";").filter(Boolean),year=Number(btn.dataset.year)||null;
+    const row=year?history.revenue.find(r=>r.year===year):null;
+    return qualityIssues.filter(i=>ids.includes(i.id)).map(i=>issueBlock(i,row)).join("")||"<p>暂无说明。</p>";
+}
+let qmPop=null;
+function qmHide(){if(qmPop){qmPop.style.display="none";document.querySelectorAll(".qm.open").forEach(b=>b.classList.remove("open"))}}
+function qmShow(btn){
+    if(!qmPop){
+        qmPop=document.createElement("div");qmPop.className="qm-popover";qmPop.setAttribute("role","dialog");qmPop.setAttribute("aria-label","数据质量说明");document.body.appendChild(qmPop);
+        document.addEventListener("keydown",e=>{if(e.key==="Escape")qmHide()});
+        document.addEventListener("pointerdown",e=>{if(qmPop&&qmPop.style.display==="block"&&!qmPop.contains(e.target)&&!e.target.closest(".qm"))qmHide()},true);
+    }
+    qmPop.innerHTML=qmContent(btn);
+    const w=Math.min(340,Math.max(280,innerWidth-24));
+    qmPop.style.width=w+"px";qmPop.style.visibility="hidden";qmPop.style.display="block";
+    const r=btn.getBoundingClientRect(),ph=qmPop.offsetHeight;
+    let top=r.bottom+6,left=r.left+r.width/2-w/2;
+    if(top+ph>innerHeight-8)top=r.top-ph-6;
+    top=Math.max(8,top);left=Math.max(8,Math.min(left,innerWidth-w-8));
+    qmPop.style.left=left+"px";qmPop.style.top=top+"px";qmPop.style.visibility="";
+    btn.classList.add("open");
+}
+function bindQm(root){
+    root.querySelectorAll(".qm").forEach(btn=>{
+        btn.addEventListener("mouseenter",()=>qmShow(btn));
+        btn.addEventListener("mouseleave",()=>{if(!btn.classList.contains("open"))qmHide()});
+        btn.addEventListener("focus",()=>qmShow(btn));
+        btn.addEventListener("blur",()=>{if(!btn.classList.contains("open"))qmHide()});
+        btn.addEventListener("click",e=>{e.stopPropagation();const was=btn.classList.contains("open");qmHide();if(!was){qmShow(btn);btn.classList.add("open")}});
+    });
+}
+const H01_EVENTS=()=>((qualityIssues.find(i=>i.id==="H01")||{}).events||[]);
 function title(t){const el=$("panel-title");el.classList.remove("ai-readiness","ready");el.textContent=t}
 function mapTitle(k,t,b){$("map-kicker").textContent=k;$("map-title").textContent=t;$("map-badge").textContent=b}
 async function geo(url){if(!geoCache.has(url)){const res=await fetch(url);if(!res.ok)throw Error("地图文件读取失败："+url);geoCache.set(url,await res.json())}return geoCache.get(url)}
@@ -18,6 +61,7 @@ let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
 let cameraInitialized=false,playing=false,tickerEventSig=null,tickerOpen=true,studyBounds=null,marketYear=null;
+let qualityIssues=[];/* 数据质量疑点配置，来自 research/data_quality_issues.json */
 /* 播放速度：查表避免浮点除法；pendingWrap 标记末年回绕首 tick；timer===null 表示 advance 正在 await */
 let playSpeed=1,pendingWrap=false;
 const PLAY_INTERVALS={0.5:4600,1:2300,2:1150,4:575};
@@ -324,7 +368,7 @@ async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
     const view=historyView;const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",view==="trajectory"?"/api/research/centroids":null,false);if(!ok||idx!==selected||mode!=="history"||historyView!==view)return false;updateTimeline(selected);
     title("城市空间演变");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
-    $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${eventsForYear(selected).map(ev=>`<div class="event"><strong${Number(ev.bold)===0?' class="unbold"':''}>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong></div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
+    $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${eventsForYear(selected).map(ev=>`<div class="event"><strong${Number(ev.bold)===0?' class="unbold"':''}>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong>${H01_EVENTS().includes(ev.event_id)?qm("H01"):""}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
     if(view==="trajectory")renderTrajectoryPanel(y);
     else if(view==="matrix")renderMatrixPanel();
     bindHistorySubnav();
@@ -332,9 +376,11 @@ async function showHistory(){
 }
 function renderMarketPanel(){
     const y=marketYear??catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地出让金",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额")}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价")}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地出让金",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}${note("土地出让金1999—2022年，原表统计口径待核实；2013突增及2019/2020相同值已保留。GDP为当年价，2017年起含深汕特别合作区、增速按同口径计算（2025年鉴已核对）。土地出让金不是租金或土地单价。")}`;
+    const lm=String(l?.review_flag||"").split(";"),yearIds=["L01",...["L03","L04","L05","L06","L07"].filter(id=>lm.includes(id))];
+    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地市场金额",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额",qm(yearIds.join(";"),y))}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价",qm("E01;E02;E03"))}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地市场金额",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}`;
     $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
     $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
+    bindQm($("panel-content"));
 }
 async function showMarket(){
     const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);updateTicker(y);title("土地市场与经济发展");
@@ -490,6 +536,7 @@ async function runTransfer(){
 async function init(){
     try{
         [catalog,history,display,researchSummary]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json"),api("/api/research/summary")]);
+        qualityIssues=(await geo("research/data_quality_issues.json").catch(()=>null))?.issues||[];
         idx=0;document.body.dataset.mode="history";
         const border=await geo("maps/boundary.geojson"),land=await geo(`maps/land_${catalog.years[idx]}.geojson`),bb=bbox(border),lb=bbox(land);
         studyBounds=[Math.min(bb[0],lb[0]),Math.min(bb[1],lb[1]),Math.max(bb[2],lb[2]),Math.max(bb[3],lb[3])];
@@ -529,14 +576,17 @@ function trajectorySvg(rows,y){
 function renderTrajectoryPanel(y){
     const t=researchSummary.centroids, row=t.records.find(r=>r.year===y);
     const d=Math.hypot(row.dx_km,row.dy_km);
-    $("panel-content").innerHTML=historySubnav()+`<div class="research-lead">建设用地几何重心 · 12期实际观测</div><div class="metric-grid">${metric("首尾净位移",num(t.net_km,2),"km · 1980—2023")}${metric("累计轨迹长度",num(t.path_km,2),"km · 11个观测间隔")}${metric(`${y}年距1980年`,num(d,2),"km · 直线位移")}${metric("较上一观测期",num(row.step_km,2),"km")}</div>${trajectorySvg(t.records,y)}<p class="muted">地图显示全部12期轨迹；时间轴切换会高亮右侧图中的当前观测期。相近重心在全市尺度可能重叠。</p><details><summary>查看12期重心坐标及距离</summary><div class="research-table-scroll"><table class="research-table"><thead><tr><th>年份</th><th>经度</th><th>纬度</th><th>上期位移 km</th></tr></thead><tbody>${t.records.map(r=>`<tr class="${r.year===y?"selected-row":""}"><td>${r.year}</td><td>${num(r.lon,5)}</td><td>${num(r.lat,5)}</td><td>${num(r.step_km,3)}</td></tr>`).join("")}</tbody></table></div></details><div class="links"><a href="/research/centroids.csv" download>下载重心CSV</a><a href="/research/centroids.geojson" download>下载轨迹GeoJSON</a></div>${note("以原始等面积投影中建设用地格网中心的均值为重心；首尾距离不同于累计距离。建设用地几何重心不是租金功能中心，早期分类一致性待核实。")}`;
+    const sIds=["S03","S04","S06"];if(y===1980)sIds.push("S01");if([2013,2015].includes(y))sIds.push("S02");
+    $("panel-content").innerHTML=historySubnav()+`<div class="research-lead">建设用地几何重心 · 12期实际观测${qm(sIds.join(";"),null)}</div><div class="metric-grid">${metric("首尾净位移",num(t.net_km,2),"km · 1980—2023")}${metric("累计轨迹长度",num(t.path_km,2),"km · 11个观测间隔")}${metric(`${y}年距1980年`,num(d,2),"km · 直线位移")}${metric("较上一观测期",num(row.step_km,2),"km")}</div>${trajectorySvg(t.records,y)}<p class="muted">地图显示全部12期轨迹；时间轴切换会高亮右侧图中的当前观测期。相近重心在全市尺度可能重叠。</p><details><summary>查看12期重心坐标及距离</summary><div class="research-table-scroll"><table class="research-table"><thead><tr><th>年份</th><th>经度</th><th>纬度</th><th>上期位移 km</th></tr></thead><tbody>${t.records.map(r=>`<tr class="${r.year===y?"selected-row":""}"><td>${r.year}</td><td>${num(r.lon,5)}</td><td>${num(r.lat,5)}</td><td>${num(r.step_km,3)}</td></tr>`).join("")}</tbody></table></div></details><div class="links"><a href="/research/centroids.csv" download>下载重心CSV</a><a href="/research/centroids.geojson" download>下载轨迹GeoJSON</a></div>`;
+    bindQm($("panel-content"));
 }
 function matrixTable(m){
     const labels=m.labels.map(l=>l.replace("用地","")),mx=Math.max(...m.matrix.flat(),1);
     return `<div class="research-table-scroll"><table class="matrix-table"><thead><tr><th>期初↓期末→</th>${labels.map(l=>`<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${m.matrix.map((r,i)=>`<tr><th>${esc(labels[i])}</th>${r.map((v,j)=>`<td style="background:${v===0?"transparent":j===4&&i!==4?`rgba(207,152,125,${.18+.58*Math.sqrt(v/mx)})`:`rgba(110,165,146,${.12+.56*Math.sqrt(v/mx)})`}" title="${esc(m.labels[i])}→${esc(m.labels[j])} ${v} km²">${v===0?"–":num(v,1)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function matrixResult(m){
-    return `<div class="metric-grid">${metric("新增建设用地",num(m.gain_km2),"km²")}${metric("转出建设用地",num(m.loss_km2),"km²")}${metric("净增面积",num(m.net_km2),"km²")}${metric("共同有效格网",num(m.total_km2),"km²")}</div><div class="research-lead">${m.years.join("—")} · 土地利用转移矩阵（km²）</div>${matrixTable(m)}<h3>新增建设用地来源</h3>${m.gain_km2?m.gain_sources.filter(r=>r.area_km2>0).sort((a,b)=>b.area_km2-a.area_km2).map(r=>`<div class="source-bar"><span>${esc(r.label)}</span><div><i style="width:${r.share_pct}%;background:${r.color}"></i></div><b>${num(r.area_km2)} km²</b></div>`).join(""):"<p>所选两期之间没有新增建设用地。</p>"}<p class="checks">面积、行列边际与净增恒等式 ${Object.values(m.checks).filter(Boolean).length}/${Object.keys(m.checks).length} 通过</p><div class="links"><a id="matrix-download" href="#">下载当前矩阵CSV</a></div>${note("行是期初地类，列是期末地类。海洋转为建设用地不等同于精确填海面积；矩阵为1km共同格网估计。")}`;
+    const sIds=["S03","S05"];if(m.years.includes(1980))sIds.push("S01");if(m.years.some(y=>[2013,2015].includes(y)))sIds.push("S02");
+    return `<div class="metric-grid">${metric("新增建设用地",num(m.gain_km2),"km²")}${metric("转出建设用地",num(m.loss_km2),"km²")}${metric("净增面积",num(m.net_km2),"km²")}${metric("共同有效格网",num(m.total_km2),"km²")}</div><div class="research-lead">${m.years.join("—")} · 土地利用转移矩阵（km²）${qm(sIds.join(";"))}</div>${matrixTable(m)}<h3>新增建设用地来源</h3>${m.gain_km2?m.gain_sources.filter(r=>r.area_km2>0).sort((a,b)=>b.area_km2-a.area_km2).map(r=>`<div class="source-bar"><span>${esc(r.label)}</span><div><i style="width:${r.share_pct}%;background:${r.color}"></i></div><b>${num(r.area_km2)} km²</b></div>`).join(""):"<p>所选两期之间没有新增建设用地。</p>"}<p class="checks">面积、行列边际与净增恒等式 ${Object.values(m.checks).filter(Boolean).length}/${Object.keys(m.checks).length} 通过</p><div class="links"><a id="matrix-download" href="#">下载当前矩阵CSV</a></div>`;
 }
 function bindMatrixDownload(m){
     const el=$("matrix-download");if(!el)return;
@@ -552,14 +602,14 @@ function renderMatrixPanel(){
         matrixStart=a;matrixEnd=b;$("matrix-result").textContent="正在读取实际格网计算结果…";
         try{const m=await api(`/api/research/matrix?start=${a}&end=${b}`);
             if(gen!==matrixGeneration||mode!=="history"||historyView!=="matrix"||!$("matrix-result"))return;
-            $("matrix-result").innerHTML=matrixResult(m);bindMatrixDownload(m);
+            $("matrix-result").innerHTML=matrixResult(m);bindMatrixDownload(m);bindQm($("matrix-result"));
         }catch(e){if(gen===matrixGeneration&&$("matrix-result"))$("matrix-result").innerHTML=note(e.message)}
     }
     $("matrix-query").onclick=load;load();
 }
 function marketResearchPanel(y){
     const m=researchSummary.market;
-    return `<h3>土地市场阶段分析</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 待核实原始口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均出让金 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地出让金三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地出让金指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>${m.warnings.map(note).join("")}`;
+    return `<h3>土地市场阶段分析${qm("L05;L08")}</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 研究整理值口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均市场金额 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地市场金额三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地市场金额指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>`;
 }
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
 function groupTabs(id){return id==="composite"?"":`<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}

@@ -62,7 +62,7 @@ def analyze_economy(start_year: int = 1980, end_year: int = 2023) -> dict:
 
 @guard
 def analyze_land_revenue(start_year: int = 1999, end_year: int = 2022) -> dict:
-    """土地出让金年度变化与候选转折节点（描述性，非显著性检验）。"""
+    """土地市场金额年度变化与候选转折节点（描述性，非显著性检验）。"""
     d = _unwrap(ht.run_tool("analyze_land_revenue", {"start_year": start_year, "end_year": end_year}))
     s = d["summary"]
     tail = ""
@@ -70,7 +70,7 @@ def analyze_land_revenue(start_year: int = 1999, end_year: int = 2022) -> dict:
         p = s["largest_yoy_candidate"]
         tail = f"；区间内最大同比在 {p['year']} 年（+{p['yoy_pct']:.1f}%），仅为候选节点"
     return ok(
-        f"土地出让金 {start_year}–{end_year}：峰值 {s['max_year']} 年、谷值 {s['min_year']} 年{tail}",
+        f"土地市场金额（研究整理值） {start_year}–{end_year}：峰值 {s['max_year']} 年、谷值 {s['min_year']} 年{tail}",
         d, warnings=d.get("warnings", []))
 
 
@@ -133,8 +133,8 @@ def centroid_trajectory() -> dict:
 
 @guard
 def land_market_stages() -> dict:
-    """土地出让金的探索性两阶段划分（按最大年度同比，非结构断点检验）。"""
+    """土地市场金额的探索性两阶段划分（按最大年度同比，非结构断点检验）。"""
     d = _unwrap(ar.run_advanced_tool("land_market_stages", {}))
     return ok(
-        f"出让金候选节点 {d['pivot_year']} 年（同比 +{d['pivot_growth_pct']:.1f}%），据此划分两阶段作描述",
+        f"土地市场金额候选节点 {d['pivot_year']} 年（同比 +{d['pivot_growth_pct']:.1f}%），据此划分两阶段作描述",
         d, warnings=d.get("warnings", []))

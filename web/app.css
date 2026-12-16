@@ -199,3 +199,17 @@ header .identity h1{padding-top:3px}
 #plan-slot details summary{font-size:11px;color:var(--muted);cursor:pointer;margin-top:9px}
 /* bold=0：仅降字重，不动字号/颜色/display/wrap */
 .event strong.unbold,.ticker-card strong.unbold{font-weight:400}
+
+/* 统一数据质量小问号：低存在感细线圆形图标（11–13px），默认灰色低透明度 */
+.qm{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin:0 0 0 4px;padding:0;border:1px solid currentColor;border-radius:50%;background:transparent;color:#a9bcc7;opacity:.52;font-size:10px;font-weight:400;line-height:1;vertical-align:middle;flex:none}
+.qm::after{content:"?"}
+.qm:hover,.qm:focus-visible,.qm.open{opacity:.95;color:var(--cyan);border-color:var(--cyan)}
+/* 浮层：附加到 body（position:fixed），不受右侧面板 overflow 裁剪；深色界面风格 */
+.qm-popover{position:fixed;display:none;z-index:1200;width:300px;max-height:min(62vh,430px);overflow:auto;background:#0c2534f5;border:1px solid #3b6774;border-radius:10px;padding:12px 14px;color:#cfe3ea;font-size:11px;line-height:1.6;box-shadow:0 10px 40px #000a;backdrop-filter:blur(10px)}
+.qm-item{margin:0 0 10px}.qm-item:last-child{margin-bottom:0}
+.qm-item h4{margin:0 0 4px;font-size:12px;color:#dceef2;font-weight:700}
+.qm-status{margin-left:6px;font-size:10px;color:#8fb3c2;border:1px solid #35546a;border-radius:8px;padding:1px 6px;font-weight:400;vertical-align:middle}
+.qm-item p{margin:3px 0}
+.qm-vals{color:#f0d9a8;font-variant-numeric:tabular-nums}
+.qm-action{color:#9fc4b2}
+.qm-sources a{color:var(--cyan);font-size:10px;word-break:break-all;margin-right:6px}

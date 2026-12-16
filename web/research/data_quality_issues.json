@@ -1,0 +1,23 @@
+{
+  "_comment": "统一数据质量说明配置（源自 materials/data_quality_issues.csv，18条）。前端小问号按 issue_id 关联指标、年份与模块；浮层内容 = subject + status + tooltip + action + source。",
+  "issues": [
+    {"id": "L01", "subject": "土地市场金额全序列", "status": "口径未完全统一", "tooltip": "1999—2022为混合来源研究整理金额（亿元，名义值），非官方财政收入。外部成交价款与财政实收口径不同；全序列尚未完全同口径核实。", "action": "采用研究修订序列；保留原值与逐年来源。", "sources": ["https://www.chyxx.com/industry/202009/897409.html", "https://www.huaon.com/channel/distdata/789005.html", "https://www.sz.gov.cn/szzt2010/wgkzl/jggk/lsqkgk/content/post_1346790.html"]},
+    {"id": "L02", "subject": "外部核证缺口", "status": "待核", "tooltip": "1999—2006、2022年仍沿用课程原值，未取得同口径外部参考值；跨来源比较可能受统计范围差异影响。", "action": "保留原值，不补造参考值。", "sources": []},
+    {"id": "L03", "subject": "2000年疑似插值", "status": "待核", "tooltip": "原值62.339922亿元恰与1999、2001年原值平均值四舍五入一致，疑似线性插补，尚未确认。", "action": "保留原值并标注疑似插补。", "sources": []},
+    {"id": "L04", "subject": "外部参考修订", "status": "研究修订", "tooltip": "该年度采用外部参考值替换课程原值，用于研究，不代表课程方正式勘误。", "action": "按年度表替换并重算全部派生指标。", "sources": ["https://www.chyxx.com/industry/202009/897409.html", "https://www.huaon.com/channel/distdata/789005.html"]},
+    {"id": "L05", "subject": "2013增长与候选节点", "status": "背景核实，金额参考修订", "tooltip": "2012/2013采用118.75/486.82亿元，同比309.95%。财政决算确认城市更新、基准地价调整及前海收入因素，但财政口径不同；最大年度同比仅为探索性候选节点。", "action": "保留阶段划分，不作显著性断点或因果推断。", "sources": ["https://www.chyxx.com/industry/202009/897409.html", "https://szfb.sz.gov.cn/zwgk/zjxx/zfyjs/content/post_3050722.html"]},
+    {"id": "L06", "subject": "2014补齐值口径", "status": "异口径参考", "tooltip": "2014年同系列公开表缺行，采用深圳规划国土委公布的含前海招拍挂合同总额549亿元；不是全部土地合同总地价841亿元，未确认与其他年度完全同口径。", "action": "单独标注并保留原值678.70556亿元。", "sources": ["https://www.sz.gov.cn/szzt2010/wgkzl/jggk/lsqkgk/content/post_1346790.html"]},
+    {"id": "L07", "subject": "2020重复值修订", "status": "研究修订", "tooltip": "课程2019、2020均为710.55亿元（重复）；研究采用外部参考1053.71亿元。修订后2020同比48.29%、2021同比6.05%。", "action": "维持1053.71亿元并保留原值与来源。", "sources": ["https://www.huaon.com/channel/distdata/789005.html"]},
+    {"id": "L08", "subject": "土地市场与GDP/租金解释", "status": "方法边界", "tooltip": "土地市场总金额不代表成交单价或租金；GDP同期变化仅为描述性背景，不能证明因果关系，也不能证明商业、办公、居住中心迁移。", "action": "保留说明，不做因果推断。", "sources": []},
+    {"id": "E01", "subject": "GDP当年价", "status": "口径说明", "tooltip": "GDP为当年价，其同比和指数是名义变化，不是实际经济增速。", "action": "GDP数值不改，保留名义口径。", "sources": ["https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjnj/content/post_12647191.html"]},
+    {"id": "E02", "subject": "GDP深汕范围", "status": "口径已查，范围不完全可比", "tooltip": "按2025年鉴《编辑说明》第6条，2017年起相关GDP等指标包含深汕特别合作区计入数，增速按同口径计算；项目空间格网与该统计范围可能不一致。", "action": "不修改GDP，不把全市GDP除以不同范围的面积。", "sources": ["https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjnj/content/post_12647191.html"]},
+    {"id": "E03", "subject": "年鉴与区级数据限制", "status": "核查范围限制", "tooltip": "完整年鉴PDF未逐表复跑；CSV内部一致性及部分官方节点已核。区级仅有6个历史分组，不可直接视为当前行政区边界。", "action": "保留该限制。", "sources": ["https://tjj.sz.gov.cn/zwgk/zfxxgkml/tjsj/tjnj/content/post_12647191.html"]},
+    {"id": "S01", "subject": "1980年栅格", "status": "待核", "tooltip": "1980年土地利用分类与其他年份产品一致性待复核，其面积、重心及以此为基准的变化结果须谨慎解释。", "action": "不改栅格，保留提示。", "sources": []},
+    {"id": "S02", "subject": "2013—2015面积变化", "status": "待核", "tooltip": "2013—2015年面积变化待产品一致性复核；土地金额序列修订不能验证土地利用栅格异常。", "action": "不改面积、重心或矩阵。", "sources": []},
+    {"id": "S03", "subject": "格网面积精度", "status": "方法边界", "tooltip": "1km离散地类整格估计，基于12期共同有效范围，不是官方精确建设用地面积。", "action": "保留共同掩膜与原算法。", "sources": []},
+    {"id": "S04", "subject": "投影与基准", "status": "待核", "tooltip": "原始Krasovsky Albers投影用于米制计算，地图转换为WGS84；基准转换精度尚未独立校核。", "action": "不改坐标，叠加分析前核验CRS。", "sources": []},
+    {"id": "S05", "subject": "空间样区与海洋地类", "status": "方法边界", "tooltip": "东、西部样区按固定栅格列号划分，不是行政区；海洋代码99为有效地类，海洋转建设用地不等同精确填海面积。", "action": "不改样区与地类编码。", "sources": []},
+    {"id": "S06", "subject": "重心指标含义", "status": "方法边界", "tooltip": "建设用地几何面积重心不是商业、办公、住宅租金中心或就业中心；历史事件、规划仅作背景，规划目标不等于实际实现。", "action": "保持不同中心指标分离。", "sources": []},
+    {"id": "H01", "subject": "历史事件日期与证据", "status": "部分待核", "tooltip": "部分事件存在日期来源冲突或采用非政府原始证据：1992年撤县设区具体日期来源冲突（保留年份）；2013年前海首批成交日期采用同期媒体佐证，非逐宗政府台账。", "action": "保留最新38条事件及bold字段，仅在对应事件显示。", "sources": [], "events": ["E005", "E028"]}
+  ]
+}

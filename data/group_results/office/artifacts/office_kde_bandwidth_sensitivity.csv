@@ -1,0 +1,4 @@
+bandwidth_deg,bandwidth_m_approx,peak_density,peak_lng,peak_lat,peak_shift_m_vs_mid
+0.005,510,24.206862,114.058,22.538,0.0
+0.0075,765,13.862523,114.058,22.538,0.0
+0.01,1020,8.967163,113.942,22.542,10940.4

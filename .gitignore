@@ -33,3 +33,5 @@ outputs/
 
 # 本地虚拟环境
 .venv/
+
+data/rent_results

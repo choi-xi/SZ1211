@@ -1,0 +1,2 @@
+n,mean,median,std,min,max,q10,q25,q75,q90,parsed_rate,raw_row_count
+3544,66.41,62.1,26.2,20.1,265.2,36.0,45.9,83.55,99.9,0.9782,3623

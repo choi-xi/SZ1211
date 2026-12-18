@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "module": "office",
+  "metadata": {
+    "title": "深圳市办公租金格局",
+    "period": "2024 年",
+    "source": "课程数据《深圳市办公出租数据2024年.xlsx》及办公租金组核对后的统计成果。",
+    "method": "按 0.005° 格网计算挂牌租金中位数。样本数达到 3 条的格网采用 Getis–Ord Gi*（KNN k=8，显著性阈值 0.05，未作多重检验校正）。格网按中心点归属行政区。KDE 图展示挂牌点密度，选用 0.0075° 带宽。",
+    "region": "深圳市",
+    "unit": "元/㎡·月",
+    "limitations": "结果反映挂牌租金。同一楼盘的多条挂牌均计入统计，盐田区和大鹏新区无样本，坪山区仅 9 条。原始采集平台与坐标转换历史无法确证，楼宇位置抽查支持按 WGS84 使用。跨类型热点比较需要在共同格网上重算。",
+    "crs": "EPSG:4326"
+  },
+  "metrics": [
+    {
+      "label": "有效挂牌",
+      "value": 3544,
+      "unit": "条"
+    },
+    {
+      "label": "租金中位数",
+      "value": 62.1,
+      "unit": "元/㎡·月"
+    },
+    {
+      "label": "平均租金",
+      "value": 66.41,
+      "unit": "元/㎡·月"
+    },
+    {
+      "label": "非空格网",
+      "value": 414,
+      "unit": "格"
+    },
+    {
+      "label": "热点格网",
+      "value": 50,
+      "unit": "格"
+    },
+    {
+      "label": "冷点格网",
+      "value": 66,
+      "unit": "格"
+    }
+  ],
+  "findings": [
+    "2024 年有效办公挂牌 3,544 条，租金中位数为 62.1 元/㎡·月。",
+    "样本数达到 30 条的区中，福田区为 90、罗湖区为 69.9、南山区为 65.1 元/㎡·月，按中位数排前三。",
+    "0.005° 格网有 50 个热点、66 个冷点和 168 个样本不足的格网。热点主要位于福田区（29 格）和南山区（20 格）。"
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/office_hotspot_grid_wgs84.geojson",
+      "type": "geojson",
+      "label": "办公租金热点格网",
+      "legend": [
+        {
+          "label": "高租金热点",
+          "color": "#E97155"
+        },
+        {
+          "label": "低租金冷点",
+          "color": "#63B5E7"
+        },
+        {
+          "label": "未达显著性阈值",
+          "color": "#D9C59D"
+        },
+        {
+          "label": "样本不足（少于 3 条）",
+          "color": "#858E9C"
+        }
+      ]
+    },
+    {
+      "path": "artifacts/office_describe_overall.csv",
+      "type": "csv",
+      "label": "总体租金统计"
+    },
+    {
+      "path": "artifacts/office_describe_district.csv",
+      "type": "csv",
+      "label": "分区租金统计"
+    },
+    {
+      "path": "artifacts/office_hotspot_grid.csv",
+      "type": "csv",
+      "label": "热点格网统计"
+    },
+    {
+      "path": "artifacts/office_hotspot_district.csv",
+      "type": "csv",
+      "label": "热点落区统计"
+    },
+    {
+      "path": "artifacts/office_kde_bandwidth_sensitivity.csv",
+      "type": "csv",
+      "label": "KDE 带宽敏感性"
+    },
+    {
+      "path": "figs/office_hist_box.png",
+      "type": "image",
+      "label": "办公租金分布"
+    },
+    {
+      "path": "figs/office_kde_density.png",
+      "type": "image",
+      "label": "办公挂牌点密度"
+    }
+  ]
+}

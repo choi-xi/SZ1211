@@ -1,8 +1,10 @@
+// ★ 全局默认地图缩放系数：数值越小地图越大（0.70≈放大 1.43 倍）。想改默认视角大小，只调这一处。
+const MAP_FIT_SCALE=0.85;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=(n,d=0)=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0});
 const labels={inspect_data:"检查数据与区域",detect_change:"检测建设用地变化",calculate_centroids:"计算空间重心",calculate_transitions:"统计土地转移",validate_results:"校验面积与输出",export_report:"导出研究成果"};
-let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,showBoundary=true,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
+let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,districtLayer=null,showBoundary=true,showDistricts=false,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
 const initialForm={start:2000,end:2023,region:"west",question:"分析深圳西部样区2000—2023年建设用地变化，计算重心及转移矩阵。",mode:"local"};
 let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
@@ -12,6 +14,7 @@ function metric(label,value,unit="",extra=""){return `<div class="metric"><small
 function note(text){return `<div class="note">${esc(text)}</div>`}
 /* 统一数据质量小问号：低存在感图标 + 悬浮/聚焦/触屏浮层（附加到 body，避免面板裁剪） */
 function qm(ids,year){return qualityIssues.length?`<button type="button" class="qm" data-issues="${esc(ids)}"${year?` data-year="${year}"`:""} aria-label="数据质量说明" aria-haspopup="true"></button>`:""}
+function qmText(text,label){return `<button type="button" class="qm" data-tip="${esc(text)}" aria-label="${esc(label||"说明")}" aria-haspopup="true"></button>`}
 function issueBlock(iss,row){
     let h=`<div class="qm-item"><h4>${esc(iss.subject)}<span class="qm-status">${esc(iss.status)}</span></h4><p>${esc(iss.tooltip)}</p>`;
     if(row&&["L03","L04","L06","L07"].includes(iss.id)&&row.original_value_100m_cny!=null&&Number(row.original_value_100m_cny)!==Number(row.land_grant_100m_cny))
@@ -21,6 +24,7 @@ function issueBlock(iss,row){
     return h+"</div>";
 }
 function qmContent(btn){
+    if(btn.dataset.tip)return btn.dataset.tip.split("\n").map(line=>`<p>${esc(line)}</p>`).join("");
     const ids=String(btn.dataset.issues||"").split(";").filter(Boolean),year=Number(btn.dataset.year)||null;
     const row=year?history.revenue.find(r=>r.year===year):null;
     return qualityIssues.filter(i=>ids.includes(i.id)).map(i=>issueBlock(i,row)).join("")||"<p>暂无说明。</p>";
@@ -53,9 +57,16 @@ function bindQm(root){
     });
 }
 const H01_EVENTS=()=>((qualityIssues.find(i=>i.id==="H01")||{}).events||[]);
-function title(t){const el=$("panel-title");el.classList.remove("ai-readiness","ready");el.textContent=t}
+function title(t){const el=$("panel-title");const head=el.closest(".panel-heading");if(head)head.hidden=!t;el.classList.remove("ai-readiness","ready");el.textContent=t||""}
 function mapTitle(k,t,b){$("map-kicker").textContent=k;$("map-title").textContent=t;$("map-badge").textContent=b}
-async function geo(url){if(!geoCache.has(url)){const res=await fetch(url);if(!res.ok)throw Error("地图文件读取失败："+url);geoCache.set(url,await res.json())}return geoCache.get(url)}
+async function geo(url){
+    if(!geoCache.has(url)){
+        const request=fetch(url).then(res=>{if(!res.ok)throw Error("地图文件读取失败："+url);return res.json()});
+        geoCache.set(url,request);
+        request.catch(()=>{if(geoCache.get(url)===request)geoCache.delete(url)});
+    }
+    return geoCache.get(url);
+}
 function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(c){if(typeof c[0]==="number"){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else for(const x of c)walk(x)}for(const f of fc.features)if(f.geometry)walk(f.geometry.coordinates);return b}
 let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,groupMode="commercial",groupLegend=[],groupGeneration=0,matrixGeneration=0;
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
@@ -76,11 +87,21 @@ async function advancePlayback(generation){
     scheduleAdvance(generation)
 }
 function setPlayButton(on){const b=$("btn-ht-auto");b.textContent=on?"Ⅱ":"▶";b.setAttribute("aria-label",on?"暂停播放":"自动播放")}
-const mutedBoundary="#b2c4bd";
+const themeColor=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const mutedBoundary=themeColor("--map-boundary");
+const districtBoundary=themeColor("--map-district");
+let groupLegendTitle="",groupCatalogRequest=null,currentFrame=null;
 function legend(kind){
     const colors=kind==="group"?Object.fromEntries(groupLegend.map((v,i)=>[i,[v.label,v.color]])):kind==="change"?display.change_palette:{...display.land_palette,...(historyView==="trajectory"&&mode==="history"?{trajectory:["建设用地重心","#f0d4a0"]}:{})};
-    $("legend").innerHTML=Object.values(colors).map(([label,col])=>`<div><span class="swatch" style="background:${esc(col)}"></span>${esc(label)}</div>`).join("");
+    const label=rentClusterView?.raw?"原始租金（元/㎡·月）":groupLegendTitle;
+    const title=kind==="group"&&label?`<strong class="legend-title">${esc(label)}</strong>`:"";
+    const sizes=kind==="group"&&rentClusterView&&!rentClusterView.raw?`<div class="rent-size-legend"><b>样本数量</b>${[5,25,100].map(n=>`<span><i style="--size:${rentDiameter(n)}px"></i>${n}</span>`).join("")}<button type="button" id="rent-labels-toggle" class="rent-labels-toggle" aria-pressed="${rentShowLabels}" title="显示/隐藏圆球上的样本数">数字 <i class="lamp" aria-hidden="true"></i></button></div>`:"";
+    $("legend").classList.toggle("rent-cluster-legend",!!sizes);
+    $("legend").innerHTML=title+Object.values(colors).map(([label,col])=>`<div><span class="swatch" style="background:${esc(col)}"></span>${esc(label)}</div>`).join("")+sizes;
     $("legend").style.display=showLegend&&Object.keys(colors).length?"grid":"none";
+    const labelToggle=$("rent-labels-toggle");
+    if(labelToggle)labelToggle.onclick=()=>{toggleRentLabels();labelToggle.setAttribute("aria-pressed",String(rentShowLabels))};
+    $("legend-toggle").setAttribute("aria-pressed",String(showLegend));
 }
 function addSvg(parent,name,attrs){
     const el=document.createElementNS("http://www.w3.org/2000/svg",name);
@@ -126,6 +147,112 @@ async function frameFor(url,kind,fc){
         })();frameCache.set(key,task);task.catch(()=>{if(frameCache.get(key)===task)frameCache.delete(key)});
     }return frameCache.get(key)
 }
+const commercialPoints=new WeakMap(),commercialPointLayers=new WeakSet();
+const commercialColumnHeightFactor=6;
+let commercialHighlight=null,commercialColumnLayer=null;
+function highlightCommercialPoint(point){
+    if(commercialHighlight===point)return;
+    for(const [record,active] of [[commercialHighlight,false],[point,true]]){
+        if(!record)continue;
+        const {target,color}=record;
+        if(record.highlight)record.highlight(active);
+        else if(target instanceof Element)target.classList.toggle("highlighted",active);
+        else if(target.cylinder?.show.getValue()){
+            target.cylinder.material=active?Cesium.Color.lerp(color,Cesium.Color.WHITE,.42,new Cesium.Color()):color;
+        }else target.point.outlineWidth=active?1.5:0;
+    }
+    commercialHighlight=point;
+    if(cesiumReady)viewer.scene.requestRender();
+}
+function closeCommercialPoint(){
+    $("commercial-point-tooltip").hidden=true;
+    $("commercial-point-popup").hidden=true;
+    highlightCommercialPoint(null);
+}
+function leaveCommercialPoint(){
+    $("commercial-point-tooltip").hidden=true;
+    if($("commercial-point-popup").hidden)highlightCommercialPoint(null);
+}
+function positionCommercialPoint(element,x,y){
+    const viewport=safeViewport(),map=$("map").getBoundingClientRect();
+    const right=Math.min(innerWidth,map.left+viewport.right),bottom=Math.min(innerHeight,map.top+viewport.bottom);
+    const left=Math.max(8,Math.min(x+12,right-element.offsetWidth));
+    const top=Math.max(8,Math.min(y+12,bottom-element.offsetHeight));
+    element.style.left=left+"px";
+    element.style.top=top+"px";
+}
+function commercialPointAt(target){
+    if(mode!=="rent"||committedCentroid!==lastMap?.centroidUrl)return;
+    return commercialPoints.get(target);
+}
+function hoverCommercialPoint(point,x,y){
+    const tooltip=$("commercial-point-tooltip");
+    if(!$("commercial-point-popup").hidden)return;
+    highlightCommercialPoint(point??null);
+    tooltip.hidden=!point;
+    if(tooltip.hidden)return;
+    tooltip.textContent=point.label;
+    positionCommercialPoint(tooltip,x,y);
+}
+function openCommercialPoint(point,x,y){
+    closeCommercialPoint();
+    if(!point)return;
+    highlightCommercialPoint(point);
+    const popup=$("commercial-point-popup");
+    $("commercial-point-title").textContent=(groupLabels[point.kind]||"租金")+"点位";
+    $("commercial-point-type").textContent=point.name||"类型 · "+(groupLabels[point.kind]||"租金");
+    $("commercial-point-description").textContent=point.kind==="commercial"?"同坐标挂牌租金中位数":point.kind==="residential"?"住宅小区月租金报价":"挂牌租金";
+    $("commercial-point-rent").textContent=point.rent;
+    $("commercial-point-district").textContent=point.district;
+    $("commercial-point-year").textContent=point.year+" 年";
+    $("commercial-point-coordinates").textContent=point.coordinates.map(n=>n.toFixed(6)).join(", ");
+    popup.hidden=false;
+    positionCommercialPoint(popup,x,y);
+    $("commercial-point-close").focus({preventScroll:true});
+}
+function rememberCommercialPoint(target,props,coordinates,color){
+    commercialPoints.set(target,{
+        target,color,
+        kind:props.kind,name:props.name,value:Number(props.value),
+        label:props.label||[props.district,Number(props.value).toFixed(2)+" 元/㎡·月"].filter(Boolean).join(" · "),
+        rent:Number(props.value).toFixed(2)+" "+(props.unit||"元/㎡·月"),
+        district:props.district||"—",
+        year:props.year||"—",
+        coordinates
+    });
+}
+function bindCommercialCesium(){
+    const handler=viewer.screenSpaceEventHandler,type=Cesium.ScreenSpaceEventType;
+    const select=handler.getInputAction(type.LEFT_CLICK);
+    function pick(position){
+        if(!commercialPointLayers.has(activeLayers[0])||mode!=="rent")return;
+        const entity=viewer.scene.pick(position,5,5)?.id;
+        return commercialPointAt(entity);
+    }
+    function screen(position){
+        const {left,top}=viewer.canvas.getBoundingClientRect();
+        return [left+position.x,top+position.y];
+    }
+    handler.setInputAction(({endPosition})=>{
+        if(rentClusterView){
+            handleRentMarker(viewer.scene.pick(endPosition,3,3)?.id,...screen(endPosition));
+            return;
+        }
+        hoverCommercialPoint(pick(endPosition),...screen(endPosition));
+    },type.MOUSE_MOVE);
+    handler.setInputAction(movement=>{
+        if(rentClusterView){
+            handleRentMarker(viewer.scene.pick(movement.position,5,5)?.id,...screen(movement.position),true);
+            return;
+        }
+        const point=pick(movement.position);
+        openCommercialPoint(point,...screen(movement.position));
+        if(!point)select?.(movement);
+    },type.LEFT_CLICK);
+    viewer.canvas.addEventListener("pointerleave",()=>{setRentHover(null);leaveCommercialPoint()});
+    viewer.camera.moveStart.addEventListener(closeCommercialPoint);
+}
+
 const hotspotFillOpacity={hot:.94,cold:.82,not_sig:.32,insufficient_n:.12};
 function makeSvgVectors(fc,kind,groupResult=false){
     const group=addSvg(null,"g",{"data-kind":kind});
@@ -142,8 +269,14 @@ function makeSvgVectors(fc,kind,groupResult=false){
             addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":opacity??.28,"fill-rule":"evenodd",stroke:col,"stroke-opacity":opacity??.85,"stroke-width":opacity===undefined?1.3:1,"vector-effect":"non-scaling-stroke"});
         }
         if(g.type==="Point"||g.type==="MultiPoint")for(const pt of g.type==="Point"?[g.coordinates]:g.coordinates){
-            const [x,y]=project(pt);addSvg(group,"circle",{cx:x,cy:y,r:props.year?6:7,fill:col,stroke:"#304b54","stroke-width":2});
-            if(label&&g.type==="Point"){const t=addSvg(group,"text",{x:x+12,y:y-13,fill:col,"font-size":23,"font-weight":700,"paint-order":"stroke","stroke":"#293f49","stroke-width":4});t.textContent=String(label)}
+            const commercial=groupResult&&["commercial","office","residential"].includes(props.kind)&&Number.isFinite(props.value);
+            const [x,y]=project(pt);
+            const marker=addSvg(group,"circle",{cx:x,cy:y,r:commercial?4:props.year?6:7,fill:col,stroke:commercial?"none":"#304b54","stroke-width":2});
+            if(commercial){
+                marker.classList.add("commercial-map-point");
+                rememberCommercialPoint(marker,props,pt);
+            }
+            if(label&&!commercial&&g.type==="Point"){const t=addSvg(group,"text",{x:x+12,y:y-13,fill:col,"font-size":23,"font-weight":700,"paint-order":"stroke","stroke":"#293f49","stroke-width":4});t.textContent=String(label)}
         }
     }return group;
 }
@@ -196,10 +329,19 @@ function safeViewport(){
 function fitFallback(){
     if(!svgView||!studyBounds)return;
     const v=safeViewport(),b=studyBounds, [x0,y0]=project([b[0],b[3]]),[x1,y1]=project([b[2],b[1]]);
-    const scale=.94*Math.min((v.right-v.left)/(x1-x0),(v.bottom-v.top)/(y1-y0));
+    const scale=.94/MAP_FIT_SCALE*Math.min((v.right-v.left)/(x1-x0),(v.bottom-v.top)/(y1-y0));
     const left=(x0+x1)/2-v.cx/scale,top=(y0+y1)/2-v.cy/scale;
     svgView.fitWidth=v.W/scale;
     svgView.svg.setAttribute("viewBox",`${left} ${top} ${svgView.fitWidth} ${v.H/scale}`);
+    sizeCommercialSvgPoints();
+}
+function sizeCommercialSvgPoints(){
+    const {svg,fitWidth}=svgView,box=svg.viewBox.baseVal;
+    const pixelsPerUnit=Math.min(svg.clientWidth/box.width,svg.clientHeight/box.height);
+    if(!pixelsPerUnit)return;
+    const radius=Math.min(4,Math.max(2.5,2.75*Math.sqrt(fitWidth/box.width)));
+    svg.style.setProperty("--commercial-point-radius",`${radius/pixelsPerUnit}px`);
+    scheduleRentClusters();
 }
 function zoomFallback(event){
     const {svg,fitWidth}=svgView;
@@ -208,32 +350,161 @@ function zoomFallback(event){
     event.preventDefault();
     const {x,y,width,height}=svg.viewBox.baseVal;
     const delta=event.deltaY*[1,16,100][event.deltaMode];
-    const factor=Math.exp(Math.max(-120,Math.min(120,delta))*.0008);
+    const sensitivity=rentClusterView ? .00028 : .0008;
+    const factor=Math.exp(Math.max(-120,Math.min(120,delta))*sensitivity);
     const nextWidth=Math.max(fitWidth/32,Math.min(fitWidth*3,width*factor));
     const ratio=nextWidth/width;
     const anchor=new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
     svg.setAttribute("viewBox",`${anchor.x+(x-anchor.x)*ratio} ${anchor.y+(y-anchor.y)*ratio} ${nextWidth} ${height*ratio}`);
+    sizeCommercialSvgPoints();
 }
-function fitCamera(fc,force=false){
-    if(!viewer||!studyBounds||cameraInitialized&&!force)return;
+// 垂直总览视角（含面板/时间轴偏移补偿），供瞬时复位与平滑飞回共用。
+function topView(){
+    if(!viewer||!studyBounds)return null;
     const v=safeViewport(), b=studyBounds;
     const lon=(b[0]+b[2])/2,lat=(b[1]+b[3])/2;
     const perLat=111132,perLon=111320*Math.cos(Cesium.Math.toRadians(lat));
     const fovy=viewer.camera.frustum.fovy||Math.PI/3,tanY=Math.tan(fovy/2),tanX=tanY*v.W/v.H;
     const width=(b[2]-b[0])*perLon,height=(b[3]-b[1])*perLat;
-    const altitude=1.08*Math.max(width/(2*tanX*(v.right-v.left)/v.W),height/(2*tanY*(v.bottom-v.top)/v.H));
+    // 全局统一默认视角缩放（见顶部 MAP_FIT_SCALE）。
+    const altitude=MAP_FIT_SCALE*1.08*Math.max(width/(2*tanX*(v.right-v.left)/v.W),height/(2*tanY*(v.bottom-v.top)/v.H));
     const mpp=2*altitude*tanY/v.H;
     const cameraLon=lon-(v.cx-v.W/2)*mpp/perLon,cameraLat=lat+(v.cy-v.H/2)*mpp/perLat;
-    viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(cameraLon,cameraLat,altitude),orientation:{heading:0,pitch:-Math.PI/2,roll:0}});
-    cameraInitialized=true;tilted=false;viewer.scene.requestRender();
+    return {destination:Cesium.Cartesian3.fromDegrees(cameraLon,cameraLat,altitude),orientation:{heading:0,pitch:-Math.PI/2,roll:0}};
 }
-function refit(){fitFallback();if(cesiumReady&&viewer)fitCamera(null,true)}
+function fitCamera(fc,force=false){
+    if(!viewer||!studyBounds||cameraInitialized&&!force)return;
+    const view=topView();
+    if(!view)return;
+    viewer.camera.cancelFlight();
+    viewer.camera.setView(view);
+    cameraInitialized=true;tilted=false;viewer.scene.requestRender();scheduleRentClusters(true);
+}
+function flyToTopView(duration=1.1){
+    if(!viewer)return;
+    const view=topView();
+    if(!view)return;
+    viewer.camera.flyTo({...view,duration,complete:()=>{viewer.scene.requestRender();scheduleRentClusters(true)}});
+    cameraInitialized=true;tilted=false;
+}
+function refit(){
+    fitFallback();
+    if(cesiumReady&&viewer){
+        if(commercialColumnLayer)flyToColumnsView(0);
+        else fitCamera(null,true);
+    }
+}
+// 依据三维柱实际点位计算倾斜观察视角（含右侧面板 / 时间轴偏移补偿）。
+function columnsView(){
+    if(!viewer||!studyBounds)return null;
+    const v=safeViewport(),sb=studyBounds;
+    let b=sb,maxHeight=0;
+    // 以点位真实分布收窄范围，让柱群铺满可视区；异常点按研究区外剔除。
+    if(activeLayers[0]){
+        let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,n=0;
+        for(const entity of activeLayers[0].entities.values){
+            const p=commercialPoints.get(entity);
+            if(!p)continue;
+            const [lon,lat]=p.coordinates||[];
+            if(!Number.isFinite(lon)||!Number.isFinite(lat))continue;
+            if(lon<sb[0]||lon>sb[2]||lat<sb[1]||lat>sb[3])continue;
+            x0=Math.min(x0,lon);y0=Math.min(y0,lat);x1=Math.max(x1,lon);y1=Math.max(y1,lat);n++;
+            maxHeight=Math.max(maxHeight,Number(p.value||0)*commercialColumnHeightFactor);
+        }
+        if(n&&x1>x0&&y1>y0)b=[x0,y0,x1,y1];
+    }
+    const lon=(b[0]+b[2])/2,lat=(b[1]+b[3])/2;
+    const perLat=111132,perLon=111320*Math.cos(Cesium.Math.toRadians(lat));
+    const fovy=viewer.camera.frustum.fovy||Math.PI/3,tanY=Math.tan(fovy/2),tanX=tanY*v.W/v.H;
+    const width=(b[2]-b[0])*perLon,height=(b[3]-b[1])*perLat;
+    const pitch=Cesium.Math.toRadians(-58);
+    // 贴合柱群分布最大化：safeViewport 已扣除右侧面板/时间轴占用，中心偏移使柱群不被面板遮挡。
+    // 倾斜视角地面覆盖沿视线放大 1/|sin(pitch)|，故垂直 fit 乘以 sin 收近；留 5% 余量防裁切。
+    const fitW=width/(2*tanX*(v.right-v.left)/v.W);
+    const fitH=height*Math.sin(-pitch)/(2*tanY*(v.bottom-v.top)/v.H);
+    const range=Math.max(fitW,fitH)*1.05;
+    const mpp=2*range*tanY/v.H;
+    const centerLon=lon-(v.cx-v.W/2)*mpp/perLon;
+    const centerLat=lat+(v.cy-v.H/2)*mpp/perLat;
+    const center=Cesium.Cartesian3.fromDegrees(centerLon,centerLat,Math.min(maxHeight*.45,1500));
+    const enu=Cesium.Transforms.eastNorthUpToFixedFrame(center);
+    const offset=new Cesium.Cartesian3(0,-range*Math.cos(pitch),-range*Math.sin(pitch));
+    const destination=Cesium.Matrix4.multiplyByPoint(enu,offset,new Cesium.Cartesian3());
+    return {destination,orientation:{heading:0,pitch,roll:0}};
+}
+function flyToColumnsView(duration=1.1){
+    if(!viewer)return;
+    const view=columnsView();
+    if(!view)return;
+    if(duration>0){
+        viewer.camera.flyTo({...view,duration,complete:()=>viewer.scene.requestRender()});
+    }else{
+        viewer.camera.setView(view);
+        viewer.scene.requestRender();
+    }
+    cameraInitialized=true;
+    tilted=true;
+}
+function syncBoundaryUI(){
+    const city=$("bd-city"),district=$("bd-district");
+    if(city)city.setAttribute("aria-pressed",String(showBoundary));
+    if(district)district.setAttribute("aria-pressed",String(showDistricts));
+    const b=$("boundary");if(b)b.setAttribute("aria-pressed",String(showBoundary||showDistricts));
+}
+function applyBoundary(){
+    if(boundaryLayer)boundaryLayer.show=showBoundary;
+    if(districtLayer)districtLayer.show=showDistricts;
+    if(svgView)svgView.b.style.display=showBoundary?"":"none";
+    if(viewer)viewer.scene.requestRender();
+    syncBoundaryUI();
+}
+function setDistrictsForMode(on){if(showDistricts!==on){showDistricts=on;applyBoundary()}else syncBoundaryUI()}
+function syncCommercialColumns(){
+    const button=$("commercial-columns");
+    if(!button)return;
+    const pointUrl=$("group-layer").selectedOptions[0]?.dataset.commercialPoints;
+    button.hidden=!pointUrl;
+    button.disabled=!cesiumReady||pointUrl!==committedCentroid||!commercialPointLayers.has(activeLayers[0]);
+    button.title=cesiumReady?"":"三维租金柱需要 Cesium/WebGL";
+    const showing=!!commercialColumnLayer&&!button.disabled;
+    button.setAttribute("aria-pressed",String(showing));
+    button.textContent=showing?"返回租金点位":"显示三维租金柱";
+    $("commercial-column-scale").hidden=!showing;
+}
+function toggleCommercialColumns(){
+    const layer=activeLayers[0];
+    if(!cesiumReady||!commercialPointLayers.has(layer))return;
+    closeCommercialPoint();
+    const show=!commercialColumnLayer;
+    for(const entity of layer.entities.values){
+        const point=commercialPoints.get(entity);
+        if(!point)continue;
+        const height=point.value*commercialColumnHeightFactor;
+        if(show&&!entity.cylinder){
+            entity.cylinder=new Cesium.CylinderGraphics({
+                length:height,topRadius:200,bottomRadius:200,slices:12,material:point.color
+            });
+        }
+        entity.cylinder.show=show;
+        entity.point.show=!show;
+        entity.position=Cesium.Cartesian3.fromDegrees(...point.coordinates,show?height/2:0);
+    }
+    commercialColumnLayer=show?layer:null;
+    if(show){
+        // 显示三维柱时自动飞入柱群视角；返回点位时平滑飞回垂直总览。
+        flyToColumnsView(1.1);
+    }else{
+        cameraInitialized=false;
+        flyToTopView(1.1);
+    }
+    syncCommercialColumns();
+}
 async function cesiumLayer(fc,kind,groupResult=false){
     const ds=await Cesium.GeoJsonDataSource.load(fc,{clampToGround:true,stroke:Cesium.Color.WHITE,strokeWidth:1,fill:Cesium.Color.WHITE});
     const time=Cesium.JulianDate.now();
     for(const e of ds.entities.values){
         const raw=e.properties?.color?.getValue(time),year=e.properties?.year?.getValue(time);
-        const color=Cesium.Color.fromCssColorString(kind==="boundary"?mutedBoundary:/^#[0-9a-f]{6}$/i.test(raw||"")?raw:"#f1d7a5");
+        const color=Cesium.Color.fromCssColorString(kind==="boundary"?mutedBoundary:kind==="district"?districtBoundary:/^#[0-9a-f]{6}$/i.test(raw||"")?raw:"#f1d7a5");
         const label=year&&mode==="history"&&historyView==="trajectory"&&![1980,2023].includes(year)?"":e.properties?.label?.getValue(time)||"";
         if(e.polygon){
             const category=e.properties?.hotspot_class?.getValue(time);
@@ -242,10 +513,25 @@ async function cesiumLayer(fc,kind,groupResult=false){
             e.polygon.outline=opacity===undefined;
             e.polygon.outlineColor=color;
         }
-        if(e.polyline){e.polyline.material=color;e.polyline.width=kind==="boundary"?1.6:3}
+        if(e.polyline){e.polyline.material=color;e.polyline.width=kind==="boundary"?1.6:kind==="district"?1.2:3}
         if(e.position&&kind==="centers"){
-            e.billboard=undefined;e.point=new Cesium.PointGraphics({color,pixelSize:9,outlineColor:Cesium.Color.DARKSLATEGRAY,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY});
-            if(label)e.label=new Cesium.LabelGraphics({text:String(label),font:"bold 12px sans-serif",fillColor:color,pixelOffset:new Cesium.Cartesian2(0,-19),disableDepthTestDistance:Number.POSITIVE_INFINITY})
+            const props=e.properties?.getValue(time);
+            const commercial=groupResult&&["commercial","office","residential"].includes(props?.kind)&&Number.isFinite(props.value);
+            e.billboard=undefined;
+            e.point=new Cesium.PointGraphics({
+                color:commercial?color.withAlpha(.93):color,pixelSize:commercial?7:9,
+                outlineColor:commercial?Cesium.Color.fromCssColorString("#E6F3F4"):Cesium.Color.DARKSLATEGRAY,
+                outlineWidth:commercial?0:2,
+                scaleByDistance:commercial?new Cesium.NearFarScalar(12000,1.15,95000,.75):undefined,
+                disableDepthTestDistance:Number.POSITIVE_INFINITY
+            });
+            if(commercial){
+                const position=Cesium.Cartographic.fromCartesian(e.position.getValue(time));
+                rememberCommercialPoint(e,e.properties.getValue(time),[position.longitude,position.latitude].map(Cesium.Math.toDegrees),color);
+                commercialPointLayers.add(ds);
+            }else if(label){
+                e.label=new Cesium.LabelGraphics({text:String(label),font:"bold 12px sans-serif",fillColor:color,pixelOffset:new Cesium.Cartesian2(0,-19),disableDepthTestDistance:Number.POSITIVE_INFINITY});
+            }
         }
         e.name=label;
     }return ds
@@ -283,26 +569,38 @@ function fadeIn(layer,token){
 async function swapImagery(frame,token,centers,fc,groupResult){
     let staging=null,centerLayer=null,committed=false;
     try{
-        const provider=await providerFor(frame);if(token!==mapToken)return false;
-        const scene=viewer.scene;const layers=viewer.imageryLayers;
+        const scene=viewer.scene,layers=viewer.imageryLayers;
         if(!cameraInitialized)fitCamera(fc);
-        staging=layers.addImageryProvider(provider);staging.alpha=.015;
-        scene.requestRender();
-        if(!(await waitTiles(staging,token))){
-            if(token===mapToken)throw Error("新图层尚未就绪，保留上一幅地图");
-            return false
+        if(frame!==currentFrame&&!groupResult){
+            const provider=await providerFor(frame);if(token!==mapToken)return false;
+            staging=layers.addImageryProvider(provider);staging.alpha=.015;
+            scene.requestRender();
+            if(!(await waitTiles(staging,token))){
+                if(token===mapToken)throw Error("新图层尚未就绪，保留上一幅地图");
+                return false
+            }
         }
         if(centers){centerLayer=await cesiumLayer(centers,"centers",groupResult);if(token!==mapToken)return false;centerLayer.show=false;await viewer.dataSources.add(centerLayer)}
         if(token!==mapToken)return false;
-        if(!(await fadeIn(staging,token))||token!==mapToken)return false;
-        // Atomic commit: do not remove the previous image until the new one is visible.
-        const old=currentImagery;currentImagery=staging;committed=true;
-        if(old&&layers.contains(old))layers.remove(old,true);
+        if(staging&&(!(await fadeIn(staging,token))||token!==mapToken))return false;
+        // Vector-only switches reuse the already committed base image.
+        if(frame!==currentFrame){
+            const old=currentImagery;
+            currentImagery=staging||baseImagery;currentFrame=frame;
+            if(old&&old!==baseImagery&&layers.contains(old))layers.remove(old,true);
+        }
+        committed=true;
         for(const l of activeLayers)viewer.dataSources.remove(l,true);
         activeLayers=centerLayer?[centerLayer]:[];
+        if(commercialColumnLayer){
+            commercialColumnLayer=null;
+            fitCamera(null,true);
+        }
         if(centerLayer)centerLayer.show=true;
         if(boundaryLayer)boundaryLayer.show=showBoundary;
+        if(districtLayer)districtLayer.show=showDistricts;
         scene.requestRender();$("fallback").hidden=true;$("engine").textContent="CesiumJS · 本地底图";
+        scheduleRentClusters(true);
         $("map-state").textContent="CesiumJS · 本地低饱和底图";
         return true
     }finally{
@@ -314,22 +612,29 @@ async function swapImagery(frame,token,centers,fc,groupResult){
     }
 }
 async function renderMap(url,kind="landuse",centroidUrl=null,fit=false){
+    closeCommercialPoint();
     const token=++mapToken;lastMap={url,kind,centroidUrl};
     const key=kind+"|"+url+"|"+(centroidUrl||"");
     if(committedKey===key&&(!cesiumReady||currentImagery)){
-        legend(kind);if(fit&&viewer)fitCamera(null,true);return true
+        legend(kind);
+        if(fit){if(cesiumReady)fitCamera(null,true);else fitFallback()}
+        return true
     }
     $("map-state").textContent="切换中 · 保留上一期图层";
     try{
         const [fc,centers]=await Promise.all([geo(url),centroidUrl?geo(centroidUrl):Promise.resolve(null)]);
         const frame=await frameFor(url,kind,fc);if(token!==mapToken)return false;
         let ok;
-        if(!cesiumReady)ok=await fallbackDraw(frame,centers,token,kind==="group");
-        else{
+        if(!cesiumReady){
+            ok=await fallbackDraw(frame,centers,token,kind==="group");
+            if(ok&&fit)fitFallback();
+        }else{
             if(fit)fitCamera(fc,true);
             ok=await swapImagery(frame,token,centers,fc,kind==="group");
         }
-        if(ok&&token===mapToken){committedKey=key;committedCentroid=centroidUrl;legend(kind);return true}
+        if(ok&&token===mapToken){
+            committedKey=key;committedCentroid=centroidUrl;legend(kind);syncCommercialColumns();return true
+        }
         if(token===mapToken)$("map-state").textContent="切换未完成 · 保留上一图层";
         return false
     }catch(e){
@@ -357,8 +662,12 @@ async function initCesium(){
         const controls=viewer.scene.screenSpaceCameraController;
         controls.zoomFactor=1.7;
         controls.inertiaZoom=0;
-        viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString("#202c35");
-        viewer.scene.backgroundColor=Cesium.Color.fromCssColorString("#202c35");viewer.scene.globe.enableLighting=false;
+        bindCommercialCesium();
+        viewer.camera.percentageChanged=.006;
+        viewer.camera.changed.addEventListener(()=>scheduleRentClusters());
+        viewer.camera.moveEnd.addEventListener(()=>scheduleRentClusters(true));
+        viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString(themeColor("--bg-map"));
+        viewer.scene.backgroundColor=Cesium.Color.fromCssColorString(themeColor("--bg-map"));viewer.scene.globe.enableLighting=false;
         if(viewer.scene.skyAtmosphere)viewer.scene.skyAtmosphere.show=false;if(viewer.scene.sun)viewer.scene.sun.show=false;if(viewer.scene.moon)viewer.scene.moon.show=false;
         $("map").hidden=false;
         // The backdrop is always present; no geocoder labels, online tile service or ion token.
@@ -366,8 +675,9 @@ async function initCesium(){
         baseImagery=viewer.imageryLayers.addImageryProvider(await providerFor(baseFrame));
         baseImagery.saturation=.85;baseImagery.brightness=1;
         const b=await geo("maps/boundary.geojson");boundaryLayer=await cesiumLayer(b,"boundary");await viewer.dataSources.add(boundaryLayer);boundaryLayer.show=showBoundary;
+        const d=await geo("maps/districts.geojson");districtLayer=await cesiumLayer(d,"district");await viewer.dataSources.add(districtLayer);districtLayer.show=showDistricts;
         fitCamera(b,true);
-        cesiumReady=true;$("engine").textContent="CesiumJS · 图层就绪中";
+        cesiumReady=true;syncBoundaryUI();$("engine").textContent="CesiumJS · 图层就绪中";
         if(lastMap){
             const pending=lastMap;committedKey=null;
             const ok=await renderMap(pending.url,pending.kind,pending.centroidUrl);
@@ -375,7 +685,7 @@ async function initCesium(){
         }
     }catch(e){
         if(viewer){try{viewer.destroy()}catch(_){}viewer=null}
-        currentImagery=null;baseImagery=null;activeLayers=[];boundaryLayer=null;cameraInitialized=false;committedKey=null;cesiumReady=false;
+        currentImagery=null;currentFrame=null;baseImagery=null;activeLayers=[];boundaryLayer=null;districtLayer=null;cameraInitialized=false;committedKey=null;cesiumReady=false;
         $("engine").textContent="二维备用 · Cesium未加载";
         if(lastMap)await renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl);
         toast("Cesium暂不可用，保留本地真实数据地图")
@@ -393,7 +703,7 @@ function chart(rows,key,label,selectedYear,color="#73e9ee",unit=""){
 async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
     const view=historyView;const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",view==="trajectory"?"/api/research/centroids":null,false);if(!ok||idx!==selected||mode!=="history"||historyView!==view)return false;updateTimeline(selected);
-    title("城市空间演变");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
+    title("");updateTicker(y);mapTitle("土地利用 · 实际观测",`深圳 · ${y}`,"实际观测");
     $("panel-content").innerHTML=historySubnav()+`<div class="metric-grid">${metric("建设用地面积",num(r.builtup_grid_area_common_km2),"km² · 整格估计")}${metric("净增建设用地",num(r.net_change_km2),"km² · 较上一期")}${metric("建设用地占比",num(r.builtup_pct_common_non_ocean,2),"% · 共同非海洋格网")}${metric("年均净变化",num(r.annualized_net_change_km2,2),"km²/年 · 较上一期")}</div>${chart(history.land,"builtup_grid_area_common_km2","建设用地面积",y,"#cf987d","(km²)")}<h3>城市发展历史节点</h3>${eventsForYear(selected).map(ev=>`<div class="event"><strong${Number(ev.bold)===0?' class="unbold"':''}>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong>${H01_EVENTS().includes(ev.event_id)?qm("H01"):""}</div>`).join("")||'<p>这一观测区间没有收录历史事件。</p>'}${note("事件对应上一实际观测年至当前观测年的区间。历史事件为背景解释，不能证明因果。")}`;
     if(view==="trajectory")renderTrajectoryPanel(y);
     else if(view==="matrix")renderMatrixPanel();
@@ -409,7 +719,7 @@ function renderMarketPanel(){
     bindQm($("panel-content"));
 }
 async function showMarket(){
-    const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);updateTicker(y);title("土地市场与经济发展");
+    const selected=idx,y=catalog.years[selected];const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);if(!ok||idx!==selected||mode!=="market")return false;updateTimeline(selected);updateTicker(y);title("");
     mapTitle("土地市场 · 背景地图",`深圳 · ${y}`,"实际观测参照");if(playing||marketYear===null)marketYear=y;
     renderMarketPanel();return true
 }
@@ -459,7 +769,7 @@ function alignTickerToMap(){
 }
 function updateTicker(year){
     const el=$("history-ticker");
-    if(!tickerOpen)return;
+    if(!tickerOpen||!["history","market"].includes(mode)){el.hidden=true;return}
     const y=catalog.years[idx];
     const evs=eventsForYear(idx);
     if(!evs.length){el.hidden=true;return}
@@ -496,11 +806,20 @@ function setMode(m){
     if(mode==="workflow" && m!==mode)saveForm();
     if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
+    const enteringRent=m==="rent"&&mode!=="rent";
     mode=m;document.body.dataset.mode=m;
-    const locked=["rent","composite","agent","workflow","transfer"].includes(m);document.querySelectorAll("#timeline button:not(#ticker-toggle),#timeline input,#timeline select").forEach(el=>el.disabled=locked);
+    stopRentClusters();groupLegendTitle="";
+    // 切换模块时先恢复标题区（租金三模块会再自行隐藏）。
+    const _heading=$("panel-title")?.closest?.(".panel-heading");if(_heading)_heading.hidden=false;
+    // 区级边界仅租金格局默认开启，其它模块关闭（用户仍可用左侧开关手动改）。
+    setDistrictsForMode(m==="rent");
+    closeCommercialPoint();
+    const locked=["rent","composite","agent","workflow","transfer"].includes(m);
+    if(locked)$("history-ticker").hidden=true;
+    document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>el.disabled=locked);
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===(["workflow","transfer"].includes(m)?"agent":m)));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
-    if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode)}
+    if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode,{fit:enteringRent})}
     if(m==="composite")return showGroup("composite");
     if(m==="agent"){$("history-ticker").hidden=true;showMapAgent();refreshMapAgent();return}
     if(m==="workflow"){$("history-ticker").hidden=true;showWorkflow();mountAgentSubnav(m);refreshMapAgent();return}
@@ -573,13 +892,25 @@ async function init(){
         $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(!["history","market"].includes(mode)){await setMode("history")}playing=true;setPlayButton(true);const generation=++playGeneration;updateTicker(catalog.years[idx]);pendingWrap=idx===catalog.years.length-1;scheduleAdvance(generation)};
         $("play-speed").onchange=e=>{playSpeed=Number(e.target.value);if(playing&&timer)scheduleAdvance(playGeneration)};
         $("nav").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.mode)};
-        $("home").onclick=()=>{refit()};
+        $("home").onclick=()=>{closeCommercialPoint();refit()};
+        bindRentClusterMap();
+        const fallback=$("fallback");
+        fallback.addEventListener("pointermove",e=>hoverCommercialPoint(commercialPointAt(e.target),e.clientX,e.clientY));
+        fallback.addEventListener("pointerleave",leaveCommercialPoint);
+        fallback.addEventListener("wheel",closeCommercialPoint,{passive:true});
+        fallback.addEventListener("click",e=>openCommercialPoint(commercialPointAt(e.target),e.clientX,e.clientY));
+        $("commercial-point-close").addEventListener("click",closeCommercialPoint);
+        document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeCommercialPoint();$("rent-cluster-list").hidden=true}});
         $("tilt").onclick=()=>{if(!viewer){toast("倾斜视角需要Cesium/WebGL");return}if(!lastMap)return;if(tilted){renderMap(lastMap.url,lastMap.kind,lastMap.centroidUrl,true);return}geo(lastMap.url).then(fc=>{const b=bbox(fc);const center=Cesium.Cartesian3.fromDegrees((b[0]+b[2])/2,(b[1]+b[3])/2);const range=Math.max(35000,Math.max(b[2]-b[0],b[3]-b[1])*150000);viewer.camera.lookAt(center,new Cesium.HeadingPitchRange(0,Cesium.Math.toRadians(-55),range));viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);tilted=true;viewer.scene.requestRender()}).catch(e=>toast(e.message))};
-        $("boundary").onclick=()=>{showBoundary=!showBoundary;$("boundary").setAttribute("aria-pressed",String(showBoundary));if(boundaryLayer){boundaryLayer.show=showBoundary;viewer.scene.requestRender()}if(svgView)svgView.b.style.display=showBoundary?"":"none"};
-        $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none"};
+        const boundaryMenu=$("boundary-menu");
+        $("boundary").onclick=e=>{e.stopPropagation();const open=boundaryMenu.hidden;boundaryMenu.hidden=!open;$("boundary").setAttribute("aria-expanded",String(open))};
+        document.addEventListener("click",e=>{if(!boundaryMenu.hidden&&!e.target.closest(".rail-item")){boundaryMenu.hidden=true;$("boundary").setAttribute("aria-expanded","false")}});
+        $("bd-city").onclick=()=>{showBoundary=!showBoundary;applyBoundary()};
+        $("bd-district").onclick=()=>{if(!cesiumReady||!districtLayer){toast("区级边界需要 Cesium/WebGL");return}showDistricts=!showDistricts;applyBoundary()};
+        $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none";$("legend-toggle").setAttribute("aria-pressed",String(showLegend))};
         $("ticker-close").onclick=closeTicker;
         $("ticker-toggle").onclick=()=>setTicker(!tickerOpen);
-        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");$("boundary").setAttribute("aria-pressed","true");syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
+        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");syncBoundaryUI();syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
 
@@ -640,16 +971,24 @@ function marketResearchPanel(y){
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
 function groupTabs(id){return id==="composite"?"":`<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
 function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>showGroup(b.dataset.group))}
-async function showGroup(id){
+async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
+    stopRentClusters();groupLegendTitle="";
     groupMode=id;const gen=++groupGeneration;groupLegend=[];
-    title(groupLabels[id]);mapTitle("小组研究成果",groupLabels[id],"数据接入");
+    // 租金格局三个模块隐藏面板大标题（tab 已标明模块名）；综合分析保留。
+    title("");
+    mapTitle("小组研究成果",groupLabels[id],"数据接入");
     $("panel-content").innerHTML=groupTabs(id)+`<p>正在检查成员成果目录…</p>`;bindGroupTabs();
     // Remove previous historical thematic layer even when the new module has no data.
-    const blank=await renderMap("maps/boundary.geojson","group",null,false);
-    if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
-    if(!blank){$("panel-content").innerHTML=groupTabs(id)+note("基础地图未完成切换，请重新进入该模块。上一幅地图不代表本模块成果。");bindGroupTabs();return}
+    const blank=renderMap("maps/boundary.geojson","group",null,fit);
     try{
-        const list=await api("/api/group-results"),d=list.find(x=>x.id===id);
+        if(refreshCatalog||!groupCatalogRequest){
+            const request=api("/api/group-results");
+            groupCatalogRequest=request;
+            request.catch(()=>{if(groupCatalogRequest===request)groupCatalogRequest=null});
+        }
+        const [ready,list]=await Promise.all([blank,groupCatalogRequest]),d=list.find(x=>x.id===id);
+        if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
+        if(!ready){$("panel-content").innerHTML=groupTabs(id)+note("基础地图未完成切换，请重新进入该模块。上一幅地图不代表本模块成果。");bindGroupTabs();return}
         if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
         const refresh=`<button id="group-refresh" class="primary full">重新检查成果目录</button>`;
         if(d.state!=="ready"){
@@ -657,17 +996,58 @@ async function showGroup(id){
             mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
         }else{
             const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
-            $("panel-content").innerHTML=groupTabs(id)+`<div class="research-lead">${esc(meta.title)}</div><p class="muted">研究期间：${esc(meta.period)} · ${esc(meta.region)}</p><div class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div>${maps.length?`<div class="form"><label>研究图层<select id="group-layer">${maps.map((a,i)=>`<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label></div>`:""}<h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
+            const points=maps.find(a=>a.path==="layers/points.geojson");
+            const thresholds=meta.rent_thresholds;
+            const clusterReady=!!points&&id!=="composite"&&Array.isArray(thresholds)&&[4,5].includes(thresholds.length)&&thresholds.every((n,i)=>Number.isFinite(n)&&(i===0||n>thresholds[i-1]));
+            const pointColors=clusterReady&&(points.legend.length===thresholds.length+1)?points.legend.map(item=>item.color):rentColors;
+            // 三维租金柱对三类租金模块统一开放：点位图层均已注册到 commercialPoints/commercialPointLayers。
+            const commercialPointsUrl=id!=="composite"?(points?.url||null):null;
+            const kde=d.artifacts.find(a=>a.type==="image"&&/kde/i.test(a.path));
+            const liveMetrics=clusterReady?`<div id="rent-cluster-metrics" hidden>
+                <h3>全部有效样本</h3><div class="metric-grid"><div class="metric">有效样本<strong id="rent-total"></strong></div><div class="metric">中位租金<strong id="rent-median"></strong><em>元/㎡·月</em></div></div>
+                <h3>当前地图视图</h3><div class="metric-grid"><div class="metric">聚类<strong id="rent-visible-clusters"></strong></div><div class="metric">未聚类单点<strong id="rent-visible-points"></strong></div><div class="metric">最高租金档聚类<strong id="rent-visible-high"></strong></div></div>
+            </div>`:"";
+            const columnControl=commercialPointsUrl?`<div class="column-control"><button id="commercial-columns" type="button" aria-pressed="false" disabled>显示三维租金柱</button><small id="commercial-column-scale" hidden>每 100 元/㎡·月对应 ${commercialColumnHeightFactor*100} 米柱高。</small></div>`:"";
+            $("panel-content").innerHTML=groupTabs(id)+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层${qmText("研究期间："+meta.period+"\n研究范围："+meta.region,"研究期间与研究范围")}</span><span class="layer-control-row"><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select>${columnControl}</span></label></div>`:""}${liveMetrics}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
             mapTitle("小组研究成果",d.name,meta.period);
-            async function selectMap(i){
-                const a=maps[i];if(!a)return;
-                groupLegend=a.legend.length?a.legend:[{label:a.label,color:"#f1d7a5"}];
-                const ok=await renderMap("maps/boundary.geojson","group",a.url,false);
-                if(!ok&&gen===groupGeneration)toast("研究图层未加载完成，保留上次地图");
+            let selection=0;
+            async function selectMap(value){
+                const request=++selection,cluster=value==="cluster",density=value==="kde";
+                const a=cluster?points:density?kde:maps[Number(value)];if(!a)return;
+                stopRentClusters();syncCommercialColumns();
+                const metrics=$("rent-cluster-metrics");
+                if(metrics)metrics.hidden=!cluster;
+                $("rent-original-metrics").hidden=cluster;
+                groupLegend=density?[]:a.legend.length?a.legend:[{label:a.label,color:"#f1d7a5"}];
+                if(cluster){
+                    groupLegend=pointColors.map((color,i)=>({color,label:i===0?"<"+thresholds[0]:i===thresholds.length?"≥"+thresholds.at(-1):thresholds[i-1]+"–<"+thresholds[i]}));
+                }
+                groupLegendTitle=cluster?"平均租金（元/㎡·月）":a===points?(id==="residential"?"小区月租金报价（元/㎡·月）":"挂牌租金（元/㎡·月）"):a.label;
+                const ok=await renderMap("maps/boundary.geojson","group",cluster||density?null:a.url,false);
+                if(gen!==groupGeneration||request!==selection)return;
+                if(!ok){toast("研究图层未加载完成，保留上次地图");return}
+                if(cluster){
+                    const fc=await geo(a.url);
+                    if(gen!==groupGeneration||request!==selection)return;
+                    showRentClusters(fc,thresholds,pointColors);
+                    $("legend").title=meta.rent_threshold_source||"";
+                    legend("group");
+                }else{
+                    $("legend").removeAttribute("title");
+                    if(density){
+                        const image=[...document.querySelectorAll(".group-image")].find(el=>el.getAttribute("src")===a.url);
+                        image?.closest(".chart")?.scrollIntoView({block:"nearest"});
+                    }
+                }
             }
-            if(maps.length){$("group-layer").onchange=e=>selectMap(Number(e.target.value));await selectMap(0)}
+            if(commercialPointsUrl)$("commercial-columns").onclick=toggleCommercialColumns;
+            if(maps.length){
+                const selector=$("group-layer");
+                selector.onchange=()=>selectMap(selector.value).catch(e=>toast(e.message));
+                await selectMap(selector.value);
+            }
         }
-        if(gen===groupGeneration){bindGroupTabs();const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup(id)}
+        if(gen===groupGeneration){bindGroupTabs();bindQm($("panel-content"));const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup(id,{refresh:true})}
     }catch(e){if(gen===groupGeneration)$("panel-content").innerHTML=groupTabs(id)+note(e.message)}
 }
 

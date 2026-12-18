@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "module": "commercial",
+  "metadata": {
+    "title": "深圳市商铺挂牌租金及空间集聚",
+    "period": "2023年（月份未提供）",
+    "source": "课程经济社会数据《深圳市_商铺租金2023.csv》，商铺出租挂牌报价，非成交价。原发布平台及采集月份未提供。",
+    "region": "深圳市（按2023年9区边界）",
+    "crs": "EPSG:4326",
+    "unit": "元/㎡·月",
+    "limitations": "盐田无样本，光明和坪山不足30点。挂牌位置可能对应多个商铺，不能推算成交价或商铺存量。 单期样本不能用于推断租金涨跌。截尾可能排除真实高低价。",
+    "method": "全行去重 3540 条，再剔除无可用租金 315 条、缺坐标 459 条。按实际单位解析，转让费标记行从起租期列识别面积，转让费不计入租金。1489 条有效挂牌按 P1 至 P99 保留 1459 条，先截尾再按同坐标取中位数。日租列实为月总价，万/月乘 10000 后除以面积（㎡），元/月直接除以面积。价格列中的元/㎡·天乘 30 用于复核。500米网格中位数，至少3点，2公里等权邻域含自身。Gi*双侧置换9999次，BH校正q<0.05。x_84、y_84（WGS84），未使用 x_火星、y_火星。格网由EPSG:32650反投影至EPSG:4326。",
+    "rent_thresholds": [
+      100,
+      150,
+      250,
+      400
+    ],
+    "rent_threshold_source": "交付的商铺租金分级"
+  },
+  "metrics": [
+    {
+      "label": "原始记录",
+      "value": 5803,
+      "unit": "条"
+    },
+    {
+      "label": "有效位置",
+      "value": 779,
+      "unit": "点"
+    },
+    {
+      "label": "租金中位数",
+      "value": 156.23,
+      "unit": "元/㎡·月"
+    },
+    {
+      "label": "租金均值",
+      "value": 196.32,
+      "unit": "元/㎡·月"
+    },
+    {
+      "label": "有样本网格",
+      "value": 526,
+      "unit": "格"
+    },
+    {
+      "label": "至少3点",
+      "value": 57,
+      "unit": "格"
+    },
+    {
+      "label": "可检验网格",
+      "value": 45,
+      "unit": "格"
+    },
+    {
+      "label": "显著热点",
+      "value": 0,
+      "unit": "格"
+    },
+    {
+      "label": "显著冷点",
+      "value": 0,
+      "unit": "格"
+    }
+  ],
+  "findings": [
+    "月租金至少400元/㎡的67个位置中，50个位于南山、福田和罗湖。",
+    "526个有样本网格中，57格达到门槛，12格孤立。45个参与检验的格子均未通过显著性校正，无法排除稀疏区域的集聚。"
+  ],
+  "artifacts": [
+    {
+      "path": "layers/points.geojson",
+      "type": "geojson",
+      "label": "商铺挂牌租金点位（元/㎡·月）",
+      "legend": [
+        {
+          "color": "#4285D4",
+          "label": "<100"
+        },
+        {
+          "color": "#39B8C3",
+          "label": "100–<150"
+        },
+        {
+          "color": "#EBC969",
+          "label": "150–<250"
+        },
+        {
+          "color": "#EF925F",
+          "label": "250–<400"
+        },
+        {
+          "color": "#DB4B7C",
+          "label": "≥400"
+        }
+      ]
+    },
+    {
+      "path": "layers/grid500.geojson",
+      "type": "geojson",
+      "label": "500 米网格中位数（元/㎡·月）",
+      "legend": [
+        {
+          "color": "#4285D4",
+          "label": "<100"
+        },
+        {
+          "color": "#39B8C3",
+          "label": "100–<150"
+        },
+        {
+          "color": "#EBC969",
+          "label": "150–<250"
+        },
+        {
+          "color": "#EF925F",
+          "label": "250–<400"
+        },
+        {
+          "color": "#DB4B7C",
+          "label": "≥400"
+        },
+        {
+          "color": "#C3CAD1",
+          "label": "不足3点"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspots.geojson",
+      "type": "geojson",
+      "label": "Gi* 检验结果（含不显著及孤立格）",
+      "legend": [
+        {
+          "color": "#BD263C",
+          "label": "热点 0格"
+        },
+        {
+          "color": "#21599A",
+          "label": "冷点 0格"
+        },
+        {
+          "color": "#ABB9C6",
+          "label": "不显著 45格"
+        },
+        {
+          "color": "#C1A576",
+          "label": "孤立格 12格"
+        }
+      ]
+    },
+    {
+      "path": "data/commercial_rent_clean.csv",
+      "type": "csv",
+      "label": "标准点位表（主分析）"
+    },
+    {
+      "path": "figs/overview.png",
+      "type": "image",
+      "label": "分区租金和集聚检验"
+    },
+    {
+      "path": "metadata.json",
+      "type": "json",
+      "label": "来源、清洗、单位和坐标说明"
+    },
+    {
+      "path": "tables/grid500.csv",
+      "type": "csv",
+      "label": "网格样本与检验明细"
+    },
+    {
+      "path": "tables/district.csv",
+      "type": "csv",
+      "label": "全市与分区统计"
+    },
+    {
+      "path": "tables/hotspots_by_district.csv",
+      "type": "csv",
+      "label": "检验结果分区汇总"
+    },
+    {
+      "path": "tables/cleaning.csv",
+      "type": "csv",
+      "label": "各步保留样本数"
+    },
+    {
+      "path": "tables/sensitivity.csv",
+      "type": "csv",
+      "label": "样本口径对照"
+    },
+    {
+      "path": "data/before_trim.csv",
+      "type": "csv",
+      "label": "截尾前点位（仅作对照）"
+    }
+  ]
+}

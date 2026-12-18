@@ -22,7 +22,7 @@ def xy(p):
 def main():
     b=json.loads((SRC/'boundary.json').read_text())
     r=json.loads((SRC/'roads.json').read_text())
-    img=Image.new('RGB',(W,H),'#202c35')
+    img=Image.new('RGB',(W,H),'#142738')
     # Optional regional vector context supplied by the group, not synthetic geography.
     # GeoJSON must be WGS84, display-only, and have documented provenance.
     regional=SRC/'regional_context.geojson'
@@ -39,10 +39,10 @@ def main():
                         temp=Image.new('1',(W,H),0)
                         ImageDraw.Draw(temp).polygon([xy(p) for p in ring],fill=1)
                         mask^=np.asarray(temp,dtype=np.uint8)
-                    img.paste('#202c35' if feat.get('properties',{}).get('kind')=='water' else '#303e43',(0,0,W,H),Image.fromarray(mask*255))
+                    img.paste('#101F30' if feat.get('properties',{}).get('kind')=='water' else '#1B3042',(0,0,W,H),Image.fromarray(mask*255))
             elif typ in ('LineString','MultiLineString'):
                 for line in ([coords] if typ=='LineString' else coords):
-                    ImageDraw.Draw(img).line([xy(p) for p in line],fill='#405259',width=1)
+                    ImageDraw.Draw(img).line([xy(p) for p in line],fill='#385469',width=1)
     # Unmapped surroundings remain neutral background, not asserted as water.
     for area,feats in b.items():
         for rings in feats:
@@ -51,7 +51,7 @@ def main():
                 temp=Image.new('1',(W,H),0)
                 ImageDraw.Draw(temp).polygon([xy(p) for p in ring],fill=1)
                 mask^=np.asarray(temp,dtype=np.uint8)
-            img.paste('#39484b' if area=='shenzhen' else '#344147',(0,0,W,H),Image.fromarray(mask*255))
+            img.paste('#1C3548' if area=='shenzhen' else '#1A2E40',(0,0,W,H),Image.fromarray(mask*255))
     # Rasterize genuine road vectors for consistent rendering in Cesium and SVG.
     road_overlay=Image.new('RGBA',(W,H),(0,0,0,0))
     draw=ImageDraw.Draw(road_overlay)
@@ -59,7 +59,7 @@ def main():
     for i,n in enumerate(r['n']):
         pts=[xy((r['xy'][p+2*j]/10000,r['xy'][p+2*j+1]/10000)) for j in range(n)]
         p+=2*n
-        draw.line(pts,fill=(177,191,183,95) if i<1500 else (160,180,175,65),width=2 if i<1000 else 1)
+        draw.line(pts,fill=(85,118,141,62) if i<1500 else (85,118,141,45),width=2 if i<1000 else 1)
     assert p==len(r['xy'])
     road_overlay.save(OUT/'roads-overlay.png',optimize=True)
     base=Image.alpha_composite(img.convert('RGBA'),road_overlay)

@@ -24,6 +24,17 @@ header small{font-size:9px;letter-spacing:1.6px}
 .rail button{width:39px;min-height:43px;padding:5px 2px;border-radius:8px;font-size:10px;color:#b9cbd0;gap:3px}
 .rail button b{font-size:19px;color:#b1d2d5;font-weight:500}
 .rail button:hover,.rail button[aria-pressed=true]{background:#68858b35;color:#ecf9f9;border-color:#86a4aa55}
+.rail-item{position:relative;display:flex;justify-content:center;width:100%}
+.boundary-menu{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);z-index:30;width:auto;min-width:128px;padding:5px;display:grid;gap:1px;border:1px solid #7a939a6b;border-radius:8px;background:rgba(16,34,46,.97);box-shadow:0 8px 24px #05131ccc;backdrop-filter:blur(14px)}
+.boundary-menu[hidden]{display:none}
+.boundary-menu::before{content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;background:rgba(16,34,46,.97);border-left:1px solid #7a939a6b;border-bottom:1px solid #7a939a6b;transform:translateY(-50%) rotate(45deg)}
+.bd-title{font-size:9px;letter-spacing:1.2px;color:#7fa2ad;padding:1px 4px 4px;border-bottom:1px solid #59758061;margin-bottom:2px}
+.rail .boundary-menu button{width:100%;min-height:0;padding:5px 6px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;border:1px solid transparent;border-radius:5px;background:transparent;font-size:10px;color:#b9cbd0;white-space:nowrap}
+.rail .boundary-menu button:hover{background:rgba(104,133,139,.22);border-color:#86a4aa55;color:#ecf9f9}
+.bd-switch{position:relative;flex:none;width:22px;height:12px;border-radius:999px;background:#314b58;border:1px solid #4d6b78;transition:background .15s,border-color .15s}
+.bd-switch::after{content:"";position:absolute;top:1px;left:1px;width:8px;height:8px;border-radius:50%;background:#9fb8c2;transition:transform .15s,background .15s}
+.boundary-menu button[aria-pressed=true] .bd-switch{background:#2f7d78;border-color:#4fb3aa}
+.boundary-menu button[aria-pressed=true] .bd-switch::after{transform:translateX(10px);background:#dffcf8}
 .panel{position:absolute;top:16px;right:18px;bottom:24px;width:var(--panel-w);z-index:10;border:1px solid #76929b54;border-radius:16px;background:linear-gradient(150deg,rgba(25,44,55,.94),rgba(15,31,43,.93));backdrop-filter:blur(18px);box-shadow:0 12px 38px #06162338;padding:0;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .panel-nav-wrap{display:flex;align-items:center;gap:5px;padding:10px 10px 0;flex:none}
 .panel nav{display:flex;flex:1;order:0;justify-content:space-between;gap:2px;border:1px solid #59758061;border-radius:999px;padding:3px;min-width:0;background:#0d202d80;backdrop-filter:none}
@@ -142,7 +153,7 @@ header .status{display:none!important}
 /* V0.4 six-module integration: retain the current map-first design. */
 .panel nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;gap:3px}
 .panel nav button{padding:7px 3px;font-size:12px;min-width:0}
-.research-tabs{display:flex;gap:4px;padding:3px;border:1px solid #68847f45;border-radius:9px;background:#15252d;margin:0 0 12px}
+.research-tabs{display:flex;gap:4px;padding:3px;border:1px solid #68847f45;border-radius:9px;background:#15252d;margin:0 0 12px;position:sticky;top:0;z-index:6;box-shadow:0 6px 12px -6px #06131ccc}
 .research-tabs button{flex:1;padding:7px 3px;font-size:12px;border:0;background:transparent;border-radius:6px;white-space:nowrap}
 .research-tabs button.active{background:#3b5a5c;color:#e0f2eb}
 .research-lead{font-size:12px;color:#b8d6cd;margin:8px 0;line-height:1.6}
@@ -213,3 +224,63 @@ header .identity h1{padding-top:3px}
 .qm-vals{color:#f0d9a8;font-variant-numeric:tabular-nums}
 .qm-action{color:#9fc4b2}
 .qm-sources a{color:var(--cyan);font-size:10px;word-break:break-all;margin-right:6px}
+
+.commercial-point-overlay{position:fixed;z-index:1100;max-width:calc(100vw - 16px);color:#e5f3f5;background:#0d2533;border:1px solid #47707b;border-radius:9px;box-shadow:0 6px 20px #0007;font-size:12px}
+#commercial-point-tooltip{pointer-events:none;padding:6px 9px;white-space:nowrap}
+#commercial-point-popup{width:242px;padding:12px}
+.commercial-point-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.commercial-point-heading h3{margin:0;font-size:13px;font-weight:600}
+#commercial-point-close{padding:0;width:24px;height:24px;border-radius:5px;font-size:18px;line-height:1}
+#commercial-point-rent{display:block;color:#a6e4df;font-size:18px;font-variant-numeric:tabular-nums}
+#commercial-point-popup p{margin:4px 0 10px;color:#b4c9d0}
+#commercial-point-popup dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding-top:8px;border-top:1px solid #31515c}
+#commercial-point-popup dt{color:#b4c9d0}
+#commercial-point-popup dd{margin:0;font-variant-numeric:tabular-nums}
+
+.commercial-map-point{r:var(--commercial-point-radius,4px);cursor:pointer}
+.commercial-map-point.highlighted{stroke:#e6f3f4;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+#commercial-columns[aria-pressed=true]{border-color:#80b7ae;color:#b6ffff}
+#commercial-column-scale{letter-spacing:0}
+
+/* ── rent/composite：时间轴左收为左下小图标，主图例下移（平滑动画，桌面端）── */
+@media(min-width:721px){
+  /* 展开态：用可过渡的显式宽度（等价原 left+right 撑开），面板收起时同步加宽 */
+  #timeline{
+    right:auto;width:calc(100% - var(--panel-w) - 54px);overflow:hidden;
+    transition:width .34s cubic-bezier(.4,0,.2,1),height .34s cubic-bezier(.4,0,.2,1),
+               bottom .34s cubic-bezier(.4,0,.2,1),padding .34s cubic-bezier(.4,0,.2,1),
+               border-radius .34s cubic-bezier(.4,0,.2,1);
+  }
+  body.panel-collapsed #timeline{width:calc(100% - 36px)}
+  /* 内部内容淡入淡出，替代 display:none 的瞬间切换 */
+  #timeline *{transition:opacity .22s ease}
+  /* 图标常驻，靠透明度切换，避免伪元素突然出现/消失 */
+  #timeline::after{
+    content:"◷";position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;line-height:1;color:#9fc4c2;
+    opacity:0;pointer-events:none;transition:opacity .22s ease .06s;
+  }
+  /* 收起态 */
+  body[data-mode=rent] #timeline,
+  body[data-mode=composite] #timeline{
+    bottom:20px;width:42px;height:42px;min-height:0;padding:0;
+    border-radius:11px;opacity:1;
+  }
+  body[data-mode=rent] #timeline *,
+  body[data-mode=composite] #timeline *{opacity:0;pointer-events:none}
+  body[data-mode=rent] #timeline::after,
+  body[data-mode=composite] #timeline::after{opacity:1}
+  /* 图例同步平滑下移 */
+  #legend{transition:bottom .34s cubic-bezier(.4,0,.2,1)}
+  body[data-mode=rent] #legend,
+  body[data-mode=composite] #legend{bottom:20px}
+}
+/* 研究图层与三维柱按钮同行：select 占满剩余宽度，按钮窄列右置 */
+.layer-label-row{display:flex;align-items:center;gap:2px}
+.layer-label-row .qm{margin-left:2px}
+.layer-control-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.layer-control-row>select{flex:1;min-width:0}
+.column-control{display:flex;flex:none;flex-direction:column;align-items:stretch;gap:4px}
+.column-control button{padding:9px 10px;font-size:11px;white-space:nowrap}
+.column-control small{white-space:nowrap;text-align:center;letter-spacing:0}

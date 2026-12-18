@@ -9,7 +9,14 @@
     "region": "深圳市",
     "unit": "元/㎡·月",
     "limitations": "结果反映挂牌租金。同一楼盘的多条挂牌均计入统计，盐田区和大鹏新区无样本，坪山区仅 9 条。原始采集平台与坐标转换历史无法确证，楼宇位置抽查支持按 WGS84 使用。跨类型热点比较需要在共同格网上重算。",
-    "crs": "EPSG:4326"
+    "crs": "EPSG:4326",
+    "rent_thresholds": [
+      45.9,
+      62.1,
+      83.55,
+      99.9
+    ],
+    "rent_threshold_source": "办公交付统计表的 P25、P50、P75、P90，仅用于显示"
   },
   "metrics": [
     {
@@ -49,6 +56,64 @@
     "0.005° 格网有 50 个热点、66 个冷点和 168 个样本不足的格网。热点主要位于福田区（29 格）和南山区（20 格）。"
   ],
   "artifacts": [
+    {
+      "path": "layers/points.geojson",
+      "type": "geojson",
+      "label": "办公挂牌租金点位",
+      "legend": [
+        {
+          "label": "<45.9",
+          "color": "#4285D4"
+        },
+        {
+          "label": "45.9–<62.1",
+          "color": "#39B8C3"
+        },
+        {
+          "label": "62.1–<83.55",
+          "color": "#EBC969"
+        },
+        {
+          "label": "83.55–<99.9",
+          "color": "#EF925F"
+        },
+        {
+          "label": "≥99.9",
+          "color": "#DB4B7C"
+        }
+      ]
+    },
+    {
+      "path": "layers/rent-grid.geojson",
+      "type": "geojson",
+      "label": "0.005° 格网中位数租金",
+      "legend": [
+        {
+          "label": "<45.9",
+          "color": "#4285D4"
+        },
+        {
+          "label": "45.9–<62.1",
+          "color": "#39B8C3"
+        },
+        {
+          "label": "62.1–<83.55",
+          "color": "#EBC969"
+        },
+        {
+          "label": "83.55–<99.9",
+          "color": "#EF925F"
+        },
+        {
+          "label": "≥99.9",
+          "color": "#DB4B7C"
+        },
+        {
+          "label": "不足 3 条",
+          "color": "#8A9BAD"
+        }
+      ]
+    },
     {
       "path": "artifacts/office_hotspot_grid_wgs84.geojson",
       "type": "geojson",

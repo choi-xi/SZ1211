@@ -126,7 +126,8 @@ async function frameFor(url,kind,fc){
         })();frameCache.set(key,task);task.catch(()=>{if(frameCache.get(key)===task)frameCache.delete(key)});
     }return frameCache.get(key)
 }
-function makeSvgVectors(fc,kind){
+const hotspotFillOpacity={hot:.94,cold:.82,not_sig:.32,insufficient_n:.12};
+function makeSvgVectors(fc,kind,groupResult=false){
     const group=addSvg(null,"g",{"data-kind":kind});
     for(const f of fc?.features||[]){
         const g=f.geometry;if(!g)continue;
@@ -137,7 +138,8 @@ function makeSvgVectors(fc,kind){
             addSvg(group,"path",{d:path(line),fill:"none",stroke:col,"stroke-width":kind==="boundary"?1.5:2.4,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round","stroke-dasharray":kind==="boundary"?"":"5 3",opacity:kind==="boundary"?.83:1});
         }
         if(g.type==="Polygon"||g.type==="MultiPolygon")for(const poly of g.type==="Polygon"?[g.coordinates]:g.coordinates){
-            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":.28,"fill-rule":"evenodd",stroke:col,"stroke-opacity":.85,"stroke-width":1.3,"vector-effect":"non-scaling-stroke"});
+            const opacity=groupResult?hotspotFillOpacity[props.hotspot_class]:undefined;
+            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":opacity??.28,"fill-rule":"evenodd",stroke:col,"stroke-opacity":opacity??.85,"stroke-width":opacity===undefined?1.3:1,"vector-effect":"non-scaling-stroke"});
         }
         if(g.type==="Point"||g.type==="MultiPoint")for(const pt of g.type==="Point"?[g.coordinates]:g.coordinates){
             const [x,y]=project(pt);addSvg(group,"circle",{cx:x,cy:y,r:props.year?6:7,fill:col,stroke:"#304b54","stroke-width":2});
@@ -145,14 +147,15 @@ function makeSvgVectors(fc,kind){
         }
     }return group;
 }
-async function fallbackDraw(frame,centers,token){
+async function fallbackDraw(frame,centers,token,groupResult){
     const boundary=await geo("maps/boundary.geojson");if(token!==mapToken)return false;
     if(!svgView){
         const svg=addSvg(null,"svg",{viewBox:`0 0 ${display.width} ${display.height}`,preserveAspectRatio:"xMidYMid meet",role:"img","aria-label":"真实空间数据二维备用地图"});
         const img=addSvg(svg,"image",{x:0,y:0,width:display.width,height:display.height,href:frame.url,opacity:1});
         const b=makeSvgVectors(boundary,"boundary");svg.appendChild(b);
-        const center=makeSvgVectors(centers,"centers");svg.appendChild(center);
+        const center=makeSvgVectors(centers,"centers",groupResult);svg.appendChild(center);
         $("fallback").replaceChildren(svg);svgView={svg,img,b,center};fitFallback();
+        svg.addEventListener("wheel",zoomFallback,{passive:false});
     }else if(svgView.img.getAttribute("href")!==frame.url){
         // Double buffer: load a second image while the old opaque image stays in the same SVG.
         const next=addSvg(null,"image",{x:0,y:0,width:display.width,height:display.height,opacity:0});
@@ -168,9 +171,9 @@ async function fallbackDraw(frame,centers,token){
         if(!ok||token!==mapToken){next.remove();return false}
         // No interval in which both image buffers are invisible.
         next.setAttribute("opacity","1");svgView.img.remove();svgView.img=next;
-        const center=makeSvgVectors(centers,"centers");svgView.center.replaceWith(center);svgView.center=center;
+        const center=makeSvgVectors(centers,"centers",groupResult);svgView.center.replaceWith(center);svgView.center=center;
     }else{
-        const center=makeSvgVectors(centers,"centers");svgView.center.replaceWith(center);svgView.center=center;
+        const center=makeSvgVectors(centers,"centers",groupResult);svgView.center.replaceWith(center);svgView.center=center;
     }
     svgView.b.style.display=showBoundary?"":"none";
     $("fallback").hidden=false;
@@ -195,7 +198,21 @@ function fitFallback(){
     const v=safeViewport(),b=studyBounds, [x0,y0]=project([b[0],b[3]]),[x1,y1]=project([b[2],b[1]]);
     const scale=.94*Math.min((v.right-v.left)/(x1-x0),(v.bottom-v.top)/(y1-y0));
     const left=(x0+x1)/2-v.cx/scale,top=(y0+y1)/2-v.cy/scale;
-    svgView.svg.setAttribute("viewBox",`${left} ${top} ${v.W/scale} ${v.H/scale}`);
+    svgView.fitWidth=v.W/scale;
+    svgView.svg.setAttribute("viewBox",`${left} ${top} ${svgView.fitWidth} ${v.H/scale}`);
+}
+function zoomFallback(event){
+    const {svg,fitWidth}=svgView;
+    const transform=svg.getScreenCTM();
+    if(!transform||!event.deltaY)return;
+    event.preventDefault();
+    const {x,y,width,height}=svg.viewBox.baseVal;
+    const delta=event.deltaY*[1,16,100][event.deltaMode];
+    const factor=Math.exp(Math.max(-120,Math.min(120,delta))*.0008);
+    const nextWidth=Math.max(fitWidth/32,Math.min(fitWidth*3,width*factor));
+    const ratio=nextWidth/width;
+    const anchor=new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
+    svg.setAttribute("viewBox",`${anchor.x+(x-anchor.x)*ratio} ${anchor.y+(y-anchor.y)*ratio} ${nextWidth} ${height*ratio}`);
 }
 function fitCamera(fc,force=false){
     if(!viewer||!studyBounds||cameraInitialized&&!force)return;
@@ -211,14 +228,20 @@ function fitCamera(fc,force=false){
     cameraInitialized=true;tilted=false;viewer.scene.requestRender();
 }
 function refit(){fitFallback();if(cesiumReady&&viewer)fitCamera(null,true)}
-async function cesiumLayer(fc,kind){
+async function cesiumLayer(fc,kind,groupResult=false){
     const ds=await Cesium.GeoJsonDataSource.load(fc,{clampToGround:true,stroke:Cesium.Color.WHITE,strokeWidth:1,fill:Cesium.Color.WHITE});
     const time=Cesium.JulianDate.now();
     for(const e of ds.entities.values){
         const raw=e.properties?.color?.getValue(time),year=e.properties?.year?.getValue(time);
         const color=Cesium.Color.fromCssColorString(kind==="boundary"?mutedBoundary:/^#[0-9a-f]{6}$/i.test(raw||"")?raw:"#f1d7a5");
         const label=year&&mode==="history"&&historyView==="trajectory"&&![1980,2023].includes(year)?"":e.properties?.label?.getValue(time)||"";
-        if(e.polygon){e.polygon.material=color.withAlpha(.28);e.polygon.outline=true;e.polygon.outlineColor=color;}
+        if(e.polygon){
+            const category=e.properties?.hotspot_class?.getValue(time);
+            const opacity=groupResult?hotspotFillOpacity[category]:undefined;
+            e.polygon.material=color.withAlpha(opacity??.28);
+            e.polygon.outline=opacity===undefined;
+            e.polygon.outlineColor=color;
+        }
         if(e.polyline){e.polyline.material=color;e.polyline.width=kind==="boundary"?1.6:3}
         if(e.position&&kind==="centers"){
             e.billboard=undefined;e.point=new Cesium.PointGraphics({color,pixelSize:9,outlineColor:Cesium.Color.DARKSLATEGRAY,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY});
@@ -257,7 +280,7 @@ function fadeIn(layer,token){
         }requestAnimationFrame(tick)
     })
 }
-async function swapImagery(frame,token,centers,fc){
+async function swapImagery(frame,token,centers,fc,groupResult){
     let staging=null,centerLayer=null,committed=false;
     try{
         const provider=await providerFor(frame);if(token!==mapToken)return false;
@@ -269,7 +292,7 @@ async function swapImagery(frame,token,centers,fc){
             if(token===mapToken)throw Error("新图层尚未就绪，保留上一幅地图");
             return false
         }
-        if(centers){centerLayer=await cesiumLayer(centers,"centers");if(token!==mapToken)return false;centerLayer.show=false;await viewer.dataSources.add(centerLayer)}
+        if(centers){centerLayer=await cesiumLayer(centers,"centers",groupResult);if(token!==mapToken)return false;centerLayer.show=false;await viewer.dataSources.add(centerLayer)}
         if(token!==mapToken)return false;
         if(!(await fadeIn(staging,token))||token!==mapToken)return false;
         // Atomic commit: do not remove the previous image until the new one is visible.
@@ -301,10 +324,10 @@ async function renderMap(url,kind="landuse",centroidUrl=null,fit=false){
         const [fc,centers]=await Promise.all([geo(url),centroidUrl?geo(centroidUrl):Promise.resolve(null)]);
         const frame=await frameFor(url,kind,fc);if(token!==mapToken)return false;
         let ok;
-        if(!cesiumReady)ok=await fallbackDraw(frame,centers,token);
+        if(!cesiumReady)ok=await fallbackDraw(frame,centers,token,kind==="group");
         else{
             if(fit)fitCamera(fc,true);
-            ok=await swapImagery(frame,token,centers,fc);
+            ok=await swapImagery(frame,token,centers,fc,kind==="group");
         }
         if(ok&&token===mapToken){committedKey=key;committedCentroid=centroidUrl;legend(kind);return true}
         if(token===mapToken)$("map-state").textContent="切换未完成 · 保留上一图层";
@@ -331,6 +354,9 @@ async function initCesium(){
             script.onload=()=>{clearTimeout(t);resolve()};script.onerror=()=>{clearTimeout(t);reject(Error("Cesium资源不可用"))};document.head.append(script)
         });
         viewer=new Cesium.Viewer("map",{baseLayer:false,baseLayerPicker:false,animation:false,timeline:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,requestRenderMode:true,terrainProvider:new Cesium.EllipsoidTerrainProvider(),shouldAnimate:false});
+        const controls=viewer.scene.screenSpaceCameraController;
+        controls.zoomFactor=1.7;
+        controls.inertiaZoom=0;
         viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString("#202c35");
         viewer.scene.backgroundColor=Cesium.Color.fromCssColorString("#202c35");viewer.scene.globe.enableLighting=false;
         if(viewer.scene.skyAtmosphere)viewer.scene.skyAtmosphere.show=false;if(viewer.scene.sun)viewer.scene.sun.show=false;if(viewer.scene.moon)viewer.scene.moon.show=false;

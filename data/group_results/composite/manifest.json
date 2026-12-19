@@ -1,0 +1,598 @@
+{
+  "schema_version": 1,
+  "module": "composite",
+  "metadata": {
+    "title": "深圳市三类租金统一 500 m 格网综合分析与人口—土地背景",
+    "period": "租金：商铺 2023、办公 2024、住宅 2025-05（单期截面）；手机信令 2024-06-14—20；home/work COV 与人口密度 2023；POI 2024、AOI 2022、地铁/公交/道路 2025；土地 1980—2023（12期）；土地出让金 1999—2022",
+    "source": "3/4/5 号成员清洗点位（sz1211/data/group_results/{commercial,office,residential}/layers/points.geojson）；课程数据包手机信令、POI、交通、AOI、住宅小区属性、二手房均价；本地协作仓库土地利用栅格、土地出让金修订序列、历史事件；成员1统一重算。",
+    "method": "统一 500 m EPSG:32650 格网（同址位置中位价，4,539 位置/1,708 有样本格）；点级 Getis-Ord Gi* KNN k=15（含自身、行标准化），BH q<0.05；全局 Moran k=8（9,999 置换）；热点重叠 Jaccard + 9,999 随机置换；格中位租金加权重心与 1σ 标准差椭圆；Spearman；双变量局部 LISA；租金加权 KDE（1,500 m）；手机信令活动主格与职住 COV；1 km 土地首次建成年/变化类型与土地出让金修订序列。",
+    "region": "深圳市（9 个行政区 + 大鹏新区；1,708 个 500 m 有租金样本格，164 个区县组合覆盖）",
+    "unit": "租金：元/㎡·月；网格值：格内同址位置中位租金；跨类型比较：类型内百分位（0—100）；面积：km²；距离：km（EPSG:32650 米制）",
+    "limitations": "三类租金为不同年份单期挂牌/报价，非成交价；商业样本稀疏（57 个可判定格）；办公同址归并前后热点差异大；手机信令为 1/512 抽样与模态主格，48% 同格；COV/人口密度单位未确认；土地 1km 支撑且 12 期不连续，2013—2015 面积下降待复核；POI/AOI/交通/土地时点错配；空间统计对尺度、邻域与覆盖敏感，相关非因果。",
+    "crs": "EPSG:4326"
+  },
+  "metrics": [
+    {
+      "label": "统一同址位置",
+      "value": 4539,
+      "unit": "个"
+    },
+    {
+      "label": "500m 有样本格",
+      "value": 1708,
+      "unit": "格"
+    },
+    {
+      "label": "三类共同样本格（n≥1）",
+      "value": 125,
+      "unit": "格"
+    },
+    {
+      "label": "三类共同可判定格（n≥3）",
+      "value": 4,
+      "unit": "格"
+    },
+    {
+      "label": "商铺可判定格",
+      "value": 57,
+      "unit": "格"
+    },
+    {
+      "label": "办公可判定格",
+      "value": 51,
+      "unit": "格"
+    },
+    {
+      "label": "住宅可判定格",
+      "value": 389,
+      "unit": "格"
+    },
+    {
+      "label": "商铺显著热点位置",
+      "value": 101,
+      "unit": "个"
+    },
+    {
+      "label": "办公显著热点位置",
+      "value": 151,
+      "unit": "个"
+    },
+    {
+      "label": "住宅显著热点位置",
+      "value": 575,
+      "unit": "个"
+    },
+    {
+      "label": "商办热点格 Jaccard",
+      "value": 0.118,
+      "unit": "index"
+    },
+    {
+      "label": "商住热点格 Jaccard",
+      "value": 0.053,
+      "unit": "index"
+    },
+    {
+      "label": "办住热点格 Jaccard",
+      "value": 0.126,
+      "unit": "index"
+    },
+    {
+      "label": "500m 住宅 Moran's I",
+      "value": 0.58,
+      "unit": "I"
+    },
+    {
+      "label": "500m 办公 Moran's I",
+      "value": 0.345,
+      "unit": "I"
+    },
+    {
+      "label": "500m 商铺 Moran's I",
+      "value": 0.024,
+      "unit": "I"
+    },
+    {
+      "label": "高活动格覆盖商铺热点比例",
+      "value": 66.0,
+      "unit": "%"
+    },
+    {
+      "label": "高活动格覆盖办公热点比例",
+      "value": 64.0,
+      "unit": "%"
+    },
+    {
+      "label": "高活动格覆盖住宅热点比例",
+      "value": 29.2,
+      "unit": "%"
+    },
+    {
+      "label": "2000—2023 新增建设用地",
+      "value": 399,
+      "unit": "km²"
+    },
+    {
+      "label": "土地出让金 2013—2022 年均值",
+      "value": 739.5,
+      "unit": "亿元"
+    }
+  ],
+  "findings": [
+    "统一 500 m 同址位置口径后共 4,539 个位置（商铺 779、办公 678、住宅 3,082），覆盖 1,708 个有样本格；三类共同 n≥3 仅 4 格，故类型学/相关以 125 个三类共同 n≥1 格为主，1,000 m 为敏感性。",
+    "500 m 全局 Moran 仅办公（0.345）与住宅（0.580）显著，商铺 0.024（p=0.202）；1,000 m 起三类显著，但 500—2,000 m 排序均为住宅 > 办公 > 商铺，与假设 1 相反。",
+    "点级 Gi*（KNN k=15，BH q<0.05）显著热点位置：商铺 101、办公 151、住宅 575；热点格 47/86/271。格级 Gi*（n≥3，k=8）为 0/0、8/4、47/38，商铺受 57 个可判定格限制。",
+    "热点格重叠均高于随机：商办 J=0.118（提升 5.92）、商住 0.053（2.15）、办住 0.126（2.93），p≤0.002；三类共同热点格 8 个。商住最低稳健；商办与办住随 k 互换，假设 2 部分支持。",
+    "办公—住宅租金面 Spearman 最高（500 m 0.496、1,000 m n≥3 0.692），商业—住宅最低；双变量 LISA 全局 I 为 0.255/0.324/0.439。",
+    "三类租金重心在福田—南山毗邻，两两距 1.29—3.33 km；住宅 1σ 椭圆面积 344.4 km² 最大、办公 243.0 km² 最小；KDE 显示办公福田—南山双峰。",
+    "日间活动前 20% 的 342 个格覆盖商铺热点 66.0%、办公 64.0%、住宅 29.2%，提升 3.29/3.19/1.46；假设 4 获支持（空间共位，非因果）。",
+    "办公租金与 1,500 m 地铁站数（ρ=0.589）、路网密度（0.556）、金融 POI（0.489）显著；住宅与地铁（0.443）、AOI 绿地（0.389）显著；商业仅原始 p<0.05（57 个可判定格）。",
+    "开发时长与租金无显著关系（1 km Spearman −0.020/0.010/0.032，p>0.6；K–W p>0.2）；2000—2023 新增建设用地 399 km²；土地出让金阶段均值 91.66→739.50 亿元（×8.07），而建设用地净增放缓，金额不能当扩张代理。"
+  ],
+  "artifacts": [
+    {
+      "path": "layers/grid500_commercial.geojson",
+      "type": "geojson",
+      "label": "500m 格网中位租金（商铺，2023）",
+      "legend": [
+        {
+          "label": "<151 元/㎡·月",
+          "color": "#F7E6D6"
+        },
+        {
+          "label": "151–179 元/㎡·月",
+          "color": "#F0C5A3"
+        },
+        {
+          "label": "179–250 元/㎡·月",
+          "color": "#E49B73"
+        },
+        {
+          "label": "250–306 元/㎡·月",
+          "color": "#CB6A45"
+        },
+        {
+          "label": "≥306 元/㎡·月",
+          "color": "#9E3B27"
+        },
+        {
+          "label": "样本不足(<3)",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/grid500_office.geojson",
+      "type": "geojson",
+      "label": "500m 格网中位租金（办公，2024）",
+      "legend": [
+        {
+          "label": "<46 元/㎡·月",
+          "color": "#E6EFF9"
+        },
+        {
+          "label": "46–60 元/㎡·月",
+          "color": "#BCD5EC"
+        },
+        {
+          "label": "60–65 元/㎡·月",
+          "color": "#80B1DB"
+        },
+        {
+          "label": "65–80 元/㎡·月",
+          "color": "#4B83B8"
+        },
+        {
+          "label": "≥80 元/㎡·月",
+          "color": "#24587F"
+        },
+        {
+          "label": "样本不足(<3)",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/grid500_residential.geojson",
+      "type": "geojson",
+      "label": "500m 格网中位租金（住宅，2025）",
+      "legend": [
+        {
+          "label": "<51 元/㎡·月",
+          "color": "#E3F1E8"
+        },
+        {
+          "label": "51–60 元/㎡·月",
+          "color": "#B9DEC7"
+        },
+        {
+          "label": "60–74 元/㎡·月",
+          "color": "#84C4A1"
+        },
+        {
+          "label": "74–93 元/㎡·月",
+          "color": "#4E9E78"
+        },
+        {
+          "label": "≥93 元/㎡·月",
+          "color": "#286B4F"
+        },
+        {
+          "label": "样本不足(<3)",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspots_commercial.geojson",
+      "type": "geojson",
+      "label": "热点/冷点格网（商铺，点级 Gi* 汇总）",
+      "legend": [
+        {
+          "label": "热点格（≥1个显著热点）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "冷点格（≥1个显著冷点）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspots_office.geojson",
+      "type": "geojson",
+      "label": "热点/冷点格网（办公，点级 Gi* 汇总）",
+      "legend": [
+        {
+          "label": "热点格（≥1个显著热点）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "冷点格（≥1个显著冷点）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspots_residential.geojson",
+      "type": "geojson",
+      "label": "热点/冷点格网（住宅，点级 Gi* 汇总）",
+      "legend": [
+        {
+          "label": "热点格（≥1个显著热点）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "冷点格（≥1个显著冷点）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#C3CAD1"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspot_points_commercial.geojson",
+      "type": "geojson",
+      "label": "点级 Gi* 热点/冷点（商铺，KNN k=15，BH）",
+      "legend": [
+        {
+          "label": "显著热点（q<0.05, z>0）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "显著冷点（q<0.05, z<0）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#B9C3CC"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspot_points_office.geojson",
+      "type": "geojson",
+      "label": "点级 Gi* 热点/冷点（办公，KNN k=15，BH）",
+      "legend": [
+        {
+          "label": "显著热点（q<0.05, z>0）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "显著冷点（q<0.05, z<0）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#B9C3CC"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspot_points_residential.geojson",
+      "type": "geojson",
+      "label": "点级 Gi* 热点/冷点（住宅，KNN k=15，BH）",
+      "legend": [
+        {
+          "label": "显著热点（q<0.05, z>0）",
+          "color": "#BD263C"
+        },
+        {
+          "label": "显著冷点（q<0.05, z<0）",
+          "color": "#21599A"
+        },
+        {
+          "label": "不显著",
+          "color": "#B9C3CC"
+        }
+      ]
+    },
+    {
+      "path": "layers/hotspot_overlap.geojson",
+      "type": "geojson",
+      "label": "三类热点格叠合（按热点组合着色）",
+      "legend": [
+        {
+          "label": "三高（8格）",
+          "color": "#8E2440"
+        },
+        {
+          "label": "商办双高（6格）",
+          "color": "#7A5AA6"
+        },
+        {
+          "label": "商住双高（8格）",
+          "color": "#C2685F"
+        },
+        {
+          "label": "仅商高（25格）",
+          "color": "#D98A4A"
+        },
+        {
+          "label": "办住双高（32格）",
+          "color": "#4C8C99"
+        },
+        {
+          "label": "仅办高（40格）",
+          "color": "#4277B0"
+        },
+        {
+          "label": "仅住高（223格）",
+          "color": "#4C9A73"
+        }
+      ]
+    },
+    {
+      "path": "layers/typology.geojson",
+      "type": "geojson",
+      "label": "三类租金高/低组合类型学（三类均有样本的 125 格）",
+      "legend": [
+        {
+          "label": "三高（36格）",
+          "color": "#8E2440"
+        },
+        {
+          "label": "商办双高（10格）",
+          "color": "#7A5AA6"
+        },
+        {
+          "label": "商住双高（8格）",
+          "color": "#C2685F"
+        },
+        {
+          "label": "仅商高（12格）",
+          "color": "#D98A4A"
+        },
+        {
+          "label": "办住双高（17格）",
+          "color": "#4C8C99"
+        },
+        {
+          "label": "仅办高（8格）",
+          "color": "#4277B0"
+        },
+        {
+          "label": "仅住高（12格）",
+          "color": "#4C9A73"
+        },
+        {
+          "label": "三低（22格）",
+          "color": "#B9C2C9"
+        }
+      ]
+    },
+    {
+      "path": "layers/centers.geojson",
+      "type": "geojson",
+      "label": "三类租金加权重心（500m 格中位租金加权）",
+      "legend": [
+        {
+          "label": "商铺租金重心",
+          "color": "#C95B3C"
+        },
+        {
+          "label": "办公租金重心",
+          "color": "#2F6DB3"
+        },
+        {
+          "label": "住宅租金重心",
+          "color": "#2E8B67"
+        }
+      ]
+    },
+    {
+      "path": "layers/sde_ellipses.geojson",
+      "type": "geojson",
+      "label": "三类租金 1σ 标准差椭圆",
+      "legend": [
+        {
+          "label": "商铺 1σ 椭圆",
+          "color": "#C95B3C"
+        },
+        {
+          "label": "办公 1σ 椭圆",
+          "color": "#2F6DB3"
+        },
+        {
+          "label": "住宅 1σ 椭圆",
+          "color": "#2E8B67"
+        }
+      ]
+    },
+    {
+      "path": "tables/grid500_eligible_summary.csv",
+      "type": "csv",
+      "label": "500m 可判定格与覆盖摘要"
+    },
+    {
+      "path": "tables/centers_sde.csv",
+      "type": "csv",
+      "label": "重心与标准差椭圆（含敏感性）"
+    },
+    {
+      "path": "tables/hotspot_overlap.csv",
+      "type": "csv",
+      "label": "热点格重叠与随机置换检验"
+    },
+    {
+      "path": "tables/correlation_pairs.csv",
+      "type": "csv",
+      "label": "三类租金面 Spearman 相关（多尺度）"
+    },
+    {
+      "path": "tables/typology_counts.csv",
+      "type": "csv",
+      "label": "三类高低组合类型学计数"
+    },
+    {
+      "path": "tables/population_rent_spearman.csv",
+      "type": "csv",
+      "label": "人口活动—租金 Spearman 相关"
+    },
+    {
+      "path": "tables/built_env_spearman.csv",
+      "type": "csv",
+      "label": "建成环境—租金 Spearman 相关"
+    },
+    {
+      "path": "tables/land_rent_1km_tests.csv",
+      "type": "csv",
+      "label": "土地开发时长/变化与租金 1km 检验"
+    },
+    {
+      "path": "tables/land_market_series.csv",
+      "type": "csv",
+      "label": "土地出让金年度序列（1999—2022）"
+    },
+    {
+      "path": "tables/legacy_vs_unified.csv",
+      "type": "csv",
+      "label": "原口径与统一口径对照"
+    },
+    {
+      "path": "tables/hotspot_by_land_change.csv",
+      "type": "csv",
+      "label": "新增/持续建设用地的热点占比"
+    },
+    {
+      "path": "tables/residential_attrs_spearman.csv",
+      "type": "csv",
+      "label": "住宅小区属性与租金相关"
+    },
+    {
+      "path": "tables/kde_bandwidth_sensitivity.csv",
+      "type": "csv",
+      "label": "KDE 带宽敏感性"
+    },
+    {
+      "path": "tables/hotspot_k_sensitivity.csv",
+      "type": "csv",
+      "label": "热点邻域 k 敏感性"
+    },
+    {
+      "path": "tables/bivariate_lisa_summary.csv",
+      "type": "csv",
+      "label": "双变量局部空间关联摘要"
+    },
+    {
+      "path": "tables/moran_global.csv",
+      "type": "csv",
+      "label": "全局 Moran's I（多尺度）"
+    },
+    {
+      "path": "tables/unified_points.csv",
+      "type": "csv",
+      "label": "4,539 个同址归并统一位置点"
+    },
+    {
+      "path": "tables/land_market_stages.csv",
+      "type": "csv",
+      "label": "土地出让金两阶段统计"
+    },
+    {
+      "path": "figs/hotspot_overlap.png",
+      "type": "image",
+      "label": "热点格叠合图"
+    },
+    {
+      "path": "figs/moran_scale.png",
+      "type": "image",
+      "label": "全局 Moran's I 多尺度"
+    },
+    {
+      "path": "figs/centers_sde.png",
+      "type": "image",
+      "label": "三类租金重心与标准差椭圆"
+    },
+    {
+      "path": "figs/typology.png",
+      "type": "image",
+      "label": "三类高低组合类型学"
+    },
+    {
+      "path": "figs/activity_hotspot.png",
+      "type": "image",
+      "label": "高活动格与三类热点率"
+    },
+    {
+      "path": "figs/built_metro_gradient.png",
+      "type": "image",
+      "label": "地铁距离—租金梯度"
+    },
+    {
+      "path": "figs/land_cohort.png",
+      "type": "image",
+      "label": "开发时长与相对租金指数"
+    },
+    {
+      "path": "figs/land_market.png",
+      "type": "image",
+      "label": "土地出让金年度序列"
+    },
+    {
+      "path": "figs/land_change.png",
+      "type": "image",
+      "label": "2000—2023 建设用地变化"
+    },
+    {
+      "path": "summary.json",
+      "type": "json",
+      "label": "综合分析摘要与统计证据"
+    },
+    {
+      "path": "metrics.csv",
+      "type": "csv",
+      "label": "核心指标表（rent_type,year,metric,value,unit,method）"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+﻿rent_type,scope,feature,feature_cn,n,rho,p,q_bh
+commercial,eligible_n3,poi_total,POI 总量,57,0.068,0.6169491232076971,0.9151
+commercial,eligible_n3,poi_shannon_norm,POI 多样性（归一化香农熵）,57,-0.043,0.7500206046246662,0.9151
+commercial,eligible_n3,poi_购物消费,POI 购物消费,57,-0.005,0.9730844587152948,0.9731
+commercial,eligible_n3,poi_餐饮美食,POI 餐饮美食,57,0.079,0.5582501398902794,0.8982
+commercial,eligible_n3,poi_公司企业,POI 公司企业,57,-0.047,0.7280924005944615,0.9151
+commercial,eligible_n3,poi_生活服务,POI 生活服务,57,0.021,0.8763674055224349,0.9151
+commercial,eligible_n3,poi_交通设施,POI 交通设施,57,0.082,0.5458050565662462,0.8982
+commercial,eligible_n3,poi_商务住宅,POI 商务住宅,57,-0.019,0.8873642253622002,0.9151
+commercial,eligible_n3,poi_科教文化,POI 科教文化,57,0.053,0.693110650004902,0.9151
+commercial,eligible_n3,poi_汽车相关,POI 汽车相关,57,-0.124,0.35690554602536073,0.8982
+commercial,eligible_n3,poi_医疗保健,POI 医疗保健,57,0.093,0.4931328828336604,0.8982
+commercial,eligible_n3,poi_酒店住宿,POI 酒店住宿,57,-0.032,0.8145952162303862,0.9151
+commercial,eligible_n3,poi_运动健身,POI 运动健身,57,0.144,0.28413903153013037,0.8982
+commercial,eligible_n3,poi_休闲娱乐,POI 休闲娱乐,57,0.124,0.3568355619970083,0.8982
+commercial,eligible_n3,poi_金融机构,POI 金融机构,57,0.102,0.4499019224279349,0.8982
+commercial,eligible_n3,poi_旅游景点,POI 旅游景点,57,0.04,0.7682849961852755,0.9151
+commercial,eligible_n3,metro_dist_m,最近地铁站距离,57,-0.213,0.11084791496470514,0.6097
+commercial,eligible_n3,metro_count_800m,800m 内地铁站数,57,0.292,0.027377200914974965,0.4517
+commercial,eligible_n3,metro_count_1500m,1500m 内地铁站数,57,0.316,0.01651320648367641,0.4517
+commercial,eligible_n3,bus_count_500m,500m 内公交站数,57,0.149,0.2700230728868807,0.8982
+commercial,eligible_n3,road_len_m,格内道路长度,57,0.235,0.07893310720394904,0.6097
+commercial,eligible_n3,road_density_km_per_km2,路网密度,57,0.235,0.07893310720394904,0.6097
+commercial,eligible_n3,road_main_len_m,格内主要道路长度,57,0.131,0.33236035718536483,0.8982
+commercial,eligible_n3,simpson_sp_index,POI 辛普森指数（提供数据）,57,-0.077,0.5715712582601759,0.8982
+commercial,eligible_n3,aoi_居住用地_share,AOI 居住用地占比,57,0.101,0.45536285052780867,0.8982
+commercial,eligible_n3,aoi_商业用地_share,AOI 商业用地占比,57,0.149,0.26812534101548874,0.8982
+commercial,eligible_n3,aoi_工业用地_share,AOI 工业用地占比,57,0.116,0.39046760527187596,0.8982
+commercial,eligible_n3,aoi_教育用地_share,AOI 教育用地占比,57,-0.023,0.8657619543899143,0.9151
+commercial,eligible_n3,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,57,-0.224,0.09436104665144318,0.6097
+commercial,eligible_n3,aoi_交通用地_share,AOI 交通用地占比,57,0.129,0.33809400903727505,0.8982
+commercial,eligible_n3,aoi_文化体育用地_share,AOI 文体用地占比,57,0.024,0.8609622015633926,0.9151
+commercial,eligible_n3,aoi_旅游景区用地_share,AOI 旅游用地占比,57,-0.035,0.7970933991929092,0.9151
+commercial,eligible_n3,aoi_绿地_share,AOI 绿地占比,57,-0.085,0.5285778902256784,0.8982
+commercial,all_n1,poi_total,POI 总量,526,0.125,0.004177610070604269,0.0073
+commercial,all_n1,poi_shannon_norm,POI 多样性（归一化香农熵）,526,0.173,6.438188505834242e-05,0.0002
+commercial,all_n1,poi_购物消费,POI 购物消费,526,0.047,0.28122647972626624,0.32
+commercial,all_n1,poi_餐饮美食,POI 餐饮美食,526,0.096,0.026925626542547175,0.0355
+commercial,all_n1,poi_公司企业,POI 公司企业,526,0.039,0.37281679687198765,0.4101
+commercial,all_n1,poi_生活服务,POI 生活服务,526,0.083,0.05695323532496191,0.0723
+commercial,all_n1,poi_交通设施,POI 交通设施,526,0.281,5.191962411764344e-11,0.0
+commercial,all_n1,poi_商务住宅,POI 商务住宅,526,0.14,0.0013093832640986786,0.0027
+commercial,all_n1,poi_科教文化,POI 科教文化,526,0.207,1.7096016046392513e-06,0.0
+commercial,all_n1,poi_汽车相关,POI 汽车相关,526,0.048,0.2675652686569927,0.3153
+commercial,all_n1,poi_医疗保健,POI 医疗保健,526,0.11,0.011695554234508956,0.0175
+commercial,all_n1,poi_酒店住宿,POI 酒店住宿,526,0.071,0.10480438466871685,0.1281
+commercial,all_n1,poi_运动健身,POI 运动健身,526,0.175,5.626095405387458e-05,0.0002
+commercial,all_n1,poi_休闲娱乐,POI 休闲娱乐,526,0.127,0.003558924633960979,0.0065
+commercial,all_n1,poi_金融机构,POI 金融机构,526,0.239,3.053564781399431e-08,0.0
+commercial,all_n1,poi_旅游景点,POI 旅游景点,526,0.124,0.004429791686948879,0.0073
+commercial,all_n1,metro_dist_m,最近地铁站距离,526,-0.252,4.8670579196367624e-09,0.0
+commercial,all_n1,metro_count_800m,800m 内地铁站数,526,0.332,5.5194328066025695e-15,0.0
+commercial,all_n1,metro_count_1500m,1500m 内地铁站数,526,0.391,1.1781015755721181e-20,0.0
+commercial,all_n1,bus_count_500m,500m 内公交站数,526,0.232,6.928000107298975e-08,0.0
+commercial,all_n1,road_len_m,格内道路长度,526,0.345,3.4935949902754465e-16,0.0
+commercial,all_n1,road_density_km_per_km2,路网密度,526,0.345,3.4843148436696536e-16,0.0
+commercial,all_n1,road_main_len_m,格内主要道路长度,526,0.158,0.00027747372232541934,0.0007
+commercial,all_n1,simpson_sp_index,POI 辛普森指数（提供数据）,526,0.103,0.01772679027719977,0.0249
+commercial,all_n1,aoi_居住用地_share,AOI 居住用地占比,526,0.172,7.022976119210867e-05,0.0002
+commercial,all_n1,aoi_商业用地_share,AOI 商业用地占比,526,0.146,0.0007595839404787443,0.0017
+commercial,all_n1,aoi_工业用地_share,AOI 工业用地占比,526,-0.167,0.00012432747496033615,0.0003
+commercial,all_n1,aoi_教育用地_share,AOI 教育用地占比,526,0.12,0.00588589057369623,0.0092
+commercial,all_n1,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,526,0.027,0.5404253975372357,0.5753
+commercial,all_n1,aoi_交通用地_share,AOI 交通用地占比,526,-0.014,0.752637679947636,0.7762
+commercial,all_n1,aoi_文化体育用地_share,AOI 文体用地占比,526,0.132,0.002475050434981682,0.0048
+commercial,all_n1,aoi_旅游景区用地_share,AOI 旅游用地占比,526,0.011,0.7997731803619238,0.7998
+commercial,all_n1,aoi_绿地_share,AOI 绿地占比,526,0.103,0.018103272325366362,0.0249
+office,eligible_n3,poi_total,POI 总量,51,0.234,0.09857119130551516,0.1971
+office,eligible_n3,poi_shannon_norm,POI 多样性（归一化香农熵）,51,0.317,0.023407205975165737,0.0624
+office,eligible_n3,poi_购物消费,POI 购物消费,51,0.202,0.15435907075523478,0.2729
+office,eligible_n3,poi_餐饮美食,POI 餐饮美食,51,0.121,0.397996635736772,0.4717
+office,eligible_n3,poi_公司企业,POI 公司企业,51,0.199,0.16201699783764958,0.2729
+office,eligible_n3,poi_生活服务,POI 生活服务,51,0.167,0.2418588553982563,0.3518
+office,eligible_n3,poi_交通设施,POI 交通设施,51,0.464,0.0006070057010347073,0.0028
+office,eligible_n3,poi_商务住宅,POI 商务住宅,51,0.138,0.33527788947425885,0.4292
+office,eligible_n3,poi_科教文化,POI 科教文化,51,0.325,0.019964096920229806,0.0624
+office,eligible_n3,poi_汽车相关,POI 汽车相关,51,0.046,0.7501293598326906,0.8001
+office,eligible_n3,poi_医疗保健,POI 医疗保健,51,0.179,0.20991101989421018,0.3199
+office,eligible_n3,poi_酒店住宿,POI 酒店住宿,51,0.013,0.9269266495310308,0.9269
+office,eligible_n3,poi_运动健身,POI 运动健身,51,0.256,0.06991489594444991,0.1492
+office,eligible_n3,poi_休闲娱乐,POI 休闲娱乐,51,0.208,0.14204611797705471,0.2674
+office,eligible_n3,poi_金融机构,POI 金融机构,51,0.489,0.00026983162409929416,0.0014
+office,eligible_n3,poi_旅游景点,POI 旅游景点,51,0.153,0.285360082152658,0.3862
+office,eligible_n3,metro_dist_m,最近地铁站距离,51,-0.076,0.5980772560696084,0.6835
+office,eligible_n3,metro_count_800m,800m 内地铁站数,51,0.552,2.6878700914887206e-05,0.0002
+office,eligible_n3,metro_count_1500m,1500m 内地铁站数,51,0.589,5.39279271448092e-06,0.0002
+office,eligible_n3,bus_count_500m,500m 内公交站数,51,0.396,0.004017607167296966,0.0161
+office,eligible_n3,road_len_m,格内道路长度,51,0.556,2.2959531515246317e-05,0.0002
+office,eligible_n3,road_density_km_per_km2,路网密度,51,0.556,2.2959531515246317e-05,0.0002
+office,eligible_n3,road_main_len_m,格内主要道路长度,51,0.51,0.00013196911933687904,0.0008
+office,eligible_n3,simpson_sp_index,POI 辛普森指数（提供数据）,51,0.125,0.3816597876892648,0.4697
+office,eligible_n3,aoi_居住用地_share,AOI 居住用地占比,51,0.151,0.2896227846344407,0.3862
+office,eligible_n3,aoi_商业用地_share,AOI 商业用地占比,51,0.338,0.015171754051608815,0.0539
+office,eligible_n3,aoi_工业用地_share,AOI 工业用地占比,51,-0.321,0.021696158085200794,0.0624
+office,eligible_n3,aoi_教育用地_share,AOI 教育用地占比,51,0.266,0.059074041484913006,0.1454
+office,eligible_n3,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,51,0.049,0.7342175639344488,0.8001
+office,eligible_n3,aoi_交通用地_share,AOI 交通用地占比,51,,,
+office,eligible_n3,aoi_文化体育用地_share,AOI 文体用地占比,51,0.185,0.1928829115489826,0.3086
+office,eligible_n3,aoi_旅游景区用地_share,AOI 旅游用地占比,51,-0.015,0.9179179453228776,0.9269
+office,eligible_n3,aoi_绿地_share,AOI 绿地占比,51,0.261,0.06447416360424744,0.1474
+office,all_n1,poi_total,POI 总量,439,0.11,0.021205689174010812,0.0292
+office,all_n1,poi_shannon_norm,POI 多样性（归一化香农熵）,439,0.258,4.3552742657342404e-08,0.0
+office,all_n1,poi_购物消费,POI 购物消费,439,0.029,0.5440095222124415,0.5984
+office,all_n1,poi_餐饮美食,POI 餐饮美食,439,0.07,0.1433225475292107,0.1752
+office,all_n1,poi_公司企业,POI 公司企业,439,0.002,0.9689860028357338,0.9892
+office,all_n1,poi_生活服务,POI 生活服务,439,0.081,0.08959126339897236,0.1137
+office,all_n1,poi_交通设施,POI 交通设施,439,0.353,2.6372497262430377e-14,0.0
+office,all_n1,poi_商务住宅,POI 商务住宅,439,0.133,0.005222336082559811,0.0086
+office,all_n1,poi_科教文化,POI 科教文化,439,0.192,4.917989734526024e-05,0.0001
+office,all_n1,poi_汽车相关,POI 汽车相关,439,0.014,0.7728238318561096,0.8227
+office,all_n1,poi_医疗保健,POI 医疗保健,439,0.118,0.013007055914176568,0.0195
+office,all_n1,poi_酒店住宿,POI 酒店住宿,439,0.105,0.02734618122922438,0.0361
+office,all_n1,poi_运动健身,POI 运动健身,439,0.246,1.720401942889909e-07,0.0
+office,all_n1,poi_休闲娱乐,POI 休闲娱乐,439,0.193,4.525202626063856e-05,0.0001
+office,all_n1,poi_金融机构,POI 金融机构,439,0.315,1.5149064600233863e-11,0.0
+office,all_n1,poi_旅游景点,POI 旅游景点,439,0.191,5.804564944485417e-05,0.0001
+office,all_n1,metro_dist_m,最近地铁站距离,439,-0.291,5.259076408864293e-10,0.0
+office,all_n1,metro_count_800m,800m 内地铁站数,439,0.497,1.030243480634657e-28,0.0
+office,all_n1,metro_count_1500m,1500m 内地铁站数,439,0.603,7.488428318060016e-45,0.0
+office,all_n1,bus_count_500m,500m 内公交站数,439,0.306,6.074667237663741e-11,0.0
+office,all_n1,road_len_m,格内道路长度,439,0.467,3.218746302833866e-25,0.0
+office,all_n1,road_density_km_per_km2,路网密度,439,0.467,3.2172004309004615e-25,0.0
+office,all_n1,road_main_len_m,格内主要道路长度,439,0.315,1.3857964097596882e-11,0.0
+office,all_n1,simpson_sp_index,POI 辛普森指数（提供数据）,439,0.117,0.014152743330663384,0.0203
+office,all_n1,aoi_居住用地_share,AOI 居住用地占比,439,0.201,2.1832805648639548e-05,0.0
+office,all_n1,aoi_商业用地_share,AOI 商业用地占比,439,0.301,1.1259429823956609e-10,0.0
+office,all_n1,aoi_工业用地_share,AOI 工业用地占比,439,-0.419,4.6250872253664206e-20,0.0
+office,all_n1,aoi_教育用地_share,AOI 教育用地占比,439,0.068,0.15362819579388265,0.179
+office,all_n1,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,439,0.068,0.1573322856875252,0.179
+office,all_n1,aoi_交通用地_share,AOI 交通用地占比,439,0.001,0.989203605816037,0.9892
+office,all_n1,aoi_文化体育用地_share,AOI 文体用地占比,439,0.215,5.546852565792088e-06,0.0
+office,all_n1,aoi_旅游景区用地_share,AOI 旅游用地占比,439,0.121,0.010856274218788185,0.0171
+office,all_n1,aoi_绿地_share,AOI 绿地占比,439,0.213,6.829907013236245e-06,0.0
+residential,eligible_n3,poi_total,POI 总量,389,-0.036,0.4789062230092336,0.5644
+residential,eligible_n3,poi_shannon_norm,POI 多样性（归一化香农熵）,389,0.189,0.000174299891031323,0.0006
+residential,eligible_n3,poi_购物消费,POI 购物消费,389,-0.102,0.0443177037048761,0.077
+residential,eligible_n3,poi_餐饮美食,POI 餐饮美食,389,-0.078,0.12227300030593481,0.1681
+residential,eligible_n3,poi_公司企业,POI 公司企业,389,-0.092,0.07074443026894137,0.1093
+residential,eligible_n3,poi_生活服务,POI 生活服务,389,-0.026,0.606475039992293,0.6456
+residential,eligible_n3,poi_交通设施,POI 交通设施,389,0.234,3.188985762117775e-06,0.0
+residential,eligible_n3,poi_商务住宅,POI 商务住宅,389,0.027,0.6001653205595869,0.6456
+residential,eligible_n3,poi_科教文化,POI 科教文化,389,0.091,0.07289671472681752,0.1093
+residential,eligible_n3,poi_汽车相关,POI 汽车相关,389,-0.081,0.11141688863921854,0.1599
+residential,eligible_n3,poi_医疗保健,POI 医疗保健,389,0.005,0.9263268736752701,0.9263
+residential,eligible_n3,poi_酒店住宿,POI 酒店住宿,389,-0.029,0.5662292420946102,0.6443
+residential,eligible_n3,poi_运动健身,POI 运动健身,389,0.136,0.007145876659729794,0.0181
+residential,eligible_n3,poi_休闲娱乐,POI 休闲娱乐,389,-0.011,0.8340553395161135,0.8601
+residential,eligible_n3,poi_金融机构,POI 金融机构,389,0.098,0.05278070915350182,0.0871
+residential,eligible_n3,poi_旅游景点,POI 旅游景点,389,0.118,0.02035643610477981,0.042
+residential,eligible_n3,metro_dist_m,最近地铁站距离,389,-0.104,0.039471598551235616,0.0724
+residential,eligible_n3,metro_count_800m,800m 内地铁站数,389,0.319,1.1456560486041878e-10,0.0
+residential,eligible_n3,metro_count_1500m,1500m 内地铁站数,389,0.443,4.347369573033802e-20,0.0
+residential,eligible_n3,bus_count_500m,500m 内公交站数,389,0.077,0.12816037601954242,0.1692
+residential,eligible_n3,road_len_m,格内道路长度,389,0.321,8.471308503843282e-11,0.0
+residential,eligible_n3,road_density_km_per_km2,路网密度,389,0.321,8.471308503843282e-11,0.0
+residential,eligible_n3,road_main_len_m,格内主要道路长度,389,0.22,1.2270787343715445e-05,0.0001
+residential,eligible_n3,simpson_sp_index,POI 辛普森指数（提供数据）,389,0.105,0.038955561095608444,0.0724
+residential,eligible_n3,aoi_居住用地_share,AOI 居住用地占比,389,0.217,1.521990337159979e-05,0.0001
+residential,eligible_n3,aoi_商业用地_share,AOI 商业用地占比,389,0.12,0.018318333723960762,0.0403
+residential,eligible_n3,aoi_工业用地_share,AOI 工业用地占比,389,-0.204,5.02316501972937e-05,0.0002
+residential,eligible_n3,aoi_教育用地_share,AOI 教育用地占比,389,0.168,0.0008489118561730621,0.0025
+residential,eligible_n3,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,389,0.054,0.28555526422830224,0.3624
+residential,eligible_n3,aoi_交通用地_share,AOI 交通用地占比,389,-0.12,0.018280774670441716,0.0403
+residential,eligible_n3,aoi_文化体育用地_share,AOI 文体用地占比,389,0.145,0.004145673563599192,0.0114
+residential,eligible_n3,aoi_旅游景区用地_share,AOI 旅游用地占比,389,0.052,0.3021474660247555,0.3693
+residential,eligible_n3,aoi_绿地_share,AOI 绿地占比,389,0.389,1.6330468249294012e-15,0.0
+residential,all_n1,poi_total,POI 总量,1431,-0.035,0.1918700329294753,0.2147
+residential,all_n1,poi_shannon_norm,POI 多样性（归一化香农熵）,1431,0.169,1.408285629269357e-10,0.0
+residential,all_n1,poi_购物消费,POI 购物消费,1431,-0.109,3.7148536879796456e-05,0.0001
+residential,all_n1,poi_餐饮美食,POI 餐饮美食,1431,-0.073,0.005441558893221595,0.0086
+residential,all_n1,poi_公司企业,POI 公司企业,1431,-0.129,9.91664645576299e-07,0.0
+residential,all_n1,poi_生活服务,POI 生活服务,1431,-0.037,0.16002732023742555,0.1928
+residential,all_n1,poi_交通设施,POI 交通设施,1431,0.212,4.889238852932921e-16,0.0
+residential,all_n1,poi_商务住宅,POI 商务住宅,1431,0.037,0.16361619560459356,0.1928
+residential,all_n1,poi_科教文化,POI 科教文化,1431,0.101,0.00013866207713642435,0.0003
+residential,all_n1,poi_汽车相关,POI 汽车相关,1431,-0.045,0.09194515681322847,0.1214
+residential,all_n1,poi_医疗保健,POI 医疗保健,1431,-0.009,0.7476572733186894,0.7477
+residential,all_n1,poi_酒店住宿,POI 酒店住宿,1431,-0.02,0.44588405503676387,0.4598
+residential,all_n1,poi_运动健身,POI 运动健身,1431,0.145,3.531737821407433e-08,0.0
+residential,all_n1,poi_休闲娱乐,POI 休闲娱乐,1431,0.034,0.20470414963764438,0.2179
+residential,all_n1,poi_金融机构,POI 金融机构,1431,0.108,4.2600626335327114e-05,0.0001
+residential,all_n1,poi_旅游景点,POI 旅游景点,1431,0.09,0.0006130190663353132,0.001
+residential,all_n1,metro_dist_m,最近地铁站距离,1431,-0.266,1.2877118037475686e-24,0.0
+residential,all_n1,metro_count_800m,800m 内地铁站数,1431,0.319,3.485597277034805e-35,0.0
+residential,all_n1,metro_count_1500m,1500m 内地铁站数,1431,0.474,3.2735096296421073e-81,0.0
+residential,all_n1,bus_count_500m,500m 内公交站数,1431,0.153,6.440852634754446e-09,0.0
+residential,all_n1,road_len_m,格内道路长度,1431,0.394,2.5269568452620318e-54,0.0
+residential,all_n1,road_density_km_per_km2,路网密度,1431,0.394,2.5192827099694273e-54,0.0
+residential,all_n1,road_main_len_m,格内主要道路长度,1431,0.234,2.733192101186869e-19,0.0
+residential,all_n1,simpson_sp_index,POI 辛普森指数（提供数据）,1431,0.04,0.13076828669077548,0.166
+residential,all_n1,aoi_居住用地_share,AOI 居住用地占比,1431,0.242,1.3689845253980754e-20,0.0
+residential,all_n1,aoi_商业用地_share,AOI 商业用地占比,1431,0.07,0.008491675564271842,0.0122
+residential,all_n1,aoi_工业用地_share,AOI 工业用地占比,1431,-0.237,9.657911669868249e-20,0.0
+residential,all_n1,aoi_教育用地_share,AOI 教育用地占比,1431,0.137,1.7938568466090773e-07,0.0
+residential,all_n1,aoi_卫生医疗设施用地_share,AOI 医疗用地占比,1431,0.055,0.03767052118341639,0.0518
+residential,all_n1,aoi_交通用地_share,AOI 交通用地占比,1431,-0.034,0.19516453174524825,0.2147
+residential,all_n1,aoi_文化体育用地_share,AOI 文体用地占比,1431,0.094,0.0003536832526532404,0.0006
+residential,all_n1,aoi_旅游景区用地_share,AOI 旅游用地占比,1431,0.071,0.007149373527598958,0.0107
+residential,all_n1,aoi_绿地_share,AOI 绿地占比,1431,0.35,1.5360784762815398e-42,0.0

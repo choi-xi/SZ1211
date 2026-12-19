@@ -1,0 +1,9 @@
+# 成员1综合分析交付 —— 直接运行 composite_tools.py 的最小依赖
+numpy>=2.0
+pandas>=2.2
+scipy>=1.14
+pyproj>=3.7
+
+# 全量复跑分析/制图/报告/PPT 时另需（本机均已安装）：
+# shapely>=2.0, matplotlib>=3.9, fiona>=1.9, rasterio>=1.4, openpyxl>=3.1,
+# python-docx>=1.2, python-pptx>=0.6.23, Pillow>=10

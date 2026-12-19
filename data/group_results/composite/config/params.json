@@ -1,0 +1,117 @@
+{
+  "project": "深圳城市功能空间格局综合分析（成员1）",
+  "random_seed": 1211,
+  "crs_analysis": "EPSG:32650",
+  "crs_display": "EPSG:4326",
+  "grid": {
+    "base_cell_m": 500,
+    "origin": "E0=N0=0 in EPSG:32650; i=floor(E/500), j=floor(N/500)",
+    "grid_id": "G500_{i}_{j}",
+    "value": "格内同址归并位置租金的中位数",
+    "min_n_eligible": 3,
+    "sensitivity_cells_m": [250, 500, 1000, 2000],
+    "sample_cells_any_500m": 1708
+  },
+  "harmonisation": {
+    "rule": "同一经纬度（6 位小数）归并为 1 个位置；value=该位置交付记录租金中位数；n_records 保留",
+    "locations": {"commercial": 779, "office": 678, "residential": 3082, "total": 4539},
+    "units": "元/㎡·月",
+    "cross_type_measure": "同类型有样本格中位租金的百分位（0—100）；综合相对指数=可用类型百分位均值"
+  },
+  "hotspot_primary": {
+    "unit": "point",
+    "statistic": "Getis-Ord Gi*",
+    "k": 15,
+    "self_weight": true,
+    "weights": "binary, row-standardised",
+    "p": "two-sided normal",
+    "fdr": "Benjamini-Hochberg",
+    "q_threshold": 0.05,
+    "hot_rule": "q<0.05 and z>0; cold: q<0.05 and z<0",
+    "hot_cell_rule": "500m cell containing at least 1 significant hot point"
+  },
+  "hotspot_sensitivity": {
+    "point_k": [8, 15, 25],
+    "grid_gi": {"unit": "500m eligible cells n>=3", "k": [6, 8, 12], "self_weight": true, "p": "two-sided normal", "fdr": "BH", "q_threshold": 0.05}
+  },
+  "global_moran": {
+    "unit": "500m eligible cells (n>=3)",
+    "k": 8,
+    "self_weight": false,
+    "weights": "binary, row-standardised",
+    "permutations": 9999,
+    "seed": 1211,
+    "alternative": "greater",
+    "sensitivity_scale_m": [250, 500, 1000, 2000],
+    "sensitivity_k_at_500m": [6, 8, 12]
+  },
+  "hotspot_overlap": {
+    "sets": "hot cells from point-level Gi* k=15, BH q<0.05",
+    "universe": "1708 500m cells with any rent sample; random subsets preserving set sizes",
+    "permutations": 9999,
+    "seed": 1211,
+    "metrics": ["intersection", "union", "jaccard", "expected_jaccard", "lift", "overlap_coef", "p_perm"]
+  },
+  "centres_sde": {
+    "unit": "500m cells with n>=1",
+    "weights": "cell median rent (primary); sensitivity: percentile weights, equal weights, eligible cells",
+    "ellipse": "1-sigma weighted covariance ellipse",
+    "primary_variant": "primary_rentweighted"
+  },
+  "kde": {
+    "unit": "500m cells with n>=1; evaluated at 1708 cell centres",
+    "weights": "within-type percentile of cell median rent (0—100)",
+    "kernel": "Gaussian",
+    "bandwidth_m": [1000, 1500, 2000],
+    "primary_bandwidth_m": 1500,
+    "normalisation": "divide by peak (=1); relative density only"
+  },
+  "correlation": {
+    "primary": "Spearman, 500m pairwise common cells with n>=1",
+    "sensitivity": ["500m three-way common cells n>=1", "1000m pairwise n>=1", "1000m pairwise n>=3", "1000m three-way n>=1"],
+    "note": "500m n>=3 pairwise sample too small (11/28/11) and is reported only as unstable sensitivity"
+  },
+  "bivariate_lisa": {
+    "unit": "500m pairwise common cells n>=1",
+    "k": 8,
+    "self_weight": false,
+    "weights": "binary, row-standardised",
+    "statistic": "I_i = z_x,i * (W z_y)_i",
+    "permutations": 999,
+    "seed": 1211,
+    "fdr": "BH",
+    "q_threshold": 0.05,
+    "classes": ["HH", "LL", "HL", "LH", "not_sig"]
+  },
+  "land": {
+    "raster": "1km Krasovsky_1940_Albers, 12 dates 1980—2023",
+    "mapping": "500m cell centroid -> containing 1km pixel (row1/col1); valid mask 1941 cells",
+    "age": "first_built_year = earliest observed year with class 51/52/53; built_age_2023 = 2023 - first_built_year",
+    "change": "change.tif 1=persistent non-built, 2=new built, 3=lost built, 4=persistent built (2000->2023)",
+    "tests": "Spearman built_age vs 1km rent; Kruskal-Wallis across built cohorts / change 2 vs 4; all exploratory and unadjusted for covariates",
+    "market": "land_grant_annual.csv research-adopted series (24 years 1999—2022; 11 revised years); 2013 exploratory pivot"
+  },
+  "population": {
+    "trajectory_period": "2024-06-14 to 2024-06-20",
+    "sampling": "1/512; 984,070 segments; 31,739 users",
+    "bbox": {"lat": [22.40, 22.90], "lng": [113.72, 114.68]},
+    "day_window": "09:00-17:59",
+    "night_window": "22:00-23:59 and 00:00-05:59",
+    "weekdays": ["2024-06-14", "2024-06-17", "2024-06-18", "2024-06-19", "2024-06-20"],
+    "weekend": ["2024-06-15", "2024-06-16"],
+    "exact_duplicate_primary": "keep raw expanded points (primary); exact (uuid,time,lat,lng) dedupe as sensitivity",
+    "home_work_inference": {"min_points_per_window": 2, "min_valid_days": 2, "mode": "most frequent 500m cell within weekday window"},
+    "cov2023": "home.shp/work.shp WGS84_Lng/Lat; COV summed per 500m; home_work_ratio=(work+1)/(home+1), NaN if both 0",
+    "pop_density_2023": "area-weighted mean of 0.00833 degree polygons; value unit unknown; relative only",
+    "migration": "yearly means only from complete years 2021—2023 used for comparison"
+  },
+  "built_environment": {
+    "poi": "2024, 763,298 rows, 14 categories; point-in-cell counts; Shannon entropy normalised",
+    "metro": "2025 WGS84 stations; name+<=500m connected component dedupe; nearest distance & 800/1500m counts",
+    "bus": "2025 WGS84; bbox filter; name+<=100m component dedupe; 500m buffer counts",
+    "road": "2025 shapefile, WKB dedupe; length in EPSG:32650; main = expressway+arterial+secondary+highway",
+    "aoi": "2022, 9 classes, intersection area / 250,000 m² (classes not mutually exclusive)",
+    "simpson": "2024 ~250m source polygons, area-weighted to 500m",
+    "ai_enterprises": "2024 district-level only (not cell-level)"
+  }
+}

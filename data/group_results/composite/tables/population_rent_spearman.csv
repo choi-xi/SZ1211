@@ -1,0 +1,97 @@
+﻿rent_type,scope,metric,metric_cn,n,rho,p,q_bh
+commercial,eligible_n3,traj_points_all,全部活动点数（7 天）,57,0.268,0.04406156838698784,0.1795
+commercial,eligible_n3,traj_users_all,活跃用户数（7 天）,57,0.244,0.0673280743431276,0.1795
+commercial,eligible_n3,traj_userdays_all,用户日数（uuid+date）,57,0.244,0.06710790450582593,0.1795
+commercial,eligible_n3,traj_points_day,日间活动点数（09—18 时）,57,0.276,0.0380007037659448,0.1795
+commercial,eligible_n3,traj_users_day,日间活跃用户数,57,0.265,0.04644967835613307,0.1795
+commercial,eligible_n3,traj_points_night,夜间活动点数（22—06 时）,57,0.123,0.3633007421110914,0.5284
+commercial,eligible_n3,traj_users_night,夜间活跃用户数,57,0.183,0.17224803188912566,0.3445
+commercial,eligible_n3,traj_points_weekday,工作日活动点数,57,0.229,0.08703149754617423,0.1989
+commercial,eligible_n3,traj_points_weekend,周末活动点数,57,0.27,0.0420269705862305,0.1795
+commercial,eligible_n3,traj_points_per_userday,人均日活动点数,57,-0.011,0.9344000224785183,0.9344
+commercial,eligible_n3,home_users_2024,推断居住用户数（2024）,57,0.044,0.7428582681067748,0.849
+commercial,eligible_n3,work_users_2024,推断工作用户数（2024）,57,0.09,0.50545424491736,0.6221
+commercial,eligible_n3,home_cov_2023,居住 COV（2023）,57,0.099,0.4627067771538105,0.6169
+commercial,eligible_n3,work_cov_2023,工作 COV（2023）,57,0.154,0.25194524389639894,0.4479
+commercial,eligible_n3,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,50,0.137,0.34361144449766867,0.5284
+commercial,eligible_n3,pop_density_2023,人口密度（2023，相对量）,57,0.03,0.8249897465242908,0.88
+office,eligible_n3,traj_points_all,全部活动点数（7 天）,51,0.229,0.10596792732191253,0.2826
+office,eligible_n3,traj_users_all,活跃用户数（7 天）,51,0.15,0.29372590252164155,0.47
+office,eligible_n3,traj_userdays_all,用户日数（uuid+date）,51,0.123,0.3881441477820642,0.5175
+office,eligible_n3,traj_points_day,日间活动点数（09—18 时）,51,0.311,0.026443934298795133,0.1058
+office,eligible_n3,traj_users_day,日间活跃用户数,51,0.129,0.36562684515516375,0.5175
+office,eligible_n3,traj_points_night,夜间活动点数（22—06 时）,51,0.03,0.8337277722025465,0.8337
+office,eligible_n3,traj_users_night,夜间活跃用户数,51,0.063,0.6611588701343205,0.7492
+office,eligible_n3,traj_points_weekday,工作日活动点数,51,0.269,0.055997602168530086,0.1792
+office,eligible_n3,traj_points_weekend,周末活动点数,51,0.082,0.5665384089739688,0.6973
+office,eligible_n3,traj_points_per_userday,人均日活动点数,51,0.163,0.2540347742769793,0.4604
+office,eligible_n3,home_users_2024,推断居住用户数（2024）,51,-0.161,0.2589804164011652,0.4604
+office,eligible_n3,work_users_2024,推断工作用户数（2024）,51,0.348,0.012287286512425487,0.0655
+office,eligible_n3,home_cov_2023,居住 COV（2023）,51,-0.055,0.7023910648268943,0.7492
+office,eligible_n3,work_cov_2023,工作 COV（2023）,51,0.196,0.16771853217841215,0.3834
+office,eligible_n3,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,43,0.501,0.0006265289318521552,0.01
+office,eligible_n3,pop_density_2023,人口密度（2023，相对量）,51,0.377,0.006394422302166284,0.0512
+residential,eligible_n3,traj_points_all,全部活动点数（7 天）,389,0.015,0.7627664075521686,0.8083
+residential,eligible_n3,traj_users_all,活跃用户数（7 天）,389,0.035,0.493714351190473,0.6076
+residential,eligible_n3,traj_userdays_all,用户日数（uuid+date）,389,0.012,0.8083121873985675,0.8083
+residential,eligible_n3,traj_points_day,日间活动点数（09—18 时）,389,0.063,0.21699280644231844,0.434
+residential,eligible_n3,traj_users_day,日间活跃用户数,389,0.055,0.27803161432384,0.4943
+residential,eligible_n3,traj_points_night,夜间活动点数（22—06 时）,389,-0.124,0.014632189780596811,0.0585
+residential,eligible_n3,traj_users_night,夜间活跃用户数,389,-0.109,0.03152131891351137,0.0971
+residential,eligible_n3,traj_points_weekday,工作日活动点数,389,0.026,0.6095449862763902,0.6966
+residential,eligible_n3,traj_points_weekend,周末活动点数,389,-0.038,0.46008575152496534,0.6076
+residential,eligible_n3,traj_points_per_userday,人均日活动点数,389,0.047,0.35641507544115036,0.5703
+residential,eligible_n3,home_users_2024,推断居住用户数（2024）,389,-0.106,0.03640257203290826,0.0971
+residential,eligible_n3,work_users_2024,推断工作用户数（2024）,389,0.041,0.42362271134057894,0.6076
+residential,eligible_n3,home_cov_2023,居住 COV（2023）,389,0.093,0.06810356831408419,0.1557
+residential,eligible_n3,work_cov_2023,工作 COV（2023）,389,0.144,0.004305617042030375,0.023
+residential,eligible_n3,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,338,0.213,8.052058972655692e-05,0.0009
+residential,eligible_n3,pop_density_2023,人口密度（2023，相对量）,389,0.195,0.00010877701418308748,0.0009
+commercial,all_n1,traj_points_all,全部活动点数（7 天）,526,0.284,3.087260455434181e-11,0.0
+commercial,all_n1,traj_users_all,活跃用户数（7 天）,526,0.205,2.071642288035876e-06,0.0
+commercial,all_n1,traj_userdays_all,用户日数（uuid+date）,526,0.198,4.942060892502586e-06,0.0
+commercial,all_n1,traj_points_day,日间活动点数（09—18 时）,526,0.309,4.609179283163419e-13,0.0
+commercial,all_n1,traj_users_day,日间活跃用户数,526,0.216,5.598773147227361e-07,0.0
+commercial,all_n1,traj_points_night,夜间活动点数（22—06 时）,526,0.129,0.003074996595643497,0.0041
+commercial,all_n1,traj_users_night,夜间活跃用户数,526,0.125,0.004036201762744834,0.005
+commercial,all_n1,traj_points_weekday,工作日活动点数,526,0.291,1.044913915060593e-11,0.0
+commercial,all_n1,traj_points_weekend,周末活动点数,526,0.224,2.0950871219904212e-07,0.0
+commercial,all_n1,traj_points_per_userday,人均日活动点数,526,0.139,0.0014238005563766958,0.0021
+commercial,all_n1,home_users_2024,推断居住用户数（2024）,526,0.087,0.044922686487090455,0.0449
+commercial,all_n1,work_users_2024,推断工作用户数（2024）,526,0.245,1.3243732960751256e-08,0.0
+commercial,all_n1,home_cov_2023,居住 COV（2023）,526,0.099,0.0230032021284599,0.0245
+commercial,all_n1,work_cov_2023,工作 COV（2023）,526,0.171,8.0158348444962e-05,0.0001
+commercial,all_n1,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,455,0.125,0.007715377849202201,0.0088
+commercial,all_n1,pop_density_2023,人口密度（2023，相对量）,526,0.23,9.4337408218286e-08,0.0
+office,all_n1,traj_points_all,全部活动点数（7 天）,439,0.297,2.2324191530022673e-10,0.0
+office,all_n1,traj_users_all,活跃用户数（7 天）,439,0.281,2.168238549540261e-09,0.0
+office,all_n1,traj_userdays_all,用户日数（uuid+date）,439,0.257,4.551882773827357e-08,0.0
+office,all_n1,traj_points_day,日间活动点数（09—18 时）,439,0.35,4.351012811574496e-14,0.0
+office,all_n1,traj_users_day,日间活跃用户数,439,0.295,3.009055174057606e-10,0.0
+office,all_n1,traj_points_night,夜间活动点数（22—06 时）,439,0.041,0.38929515171905915,0.4152
+office,all_n1,traj_users_night,夜间活跃用户数,439,0.144,0.002482381385970997,0.0033
+office,all_n1,traj_points_weekday,工作日活动点数,439,0.305,6.873528115521824e-11,0.0
+office,all_n1,traj_points_weekend,周末活动点数,439,0.219,3.5428770667668677e-06,0.0
+office,all_n1,traj_points_per_userday,人均日活动点数,439,0.048,0.3179005878357967,0.3633
+office,all_n1,home_users_2024,推断居住用户数（2024）,439,-0.026,0.5817740600196784,0.5818
+office,all_n1,work_users_2024,推断工作用户数（2024）,439,0.267,1.2665614109174019e-08,0.0
+office,all_n1,home_cov_2023,居住 COV（2023）,439,0.056,0.2418286409434566,0.2976
+office,all_n1,work_cov_2023,工作 COV（2023）,439,0.145,0.0023894644299064767,0.0033
+office,all_n1,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,369,0.216,2.8407242685272402e-05,0.0
+office,all_n1,pop_density_2023,人口密度（2023，相对量）,439,0.267,1.3910006874181838e-08,0.0
+residential,all_n1,traj_points_all,全部活动点数（7 天）,1431,0.052,0.05104708388771753,0.0681
+residential,all_n1,traj_users_all,活跃用户数（7 天）,1431,0.103,9.252516856389866e-05,0.0004
+residential,all_n1,traj_userdays_all,用户日数（uuid+date）,1431,0.079,0.0026474802602222936,0.0053
+residential,all_n1,traj_points_day,日间活动点数（09—18 时）,1431,0.093,0.0004473429666515686,0.001
+residential,all_n1,traj_users_day,日间活跃用户数,1431,0.117,8.727219865590672e-06,0.0
+residential,all_n1,traj_points_night,夜间活动点数（22—06 时）,1431,-0.096,0.0002580395729881392,0.0008
+residential,all_n1,traj_users_night,夜间活跃用户数,1431,-0.015,0.5643965927830783,0.602
+residential,all_n1,traj_points_weekday,工作日活动点数,1431,0.06,0.02358513429833348,0.0343
+residential,all_n1,traj_points_weekend,周末活动点数,1431,0.009,0.7479459024932587,0.7479
+residential,all_n1,traj_points_per_userday,人均日活动点数,1429,-0.04,0.12831632331157353,0.1579
+residential,all_n1,home_users_2024,推断居住用户数（2024）,1431,-0.093,0.0004043993546621239,0.001
+residential,all_n1,work_users_2024,推断工作用户数（2024）,1431,0.066,0.012200538593956796,0.0195
+residential,all_n1,home_cov_2023,居住 COV（2023）,1431,0.022,0.39930289075275893,0.4563
+residential,all_n1,work_cov_2023,工作 COV（2023）,1431,0.075,0.004779297877412072,0.0085
+residential,all_n1,home_work_ratio_2023,职住比（工作 COV / 居住 COV，2023）,1208,0.204,8.495725033685641e-13,0.0
+residential,all_n1,pop_density_2023,人口密度（2023，相对量）,1431,0.14,1.0478934448732968e-07,0.0

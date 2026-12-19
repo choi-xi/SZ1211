@@ -1,0 +1,4 @@
+﻿rent_type,cells_any,cells_n_ge_2,cells_eligible_n_ge_3,lambda_per_eligible_point,eligible_cells_area_km2,eligible_rent_median,points_in_eligible_cells
+commercial,526,135,57,4.07,14.2,210.34,232
+office,439,132,51,4.1,12.8,63.0,209
+residential,1431,727,389,4.38,97.2,67.0,1702

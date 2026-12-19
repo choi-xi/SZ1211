@@ -1,0 +1,1702 @@
+{
+  "title": "深圳市三类租金统一 500 m 格网综合分析与人口—土地背景",
+  "generated_at": "2026-12-19 11:39:36",
+  "status": "local_ready_not_pushed",
+  "unified_grid": {
+    "crs": "EPSG:32650",
+    "cell_m": 500,
+    "origin": "E0=N0=0",
+    "rule": "i=floor(E/500), j=floor(N/500)",
+    "unique_location_rule": "同一经纬度(6位小数)归并为1个位置，value=位置租金中位数",
+    "locations": 4539,
+    "cells_any": 1708,
+    "eligible_n3": {
+      "commercial": 57,
+      "office": 51,
+      "residential": 389
+    },
+    "common_n1": 125,
+    "common_n3": 4
+  },
+  "core": {
+    "method": {
+      "crs_metric": "EPSG:32650",
+      "grid_m": 500,
+      "grid_origin": "E0=N0=0; i=floor(E/500), j=floor(N/500)",
+      "unique_location_rule": "同一经纬度(6位小数)归并为1个位置，value=位置租金中位数；商业779/办公678/住宅3082",
+      "hotspot": "点级 Getis-Ord Gi*，KNN k=15（含自身，二元权重，行标准化），双侧正态 p，BH-FDR q<0.05；格内≥1显著热点=热点格",
+      "moran": "可判定格(n>=3)，KNN k=8（不含自身，行标准化），9999次单侧置换，随机种子1211",
+      "centers": "500m有样本格的中位租金加权重心；标准差椭圆为1σ",
+      "correlation": "500m 双类型均有样本格(n>=1) 的 Spearman 秩相关；1000m 与 n>=3 为敏感性"
+    },
+    "counts": {
+      "points": 4539,
+      "cells_any_500": 1708,
+      "cells_any_1000": 755,
+      "eligible_n3_500": {
+        "commercial": 57,
+        "office": 51,
+        "residential": 389
+      },
+      "common_n1_500": 125,
+      "common_n3_500": 4,
+      "common_n1_1000": 167,
+      "common_n3_1000": 29
+    },
+    "global_moran": [
+      {
+        "scale_m": 250,
+        "rent_type": "commercial",
+        "k": 8,
+        "I": 0.04490053118800775,
+        "E_I": -0.043478260869565216,
+        "p_perm": 0.1111,
+        "n": 24,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "office",
+        "k": 8,
+        "I": 0.008438077326968598,
+        "E_I": -0.0625,
+        "p_perm": 0.1358,
+        "n": 17,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "residential",
+        "k": 8,
+        "I": 0.34579962709910805,
+        "E_I": -0.007194244604316547,
+        "p_perm": 0.0001,
+        "n": 140,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "commercial",
+        "k": 6,
+        "I": 0.07749033577185004,
+        "E_I": -0.017857142857142856,
+        "p_perm": 0.0824,
+        "n": 57,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "commercial",
+        "k": 8,
+        "I": 0.024411695992157555,
+        "E_I": -0.017857142857142856,
+        "p_perm": 0.2019,
+        "n": 57,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "commercial",
+        "k": 12,
+        "I": 0.024315921189381633,
+        "E_I": -0.017857142857142856,
+        "p_perm": 0.1525,
+        "n": 57,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "office",
+        "k": 6,
+        "I": 0.40262181736739666,
+        "E_I": -0.02,
+        "p_perm": 0.0001,
+        "n": 51,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "office",
+        "k": 8,
+        "I": 0.34496420824884033,
+        "E_I": -0.02,
+        "p_perm": 0.0002,
+        "n": 51,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "office",
+        "k": 12,
+        "I": 0.3015341228683939,
+        "E_I": -0.02,
+        "p_perm": 0.0001,
+        "n": 51,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "residential",
+        "k": 6,
+        "I": 0.5956029455924471,
+        "E_I": -0.002577319587628866,
+        "p_perm": 0.0001,
+        "n": 389,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "residential",
+        "k": 8,
+        "I": 0.5803878081103907,
+        "E_I": -0.002577319587628866,
+        "p_perm": 0.0001,
+        "n": 389,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "residential",
+        "k": 12,
+        "I": 0.5619162150767326,
+        "E_I": -0.002577319587628866,
+        "p_perm": 0.0001,
+        "n": 389,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "commercial",
+        "k": 8,
+        "I": 0.2732604883838943,
+        "E_I": -0.010869565217391304,
+        "p_perm": 0.0001,
+        "n": 93,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "office",
+        "k": 8,
+        "I": 0.5192121472596865,
+        "E_I": -0.012345679012345678,
+        "p_perm": 0.0001,
+        "n": 82,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "residential",
+        "k": 8,
+        "I": 0.6461884400389873,
+        "E_I": -0.002717391304347826,
+        "p_perm": 0.0001,
+        "n": 369,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "commercial",
+        "k": 8,
+        "I": 0.34462020736177595,
+        "E_I": -0.011494252873563218,
+        "p_perm": 0.0001,
+        "n": 88,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "office",
+        "k": 8,
+        "I": 0.6136379386692256,
+        "E_I": -0.013157894736842105,
+        "p_perm": 0.0001,
+        "n": 77,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "residential",
+        "k": 8,
+        "I": 0.7048781330809955,
+        "E_I": -0.0049504950495049506,
+        "p_perm": 0.0001,
+        "n": 203,
+        "permutations": 9999
+      }
+    ],
+    "point_gi": {
+      "commercial": {
+        "hot": 101,
+        "cold": 17,
+        "not_sig": 661
+      },
+      "office": {
+        "hot": 151,
+        "cold": 195,
+        "not_sig": 332
+      },
+      "residential": {
+        "hot": 575,
+        "cold": 690,
+        "not_sig": 1817
+      }
+    },
+    "hotspot_cells": {
+      "commercial": {
+        "hot": 47,
+        "cold": 13
+      },
+      "office": {
+        "hot": 86,
+        "cold": 140
+      },
+      "residential": {
+        "hot": 271,
+        "cold": 459
+      }
+    },
+    "grid_gi_k8": {
+      "commercial": {
+        "n": 57,
+        "hot": 0,
+        "cold": 0
+      },
+      "office": {
+        "n": 51,
+        "hot": 8,
+        "cold": 4
+      },
+      "residential": {
+        "n": 389,
+        "hot": 47,
+        "cold": 38
+      }
+    },
+    "overlap": [
+      {
+        "pair": "commercial-office",
+        "class": "hot",
+        "N_universe": 1708,
+        "n_A": 47,
+        "n_B": 86,
+        "intersection": 14,
+        "union": 119,
+        "jaccard": 0.11764705882352941,
+        "expected_intersection": 2.3665105386416863,
+        "expected_jaccard": 0.01811564973422612,
+        "lift": 5.91588322612568,
+        "overlap_coef": 0.2978723404255319,
+        "p_perm_ge": 0.0001,
+        "permutations": 9999,
+        "area_intersection_km2": 3.5
+      },
+      {
+        "pair": "commercial-office",
+        "class": "cold",
+        "N_universe": 1708,
+        "n_A": 13,
+        "n_B": 140,
+        "intersection": 1,
+        "union": 152,
+        "jaccard": 0.006578947368421052,
+        "expected_intersection": 1.0655737704918034,
+        "expected_jaccard": 0.007013379369874838,
+        "lift": 0.9384615384615383,
+        "overlap_coef": 0.07692307692307693,
+        "p_perm_ge": 0.6746,
+        "permutations": 9999,
+        "area_intersection_km2": 0.25
+      },
+      {
+        "pair": "commercial-residential",
+        "class": "hot",
+        "N_universe": 1708,
+        "n_A": 47,
+        "n_B": 271,
+        "intersection": 16,
+        "union": 302,
+        "jaccard": 0.052980132450331126,
+        "expected_intersection": 7.457259953161593,
+        "expected_jaccard": 0.024013634812511904,
+        "lift": 2.1455601790060452,
+        "overlap_coef": 0.3404255319148936,
+        "p_perm_ge": 0.0015,
+        "permutations": 9999,
+        "area_intersection_km2": 4.0
+      },
+      {
+        "pair": "commercial-residential",
+        "class": "cold",
+        "N_universe": 1708,
+        "n_A": 13,
+        "n_B": 459,
+        "intersection": 7,
+        "union": 465,
+        "jaccard": 0.015053763440860216,
+        "expected_intersection": 3.493559718969555,
+        "expected_jaccard": 0.007456801910500881,
+        "lift": 2.0036869448634156,
+        "overlap_coef": 0.5384615384615384,
+        "p_perm_ge": 0.0359,
+        "permutations": 9999,
+        "area_intersection_km2": 1.75
+      },
+      {
+        "pair": "office-residential",
+        "class": "hot",
+        "N_universe": 1708,
+        "n_A": 86,
+        "n_B": 271,
+        "intersection": 40,
+        "union": 317,
+        "jaccard": 0.12618296529968454,
+        "expected_intersection": 13.64519906323185,
+        "expected_jaccard": 0.03974081336857362,
+        "lift": 2.9314339655024457,
+        "overlap_coef": 0.46511627906976744,
+        "p_perm_ge": 0.0001,
+        "permutations": 9999,
+        "area_intersection_km2": 10.0
+      },
+      {
+        "pair": "office-residential",
+        "class": "cold",
+        "N_universe": 1708,
+        "n_A": 140,
+        "n_B": 459,
+        "intersection": 47,
+        "union": 552,
+        "jaccard": 0.08514492753623189,
+        "expected_intersection": 37.622950819672134,
+        "expected_jaccard": 0.06701903983179536,
+        "lift": 1.2492374727668845,
+        "overlap_coef": 0.3357142857142857,
+        "p_perm_ge": 0.0405,
+        "permutations": 9999,
+        "area_intersection_km2": 11.75
+      }
+    ],
+    "overlap_1000m": [
+      {
+        "scale_m": 1000,
+        "pair": "commercial-office",
+        "n_A": 28,
+        "n_B": 49,
+        "intersection": 10,
+        "union": 67,
+        "jaccard": 0.14925373134328357,
+        "expected_intersection": 1.8172185430463577,
+        "lift": 5.502915451895044,
+        "overlap_coef": 0.35714285714285715
+      },
+      {
+        "scale_m": 1000,
+        "pair": "commercial-residential",
+        "n_A": 28,
+        "n_B": 122,
+        "intersection": 13,
+        "union": 137,
+        "jaccard": 0.0948905109489051,
+        "expected_intersection": 4.524503311258278,
+        "lift": 2.87324355971897,
+        "overlap_coef": 0.4642857142857143
+      },
+      {
+        "scale_m": 1000,
+        "pair": "office-residential",
+        "n_A": 49,
+        "n_B": 122,
+        "intersection": 33,
+        "union": 138,
+        "jaccard": 0.2391304347826087,
+        "expected_intersection": 7.917880794701987,
+        "lift": 4.1677818668450985,
+        "overlap_coef": 0.673469387755102
+      }
+    ],
+    "hotspot_pattern": [
+      {
+        "bits": 0,
+        "cells": 1366,
+        "pattern": "无热点",
+        "share_of_cells_pct": 79.97658079625293
+      },
+      {
+        "bits": 1,
+        "cells": 223,
+        "pattern": "仅住宅",
+        "share_of_cells_pct": 13.056206088992974
+      },
+      {
+        "bits": 2,
+        "cells": 40,
+        "pattern": "仅办公",
+        "share_of_cells_pct": 2.3419203747072603
+      },
+      {
+        "bits": 3,
+        "cells": 32,
+        "pattern": "办公+住宅",
+        "share_of_cells_pct": 1.873536299765808
+      },
+      {
+        "bits": 4,
+        "cells": 25,
+        "pattern": "仅商业",
+        "share_of_cells_pct": 1.4637002341920375
+      },
+      {
+        "bits": 5,
+        "cells": 8,
+        "pattern": "商业+住宅",
+        "share_of_cells_pct": 0.468384074941452
+      },
+      {
+        "bits": 6,
+        "cells": 6,
+        "pattern": "商业+办公",
+        "share_of_cells_pct": 0.351288056206089
+      },
+      {
+        "bits": 7,
+        "cells": 8,
+        "pattern": "三类共同",
+        "share_of_cells_pct": 0.468384074941452
+      }
+    ],
+    "centers": [
+      {
+        "rent_type": "commercial",
+        "variant": "primary_rentweighted",
+        "n_cells": 526,
+        "cx_m": 192444.64202427072,
+        "cy_m": 2501900.981220824,
+        "major_sd_m": 11662.64485216988,
+        "minor_sd_m": 7689.407426917439,
+        "theta_deg": 11.78015125025587,
+        "area_1sd_km2": 281.73434705070815,
+        "center_lng": 114.00871123702484,
+        "center_lat": 22.596145152325775
+      },
+      {
+        "rent_type": "commercial",
+        "variant": "pctile_weighted",
+        "n_cells": 526,
+        "cx_m": 192322.53915916913,
+        "cy_m": 2501693.9397984142,
+        "major_sd_m": 11476.683377701587,
+        "minor_sd_m": 7571.743764847154,
+        "theta_deg": 11.510626813865372,
+        "area_1sd_km2": 272.99970744880403,
+        "center_lng": 114.00756531011656,
+        "center_lat": 22.594255200647623
+      },
+      {
+        "rent_type": "commercial",
+        "variant": "equal_weighted",
+        "n_cells": 526,
+        "cx_m": 192678.7072243346,
+        "cy_m": 2504019.9619771866,
+        "major_sd_m": 12929.723221824313,
+        "minor_sd_m": 8490.404930649289,
+        "theta_deg": 9.22849205400695,
+        "area_1sd_km2": 344.8795986535024,
+        "center_lng": 114.01057209912977,
+        "center_lat": 22.615304007688334
+      },
+      {
+        "rent_type": "commercial",
+        "variant": "eligible_rentweighted",
+        "n_cells": 57,
+        "cx_m": 193353.78626533406,
+        "cy_m": 2498537.997507479,
+        "major_sd_m": 8773.435003473849,
+        "minor_sd_m": 4627.703834908038,
+        "theta_deg": 8.772657678041952,
+        "area_1sd_km2": 127.5513597697358,
+        "center_lng": 114.01819793025929,
+        "center_lat": 22.565970004154906
+      },
+      {
+        "rent_type": "office",
+        "variant": "primary_rentweighted",
+        "n_cells": 439,
+        "cx_m": 191520.31019654142,
+        "cy_m": 2501006.340341455,
+        "major_sd_m": 10899.378189801475,
+        "minor_sd_m": 7097.350910536191,
+        "theta_deg": 11.20355946120273,
+        "area_1sd_km2": 243.02327724436554,
+        "center_lng": 113.99990563443136,
+        "center_lat": 22.587906496737197
+      },
+      {
+        "rent_type": "office",
+        "variant": "pctile_weighted",
+        "n_cells": 439,
+        "cx_m": 191058.3661213502,
+        "cy_m": 2499784.9994822945,
+        "major_sd_m": 9726.414515694438,
+        "minor_sd_m": 6322.039872580595,
+        "theta_deg": 10.180205773471386,
+        "area_1sd_km2": 193.17898392248622,
+        "center_lng": 113.99565692109945,
+        "center_lat": 22.57680428566945
+      },
+      {
+        "rent_type": "office",
+        "variant": "equal_weighted",
+        "n_cells": 439,
+        "cx_m": 191837.69931662868,
+        "cy_m": 2502867.3120728927,
+        "major_sd_m": 12300.784895635958,
+        "minor_sd_m": 7687.859157996992,
+        "theta_deg": 10.991189799387058,
+        "area_1sd_km2": 297.0900556819764,
+        "center_lng": 114.00262537375052,
+        "center_lat": 22.604752838759627
+      },
+      {
+        "rent_type": "office",
+        "variant": "eligible_rentweighted",
+        "n_cells": 51,
+        "cx_m": 191492.14272508782,
+        "cy_m": 2497854.4555370677,
+        "major_sd_m": 9584.04093041342,
+        "minor_sd_m": 5584.014786450666,
+        "theta_deg": 14.428592593718406,
+        "area_1sd_km2": 168.129953206908,
+        "center_lng": 114.00024797069582,
+        "center_lat": 22.5594666905625
+      },
+      {
+        "rent_type": "residential",
+        "variant": "primary_rentweighted",
+        "n_cells": 1431,
+        "cx_m": 194633.90342430887,
+        "cy_m": 2502189.151316891,
+        "major_sd_m": 13676.335510212119,
+        "minor_sd_m": 8015.872916937816,
+        "theta_deg": 8.405223186843585,
+        "area_1sd_km2": 344.40578875381107,
+        "center_lng": 114.02992614949424,
+        "center_lat": 22.599140093875455
+      },
+      {
+        "rent_type": "residential",
+        "variant": "pctile_weighted",
+        "n_cells": 1431,
+        "cx_m": 194261.18855626998,
+        "cy_m": 2501462.325638593,
+        "major_sd_m": 12780.234907473852,
+        "minor_sd_m": 7448.105694969255,
+        "theta_deg": 8.264631537802387,
+        "area_1sd_km2": 299.0436192184098,
+        "center_lng": 114.02644572231922,
+        "center_lat": 22.592515820326653
+      },
+      {
+        "rent_type": "residential",
+        "variant": "equal_weighted",
+        "n_cells": 1431,
+        "cx_m": 196381.37665967853,
+        "cy_m": 2504932.739343117,
+        "major_sd_m": 15355.466080153497,
+        "minor_sd_m": 8705.877690374286,
+        "theta_deg": 3.0897504078818088,
+        "area_1sd_km2": 419.97693246423256,
+        "center_lng": 114.04637630888143,
+        "center_lat": 22.62420571298941
+      },
+      {
+        "rent_type": "residential",
+        "variant": "eligible_rentweighted",
+        "n_cells": 389,
+        "cx_m": 195410.65734100767,
+        "cy_m": 2499301.6367879556,
+        "major_sd_m": 11604.240879364126,
+        "minor_sd_m": 5799.505395287838,
+        "theta_deg": 10.595748065254497,
+        "area_1sd_km2": 211.42559659373535,
+        "center_lng": 114.03803085894722,
+        "center_lat": 22.573229101488415
+      }
+    ],
+    "center_distances": [
+      {
+        "pair": "commercial-office",
+        "distance_km": 1.286,
+        "d_east_km": -0.924,
+        "d_north_km": -0.895
+      },
+      {
+        "pair": "commercial-residential",
+        "distance_km": 2.208,
+        "d_east_km": 2.189,
+        "d_north_km": 0.288
+      },
+      {
+        "pair": "office-residential",
+        "distance_km": 3.331,
+        "d_east_km": 3.114,
+        "d_north_km": 1.183
+      }
+    ],
+    "correlations": [
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "commercial-office",
+        "n": 170,
+        "rho": 0.2866401074475528,
+        "p": 0.0001508972424080246
+      },
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "commercial-residential",
+        "n": 365,
+        "rho": 0.3139596284553668,
+        "p": 8.602837523966013e-10
+      },
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "office-residential",
+        "n": 278,
+        "rho": 0.4959681910267503,
+        "p": 1.1467164338213326e-18
+      },
+      {
+        "scale_m": 500,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "commercial-office",
+        "n": 11,
+        "rho": 0.10478387094298722,
+        "p": 0.7591405835551854
+      },
+      {
+        "scale_m": 500,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "commercial-residential",
+        "n": 28,
+        "rho": -0.016424856897928462,
+        "p": 0.9338872892026635
+      },
+      {
+        "scale_m": 500,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "office-residential",
+        "n": 11,
+        "rho": 0.6363636363636364,
+        "p": 0.03528698122006228
+      },
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "commercial-office",
+        "n": 125,
+        "rho": 0.3112558364781673,
+        "p": 0.0004106075234777306
+      },
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "commercial-residential",
+        "n": 125,
+        "rho": 0.22741861423399573,
+        "p": 0.01075418777935827
+      },
+      {
+        "scale_m": 500,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "office-residential",
+        "n": 125,
+        "rho": 0.4125303063846753,
+        "p": 1.7480635799565733e-06
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "commercial-office",
+        "n": 178,
+        "rho": 0.384884929163685,
+        "p": 1.1291330922580248e-07
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "commercial-residential",
+        "n": 290,
+        "rho": 0.45552912853285793,
+        "p": 2.905136251180966e-16
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "pairwise_common",
+        "pair": "office-residential",
+        "n": 247,
+        "rho": 0.6369817033352625,
+        "p": 1.6287714386593185e-29
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 2,
+        "scope": "pairwise_common",
+        "pair": "commercial-office",
+        "n": 81,
+        "rho": 0.5385310401964092,
+        "p": 2.1507523825301907e-07
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 2,
+        "scope": "pairwise_common",
+        "pair": "commercial-residential",
+        "n": 145,
+        "rho": 0.4767313700908685,
+        "p": 1.3472837069970522e-09
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 2,
+        "scope": "pairwise_common",
+        "pair": "office-residential",
+        "n": 125,
+        "rho": 0.6244837631210207,
+        "p": 7.144443714578564e-15
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "commercial-office",
+        "n": 34,
+        "rho": 0.41161177781674035,
+        "p": 0.015579624453999196
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "commercial-residential",
+        "n": 80,
+        "rho": 0.37468639523277925,
+        "p": 0.0006166224086645454
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 3,
+        "scope": "pairwise_common",
+        "pair": "office-residential",
+        "n": 62,
+        "rho": 0.6915508003345037,
+        "p": 4.874718456222441e-10
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "commercial-office",
+        "n": 167,
+        "rho": 0.369758026984068,
+        "p": 8.749459663057227e-07
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "commercial-residential",
+        "n": 167,
+        "rho": 0.3449972175598513,
+        "p": 4.975127068206631e-06
+      },
+      {
+        "scale_m": 1000,
+        "min_n": 1,
+        "scope": "three_way_common",
+        "pair": "office-residential",
+        "n": 167,
+        "rho": 0.6082180784517361,
+        "p": 2.843004276771253e-18
+      }
+    ],
+    "typology_thresholds": {
+      "commercial": 156.2321,
+      "office": 54.9,
+      "residential": 62.0
+    },
+    "typology_counts": [
+      {
+        "typology_bits": 7,
+        "typology": "三高",
+        "cells": 36,
+        "share_of_common_pct": 28.8
+      },
+      {
+        "typology_bits": 6,
+        "typology": "商办双高",
+        "cells": 10,
+        "share_of_common_pct": 8.0
+      },
+      {
+        "typology_bits": 5,
+        "typology": "商住双高",
+        "cells": 8,
+        "share_of_common_pct": 6.4
+      },
+      {
+        "typology_bits": 4,
+        "typology": "仅商高",
+        "cells": 12,
+        "share_of_common_pct": 9.6
+      },
+      {
+        "typology_bits": 3,
+        "typology": "办住双高",
+        "cells": 17,
+        "share_of_common_pct": 13.6
+      },
+      {
+        "typology_bits": 2,
+        "typology": "仅办高",
+        "cells": 8,
+        "share_of_common_pct": 6.4
+      },
+      {
+        "typology_bits": 1,
+        "typology": "仅住高",
+        "cells": 12,
+        "share_of_common_pct": 9.6
+      },
+      {
+        "typology_bits": 0,
+        "typology": "三低",
+        "cells": 22,
+        "share_of_common_pct": 17.6
+      }
+    ],
+    "notes": [
+      "点级 Gi* 为统一主口径；格级 Gi* 列作敏感性对照：n>=3 后商业仅57格，BH 校正后无显著格。",
+      "点级显著不等于因果；同址归并后样本量 商业779=办公678=住宅3082 量级不同，热点重叠受样本覆盖影响。",
+      "跨年份单期数据只作近似截面比较，不代表时间变化或迁移。"
+    ],
+    "kde": {
+      "method": "500m有样本格，格值=格内中位租金百分位(0–100)，高斯核，带宽1000/1500/2000m，主带宽1500m，在1708个有样本格心求值并按峰值归一",
+      "bandwidth_sensitivity": [
+        {
+          "rent_type": "commercial",
+          "bandwidth_m": 1000,
+          "peak_gid": "G500_367_4988",
+          "peak_lng": 113.92577,
+          "peak_lat": 22.52553,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 17.1,
+          "surface_spearman_vs_1500": 0.98,
+          "peak_shift_km_vs_1500": 0.71
+        },
+        {
+          "rent_type": "office",
+          "bandwidth_m": 1000,
+          "peak_gid": "G500_394_4991",
+          "peak_lng": 114.05658,
+          "peak_lat": 22.54151,
+          "peak_district": "福田区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 7.79,
+          "surface_spearman_vs_1500": 0.986,
+          "peak_shift_km_vs_1500": 12.51
+        },
+        {
+          "rent_type": "residential",
+          "bandwidth_m": 1000,
+          "peak_gid": "G500_366_4985",
+          "peak_lng": 113.92122,
+          "peak_lat": 22.51191,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 33.14,
+          "surface_spearman_vs_1500": 0.989,
+          "peak_shift_km_vs_1500": 0.5
+        },
+        {
+          "rent_type": "commercial",
+          "bandwidth_m": 1500,
+          "peak_gid": "G500_368_4989",
+          "peak_lng": 113.93053,
+          "peak_lat": 22.53013,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 20.14,
+          "surface_spearman_vs_1500": null,
+          "peak_shift_km_vs_1500": null
+        },
+        {
+          "rent_type": "office",
+          "bandwidth_m": 1500,
+          "peak_gid": "G500_369_4990",
+          "peak_lng": 113.93528,
+          "peak_lat": 22.53474,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 15.46,
+          "surface_spearman_vs_1500": null,
+          "peak_shift_km_vs_1500": null
+        },
+        {
+          "rent_type": "residential",
+          "bandwidth_m": 1500,
+          "peak_gid": "G500_366_4986",
+          "peak_lng": 113.92112,
+          "peak_lat": 22.51642,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 36.94,
+          "surface_spearman_vs_1500": null,
+          "peak_shift_km_vs_1500": null
+        },
+        {
+          "rent_type": "commercial",
+          "bandwidth_m": 2000,
+          "peak_gid": "G500_368_4989",
+          "peak_lng": 113.93053,
+          "peak_lat": 22.53013,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 25.12,
+          "surface_spearman_vs_1500": 0.993,
+          "peak_shift_km_vs_1500": 0.0
+        },
+        {
+          "rent_type": "office",
+          "bandwidth_m": 2000,
+          "peak_gid": "G500_369_4990",
+          "peak_lng": 113.93528,
+          "peak_lat": 22.53474,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 21.6,
+          "surface_spearman_vs_1500": 0.995,
+          "peak_shift_km_vs_1500": 0.0
+        },
+        {
+          "rent_type": "residential",
+          "bandwidth_m": 2000,
+          "peak_gid": "G500_366_4987",
+          "peak_lng": 113.92102,
+          "peak_lat": 22.52093,
+          "peak_district": "南山区",
+          "peak_density_rel": 1.0,
+          "high_area_share_gt0.5_pct": 40.52,
+          "surface_spearman_vs_1500": 0.994,
+          "peak_shift_km_vs_1500": 0.5
+        }
+      ]
+    },
+    "bivariate_lisa": {
+      "method": "500m两类共同样本格(n>=1)，x/y分别取本类格中位租金百分位；KNN k=8(不含自身，行标准化)；I=z_x*(W z_y)；999次置换y，双侧p，BH q<0.05；探索性",
+      "summary": [
+        {
+          "pair": "commercial-office",
+          "label": "商业→办公",
+          "n": 170,
+          "global_bivariate_I": 0.2554,
+          "p_perm_global": 0.0005,
+          "n_HH": 23,
+          "n_LL": 22,
+          "n_HL": 7,
+          "n_LH": 6,
+          "n_not_sig": 112
+        },
+        {
+          "pair": "commercial-residential",
+          "label": "商业→住宅",
+          "n": 365,
+          "global_bivariate_I": 0.3243,
+          "p_perm_global": 0.0005,
+          "n_HH": 35,
+          "n_LL": 56,
+          "n_HL": 11,
+          "n_LH": 17,
+          "n_not_sig": 246
+        },
+        {
+          "pair": "office-residential",
+          "label": "办公→住宅",
+          "n": 278,
+          "global_bivariate_I": 0.4394,
+          "p_perm_global": 0.0005,
+          "n_HH": 26,
+          "n_LL": 32,
+          "n_HL": 0,
+          "n_LH": 6,
+          "n_not_sig": 214
+        }
+      ]
+    }
+  },
+  "population": {
+    "n_high_activity_cells": 342,
+    "high_activity_threshold_day_points": 2818.0,
+    "h4_table": [
+      {
+        "rent_type": "commercial",
+        "n_hot_cells": 47,
+        "n_high_activity_cells": 342,
+        "hot_in_high_activity": 31,
+        "share_of_hot_in_high_activity_pct": 66.0,
+        "hot_rate_high_activity_pct": 9.1,
+        "hot_rate_all_pct": 2.8,
+        "lift": 3.29,
+        "jaccard": 0.087,
+        "median_daypct_hot": 93.2,
+        "median_daypct_cold": 73.3
+      },
+      {
+        "rent_type": "office",
+        "n_hot_cells": 86,
+        "n_high_activity_cells": 342,
+        "hot_in_high_activity": 55,
+        "share_of_hot_in_high_activity_pct": 64.0,
+        "hot_rate_high_activity_pct": 16.1,
+        "hot_rate_all_pct": 5.0,
+        "lift": 3.19,
+        "jaccard": 0.147,
+        "median_daypct_hot": 88.0,
+        "median_daypct_cold": 53.2
+      },
+      {
+        "rent_type": "residential",
+        "n_hot_cells": 271,
+        "n_high_activity_cells": 342,
+        "hot_in_high_activity": 79,
+        "share_of_hot_in_high_activity_pct": 29.2,
+        "hot_rate_high_activity_pct": 23.1,
+        "hot_rate_all_pct": 15.9,
+        "lift": 1.46,
+        "jaccard": 0.148,
+        "median_daypct_hot": 54.5,
+        "median_daypct_cold": 41.9
+      }
+    ],
+    "rise": {
+      "day_rent_rho": {
+        "commercial": [
+          0.276,
+          0.0380007037659448,
+          57,
+          0.1795
+        ],
+        "office": [
+          0.311,
+          0.026443934298795133,
+          51,
+          0.1058
+        ],
+        "residential": [
+          0.063,
+          0.21699280644231844,
+          389,
+          0.434
+        ]
+      },
+      "night_rent_rho": {
+        "commercial": [
+          0.123,
+          0.3633007421110914,
+          57,
+          0.5284
+        ],
+        "office": [
+          0.03,
+          0.8337277722025465,
+          51,
+          0.8337
+        ],
+        "residential": [
+          -0.124,
+          0.014632189780596811,
+          389,
+          0.0585
+        ]
+      },
+      "day_rent_rho_all1": {
+        "commercial": [
+          0.309,
+          4.609179283163419e-13,
+          526,
+          0.0
+        ],
+        "office": [
+          0.35,
+          4.351012811574496e-14,
+          439,
+          0.0
+        ],
+        "residential": [
+          0.093,
+          0.0004473429666515686,
+          1431,
+          0.001
+        ]
+      },
+      "homework_ratio_rho": {
+        "commercial": [
+          0.137,
+          0.34361144449766867,
+          50,
+          0.5284
+        ],
+        "office": [
+          0.501,
+          0.0006265289318521552,
+          43,
+          0.01
+        ],
+        "residential": [
+          0.213,
+          8.052058972655692e-05,
+          338,
+          0.0009
+        ]
+      },
+      "pop_density_rho": {
+        "commercial": [
+          0.03,
+          0.8249897465242908,
+          57,
+          0.88
+        ],
+        "office": [
+          0.377,
+          0.006394422302166284,
+          51,
+          0.0512
+        ],
+        "residential": [
+          0.195,
+          0.00010877701418308748,
+          389,
+          0.0009
+        ]
+      }
+    }
+  },
+  "land_rent": {
+    "land_rent_1km_tests": [
+      {
+        "rent_type": "commercial",
+        "test": "spearman_built_age_vs_rent_1km",
+        "n_1km": 46,
+        "stat": -0.02,
+        "p": 0.8975787041935455,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "kruskal_built_cohort_1km",
+        "n_1km": 49,
+        "stat": 2.808,
+        "p": 0.24565730427392293,
+        "groups": "1980–1995; 1980前已建成; 1995–2005",
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "1km_cohort::1980–1995",
+        "n_1km": 37,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 201.44,
+        "mean": 210.43,
+        "hot_1km": 8.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "1km_cohort::1980前已建成",
+        "n_1km": 3,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 245.42,
+        "mean": 273.69,
+        "hot_1km": 1.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "1km_cohort::1995–2005",
+        "n_1km": 6,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 239.0,
+        "mean": 273.85,
+        "hot_1km": 4.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "1km_cohort::从未建成",
+        "n_1km": 2,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 182.81,
+        "mean": 182.81,
+        "hot_1km": 1.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "1km_cohort::曾建成–2023非建设",
+        "n_1km": 1,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 265.0,
+        "mean": 265.0,
+        "hot_1km": 0.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "commercial",
+        "test": "kruskal_change2_vs_4_1km",
+        "n_1km": 46,
+        "stat": 0.474,
+        "p": 0.49134210290482583,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": 218.0,
+        "median_persist": 201.84
+      },
+      {
+        "rent_type": "office",
+        "test": "spearman_built_age_vs_rent_1km",
+        "n_1km": 38,
+        "stat": 0.01,
+        "p": 0.9507618357482173,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "kruskal_built_cohort_1km",
+        "n_1km": 42,
+        "stat": 1.395,
+        "p": 0.7067131709245376,
+        "groups": "1980–1995; 1980前已建成; 1995–2005; 从未建成",
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "1km_cohort::1980–1995",
+        "n_1km": 25,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 60.0,
+        "mean": 60.65,
+        "hot_1km": 8.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "1km_cohort::1980前已建成",
+        "n_1km": 4,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 63.82,
+        "mean": 67.46,
+        "hot_1km": 4.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "1km_cohort::1995–2005",
+        "n_1km": 9,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 65.1,
+        "mean": 61.67,
+        "hot_1km": 4.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "1km_cohort::从未建成",
+        "n_1km": 3,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 69.9,
+        "mean": 70.0,
+        "hot_1km": 2.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "1km_cohort::曾建成–2023非建设",
+        "n_1km": 1,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 60.0,
+        "mean": 60.0,
+        "hot_1km": 0.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "office",
+        "test": "kruskal_change2_vs_4_1km",
+        "n_1km": 38,
+        "stat": 0.011,
+        "p": 0.917905086988486,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": 64.88,
+        "median_persist": 62.55
+      },
+      {
+        "rent_type": "residential",
+        "test": "spearman_built_age_vs_rent_1km",
+        "n_1km": 205,
+        "stat": 0.032,
+        "p": 0.6457981297550242,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "kruskal_built_cohort_1km",
+        "n_1km": 220,
+        "stat": 4.021,
+        "p": 0.40313307384878916,
+        "groups": "1980–1995; 1980前已建成; 1995–2005; 2005–2013; 从未建成",
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::1980–1995",
+        "n_1km": 163,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 63.75,
+        "mean": 72.48,
+        "hot_1km": 47.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::1980前已建成",
+        "n_1km": 9,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 66.5,
+        "mean": 65.61,
+        "hot_1km": 0.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::1995–2005",
+        "n_1km": 26,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 59.5,
+        "mean": 69.18,
+        "hot_1km": 4.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::2005–2013",
+        "n_1km": 5,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 43.0,
+        "mean": 63.35,
+        "hot_1km": 1.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::2013–2023",
+        "n_1km": 2,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 55.0,
+        "mean": 55.0,
+        "hot_1km": 0.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::从未建成",
+        "n_1km": 13,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 68.0,
+        "mean": 68.65,
+        "hot_1km": 2.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "1km_cohort::曾建成–2023非建设",
+        "n_1km": 2,
+        "stat": null,
+        "p": null,
+        "groups": null,
+        "median": 65.0,
+        "mean": 65.0,
+        "hot_1km": 0.0,
+        "median_new": null,
+        "median_persist": null
+      },
+      {
+        "rent_type": "residential",
+        "test": "kruskal_change2_vs_4_1km",
+        "n_1km": 205,
+        "stat": 1.915,
+        "p": 0.16635840407946284,
+        "groups": null,
+        "median": null,
+        "mean": null,
+        "hot_1km": null,
+        "median_new": 59.0,
+        "median_persist": 64.25
+      }
+    ],
+    "hotspot_by_land_change": [
+      {
+        "rent_type": "commercial",
+        "change_label": "新增建设用地",
+        "eligible_500_cells": 5,
+        "hot_cells": 3,
+        "hot_share_pct": 60.0,
+        "median_rent": 218.0
+      },
+      {
+        "rent_type": "commercial",
+        "change_label": "持续建设用地",
+        "eligible_500_cells": 48,
+        "hot_cells": 13,
+        "hot_share_pct": 27.1,
+        "median_rent": 209.93
+      },
+      {
+        "rent_type": "commercial",
+        "change_label": "持续非建设用地",
+        "eligible_500_cells": 4,
+        "hot_cells": 1,
+        "hot_share_pct": 25.0,
+        "median_rent": 198.75
+      },
+      {
+        "rent_type": "office",
+        "change_label": "新增建设用地",
+        "eligible_500_cells": 13,
+        "hot_cells": 7,
+        "hot_share_pct": 53.8,
+        "median_rent": 64.88
+      },
+      {
+        "rent_type": "office",
+        "change_label": "持续建设用地",
+        "eligible_500_cells": 34,
+        "hot_cells": 11,
+        "hot_share_pct": 32.4,
+        "median_rent": 62.55
+      },
+      {
+        "rent_type": "office",
+        "change_label": "持续非建设用地",
+        "eligible_500_cells": 4,
+        "hot_cells": 2,
+        "hot_share_pct": 50.0,
+        "median_rent": 64.95
+      },
+      {
+        "rent_type": "residential",
+        "change_label": "新增建设用地",
+        "eligible_500_cells": 36,
+        "hot_cells": 7,
+        "hot_share_pct": 19.4,
+        "median_rent": 70.0
+      },
+      {
+        "rent_type": "residential",
+        "change_label": "持续建设用地",
+        "eligible_500_cells": 327,
+        "hot_cells": 80,
+        "hot_share_pct": 24.5,
+        "median_rent": 65.5
+      },
+      {
+        "rent_type": "residential",
+        "change_label": "持续非建设用地",
+        "eligible_500_cells": 19,
+        "hot_cells": 3,
+        "hot_share_pct": 15.8,
+        "median_rent": 68.0
+      }
+    ],
+    "n_1km_units": 737,
+    "notes": [
+      "1km 为土地属性的真实支撑；500m 仅按格心继承，不能当作独立土地观测。",
+      "Kruskal-Wallis 与 Spearman 均为双变量探索性检验，未控制人口、POI、交通等协变量，不构成因果。"
+    ]
+  },
+  "auxiliary": {
+    "residential_attr_spearman": [
+      {
+        "variable": "建筑年份（越新越大）",
+        "n": 2926,
+        "rho": 0.038,
+        "p": 0.042180863220141605
+      },
+      {
+        "variable": "总户数",
+        "n": 2634,
+        "rho": 0.06,
+        "p": 0.002071879793901875
+      },
+      {
+        "variable": "小区得分",
+        "n": 3072,
+        "rho": 0.403,
+        "p": 1.2461158529433633e-120
+      }
+    ],
+    "building_type_median": [
+      {
+        "building_type": "别墅",
+        "n": 52,
+        "median": 103.5,
+        "mean": 121.3
+      },
+      {
+        "building_type": "商住楼",
+        "n": 236,
+        "median": 78.5,
+        "mean": 86.9
+      },
+      {
+        "building_type": "公寓住宅",
+        "n": 2763,
+        "median": 61.0,
+        "mean": 68.1
+      }
+    ],
+    "land_grant_vs_expansion": {
+      "n_intervals": 9,
+      "rho": -0.767,
+      "p": 0.01594401657897401,
+      "note": "仅 10 个观测区间，2013 前后观测间隔不等；描述性对照，不是因果。"
+    }
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "claim": "三类租金均显著正相关；商业、办公集聚高于住宅",
+      "verdict": "不支持（方向相反）",
+      "evidence": "500m Moran：商铺 .024(p=.202)、办公 .345、住宅 .580；1000m 起三类显著；500–2000m 排序住宅>办公>商铺"
+    },
+    {
+      "id": "H2",
+      "claim": "商业与办公热点重叠高于二者各自与住宅",
+      "verdict": "部分支持",
+      "evidence": "k=15：J 商办 .118、商住 .053、办住 .126；商住最低稳健；商办/办住随 k 互换"
+    },
+    {
+      "id": "H3",
+      "claim": "住宅高值更分散、更依赖配套/建筑；商业更依赖人流与路网节点",
+      "verdict": "部分支持",
+      "evidence": "住宅 SDE 最大 344.4km²，与绿地/科教/地铁/得分显著；建筑年份/户数弱；商业路网/地铁方向成立但 BH 不显著；日间活动商业 .28†、住宅 .06"
+    },
+    {
+      "id": "H4",
+      "claim": "人口活动高值区与办公、商业租金热点一致性高于住宅",
+      "verdict": "支持（方向一致）",
+      "evidence": "日间活动前20%格覆盖商铺热点66.0%、办公64.0%、住宅29.2%；提升3.29/3.19/1.46；日间活动–租金ρ=.28/.31/.06"
+    }
+  ],
+  "limitations": [
+    "三类租金为 2023/2024/2025-05 单期截面，非成交价；只作近似截面比较，不能推断时间变化或因果。",
+    "商业 779 位置仅 57 个 500m 可判定格；盐田无商业样本，坪山 9、光明 26；办公坪山 5、光明 23。",
+    "500m 格共享 1km 土地属性（737 个共同有效 1km 格承载 1678 个有效 500m 格）；土地检验在 1km 单元上做。",
+    "手机信令为 2024-06-14—20、1/512 抽样；home/work 为活动主格推断，48% 同格；COV 与人口密度单位未确认。",
+    "POI 2024、AOI 2022、地铁/公交/道路 2025、土地 1980—2023、出让金 1999—2022 与租金时点错配；含规划地铁站。",
+    "Moran/Gi*/Jaccard 对尺度、邻域与样本覆盖敏感；热点重叠与相关均为空间关联，不是因果。"
+  ]
+}

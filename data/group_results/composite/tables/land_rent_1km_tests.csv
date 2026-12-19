@@ -1,0 +1,27 @@
+﻿rent_type,test,n_1km,stat,p,groups,median,mean,hot_1km,median_new,median_persist
+commercial,spearman_built_age_vs_rent_1km,46,-0.02,0.8975787041935455,,,,,,
+commercial,kruskal_built_cohort_1km,49,2.808,0.24565730427392293,1980–1995; 1980前已建成; 1995–2005,,,,,
+commercial,1km_cohort::1980–1995,37,,,,201.44,210.43,8.0,,
+commercial,1km_cohort::1980前已建成,3,,,,245.42,273.69,1.0,,
+commercial,1km_cohort::1995–2005,6,,,,239.0,273.85,4.0,,
+commercial,1km_cohort::从未建成,2,,,,182.81,182.81,1.0,,
+commercial,1km_cohort::曾建成–2023非建设,1,,,,265.0,265.0,0.0,,
+commercial,kruskal_change2_vs_4_1km,46,0.474,0.49134210290482583,,,,,218.0,201.84
+office,spearman_built_age_vs_rent_1km,38,0.01,0.9507618357482173,,,,,,
+office,kruskal_built_cohort_1km,42,1.395,0.7067131709245376,1980–1995; 1980前已建成; 1995–2005; 从未建成,,,,,
+office,1km_cohort::1980–1995,25,,,,60.0,60.65,8.0,,
+office,1km_cohort::1980前已建成,4,,,,63.82,67.46,4.0,,
+office,1km_cohort::1995–2005,9,,,,65.1,61.67,4.0,,
+office,1km_cohort::从未建成,3,,,,69.9,70.0,2.0,,
+office,1km_cohort::曾建成–2023非建设,1,,,,60.0,60.0,0.0,,
+office,kruskal_change2_vs_4_1km,38,0.011,0.917905086988486,,,,,64.88,62.55
+residential,spearman_built_age_vs_rent_1km,205,0.032,0.6457981297550242,,,,,,
+residential,kruskal_built_cohort_1km,220,4.021,0.40313307384878916,1980–1995; 1980前已建成; 1995–2005; 2005–2013; 从未建成,,,,,
+residential,1km_cohort::1980–1995,163,,,,63.75,72.48,47.0,,
+residential,1km_cohort::1980前已建成,9,,,,66.5,65.61,0.0,,
+residential,1km_cohort::1995–2005,26,,,,59.5,69.18,4.0,,
+residential,1km_cohort::2005–2013,5,,,,43.0,63.35,1.0,,
+residential,1km_cohort::2013–2023,2,,,,55.0,55.0,0.0,,
+residential,1km_cohort::从未建成,13,,,,68.0,68.65,2.0,,
+residential,1km_cohort::曾建成–2023非建设,2,,,,65.0,65.0,0.0,,
+residential,kruskal_change2_vs_4_1km,205,1.915,0.16635840407946284,,,,,59.0,64.25

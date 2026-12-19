@@ -1,0 +1,10 @@
+﻿rent_type,change_label,eligible_500_cells,hot_cells,hot_share_pct,median_rent
+commercial,新增建设用地,5,3,60.0,218.0
+commercial,持续建设用地,48,13,27.1,209.93
+commercial,持续非建设用地,4,1,25.0,198.75
+office,新增建设用地,13,7,53.8,64.88
+office,持续建设用地,34,11,32.4,62.55
+office,持续非建设用地,4,2,50.0,64.95
+residential,新增建设用地,36,7,19.4,70.0
+residential,持续建设用地,327,80,24.5,65.5
+residential,持续非建设用地,19,3,15.8,68.0

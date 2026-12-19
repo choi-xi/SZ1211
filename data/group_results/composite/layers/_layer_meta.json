@@ -1,0 +1,321 @@
+[
+  {
+    "path": "layers/grid500_commercial.geojson",
+    "type": "geojson",
+    "label": "500m 格网中位租金（商铺，2023）",
+    "legend": [
+      {
+        "label": "<151 元/㎡·月",
+        "color": "#F7E6D6"
+      },
+      {
+        "label": "151–179 元/㎡·月",
+        "color": "#F0C5A3"
+      },
+      {
+        "label": "179–250 元/㎡·月",
+        "color": "#E49B73"
+      },
+      {
+        "label": "250–306 元/㎡·月",
+        "color": "#CB6A45"
+      },
+      {
+        "label": "≥306 元/㎡·月",
+        "color": "#9E3B27"
+      },
+      {
+        "label": "样本不足(<3)",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/grid500_office.geojson",
+    "type": "geojson",
+    "label": "500m 格网中位租金（办公，2024）",
+    "legend": [
+      {
+        "label": "<46 元/㎡·月",
+        "color": "#E6EFF9"
+      },
+      {
+        "label": "46–60 元/㎡·月",
+        "color": "#BCD5EC"
+      },
+      {
+        "label": "60–65 元/㎡·月",
+        "color": "#80B1DB"
+      },
+      {
+        "label": "65–80 元/㎡·月",
+        "color": "#4B83B8"
+      },
+      {
+        "label": "≥80 元/㎡·月",
+        "color": "#24587F"
+      },
+      {
+        "label": "样本不足(<3)",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/grid500_residential.geojson",
+    "type": "geojson",
+    "label": "500m 格网中位租金（住宅，2025）",
+    "legend": [
+      {
+        "label": "<51 元/㎡·月",
+        "color": "#E3F1E8"
+      },
+      {
+        "label": "51–60 元/㎡·月",
+        "color": "#B9DEC7"
+      },
+      {
+        "label": "60–74 元/㎡·月",
+        "color": "#84C4A1"
+      },
+      {
+        "label": "74–93 元/㎡·月",
+        "color": "#4E9E78"
+      },
+      {
+        "label": "≥93 元/㎡·月",
+        "color": "#286B4F"
+      },
+      {
+        "label": "样本不足(<3)",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspots_commercial.geojson",
+    "type": "geojson",
+    "label": "热点/冷点格网（商铺，点级 Gi* 汇总）",
+    "legend": [
+      {
+        "label": "热点格（≥1个显著热点）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "冷点格（≥1个显著冷点）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspots_office.geojson",
+    "type": "geojson",
+    "label": "热点/冷点格网（办公，点级 Gi* 汇总）",
+    "legend": [
+      {
+        "label": "热点格（≥1个显著热点）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "冷点格（≥1个显著冷点）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspots_residential.geojson",
+    "type": "geojson",
+    "label": "热点/冷点格网（住宅，点级 Gi* 汇总）",
+    "legend": [
+      {
+        "label": "热点格（≥1个显著热点）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "冷点格（≥1个显著冷点）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#C3CAD1"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspot_points_commercial.geojson",
+    "type": "geojson",
+    "label": "点级 Gi* 热点/冷点（商铺，KNN k=15，BH）",
+    "legend": [
+      {
+        "label": "显著热点（q<0.05, z>0）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "显著冷点（q<0.05, z<0）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#B9C3CC"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspot_points_office.geojson",
+    "type": "geojson",
+    "label": "点级 Gi* 热点/冷点（办公，KNN k=15，BH）",
+    "legend": [
+      {
+        "label": "显著热点（q<0.05, z>0）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "显著冷点（q<0.05, z<0）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#B9C3CC"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspot_points_residential.geojson",
+    "type": "geojson",
+    "label": "点级 Gi* 热点/冷点（住宅，KNN k=15，BH）",
+    "legend": [
+      {
+        "label": "显著热点（q<0.05, z>0）",
+        "color": "#BD263C"
+      },
+      {
+        "label": "显著冷点（q<0.05, z<0）",
+        "color": "#21599A"
+      },
+      {
+        "label": "不显著",
+        "color": "#B9C3CC"
+      }
+    ]
+  },
+  {
+    "path": "layers/hotspot_overlap.geojson",
+    "type": "geojson",
+    "label": "三类热点格叠合（按热点组合着色）",
+    "legend": [
+      {
+        "label": "三高（8格）",
+        "color": "#8E2440"
+      },
+      {
+        "label": "商办双高（6格）",
+        "color": "#7A5AA6"
+      },
+      {
+        "label": "商住双高（8格）",
+        "color": "#C2685F"
+      },
+      {
+        "label": "仅商高（25格）",
+        "color": "#D98A4A"
+      },
+      {
+        "label": "办住双高（32格）",
+        "color": "#4C8C99"
+      },
+      {
+        "label": "仅办高（40格）",
+        "color": "#4277B0"
+      },
+      {
+        "label": "仅住高（223格）",
+        "color": "#4C9A73"
+      }
+    ]
+  },
+  {
+    "path": "layers/typology.geojson",
+    "type": "geojson",
+    "label": "三类租金高/低组合类型学（三类均有样本的 125 格）",
+    "legend": [
+      {
+        "label": "三高（36格）",
+        "color": "#8E2440"
+      },
+      {
+        "label": "商办双高（10格）",
+        "color": "#7A5AA6"
+      },
+      {
+        "label": "商住双高（8格）",
+        "color": "#C2685F"
+      },
+      {
+        "label": "仅商高（12格）",
+        "color": "#D98A4A"
+      },
+      {
+        "label": "办住双高（17格）",
+        "color": "#4C8C99"
+      },
+      {
+        "label": "仅办高（8格）",
+        "color": "#4277B0"
+      },
+      {
+        "label": "仅住高（12格）",
+        "color": "#4C9A73"
+      },
+      {
+        "label": "三低（22格）",
+        "color": "#B9C2C9"
+      }
+    ]
+  },
+  {
+    "path": "layers/centers.geojson",
+    "type": "geojson",
+    "label": "三类租金加权重心（500m 格中位租金加权）",
+    "legend": [
+      {
+        "label": "商铺租金重心",
+        "color": "#C95B3C"
+      },
+      {
+        "label": "办公租金重心",
+        "color": "#2F6DB3"
+      },
+      {
+        "label": "住宅租金重心",
+        "color": "#2E8B67"
+      }
+    ]
+  },
+  {
+    "path": "layers/sde_ellipses.geojson",
+    "type": "geojson",
+    "label": "三类租金 1σ 标准差椭圆",
+    "legend": [
+      {
+        "label": "商铺 1σ 椭圆",
+        "color": "#C95B3C"
+      },
+      {
+        "label": "办公 1σ 椭圆",
+        "color": "#2F6DB3"
+      },
+      {
+        "label": "住宅 1σ 椭圆",
+        "color": "#2E8B67"
+      }
+    ]
+  }
+]

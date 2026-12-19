@@ -8,7 +8,11 @@
     "origin": "E0=N0=0 in EPSG:32650; i=floor(E/500), j=floor(N/500)",
     "grid_id": "G500_{i}_{j}",
     "value": "格内同址归并位置租金的中位数",
-    "min_n_eligible": 3,
+    "min_n_main": 1,
+    "platform_n_options": [1, 2, 3, 4, 5],
+    "platform_n_default": 1,
+    "min_n_optional_eligible": 3,
+    "n_note": "主分析不再以 n>=3 剔除；n=1 使用全部有样本格。平台可选 n（默认1）；n 仅影响格级计数、Moran 与地图筛选，点级 Gi* 不受影响。",
     "sensitivity_cells_m": [
       250,
       500,
@@ -47,7 +51,7 @@
       25
     ],
     "grid_gi": {
-      "unit": "500m eligible cells n>=3",
+      "unit": "500m all sample cells n>=1 (platform n optional)",
       "k": [
         6,
         8,
@@ -60,7 +64,7 @@
     }
   },
   "global_moran": {
-    "unit": "500m eligible cells (n>=3)",
+    "unit": "500m all sample cells (n>=1); platform n optional (default 1)",
     "k": 8,
     "self_weight": false,
     "weights": "binary, row-standardised",
@@ -96,7 +100,7 @@
   },
   "centres_sde": {
     "unit": "500m cells with n>=1",
-    "weights": "cell median rent (primary); sensitivity: percentile weights, equal weights, eligible cells",
+    "weights": "cell median rent (primary, all n>=1); sensitivity: percentile weights, equal weights, n>=3 cells (optional)",
     "ellipse": "1-sigma weighted covariance ellipse",
     "primary_variant": "primary_rentweighted"
   },
@@ -201,10 +205,10 @@
     "sensitivity": [
       "500m three-way common cells n>=1",
       "1000m pairwise n>=1",
-      "1000m pairwise n>=3",
+      "1000m pairwise n>=3 (optional threshold comparison)",
       "1000m three-way n>=1"
     ],
-    "note": "500m n>=3 pairwise sample too small (11/28/11) and is reported only as unstable sensitivity"
+    "note": "500m n>=3 pairwise sample is small (11/28/11) and is only an optional platform-threshold comparison; main correlation uses n>=1."
   },
   "bivariate_lisa": {
     "unit": "500m pairwise common cells n>=1",
@@ -229,7 +233,7 @@
     "mapping": "500m cell centroid -> containing 1km pixel (row1/col1); valid mask 1941 cells",
     "age": "first_built_year = earliest observed year with class 51/52/53; built_age_2023 = 2023 - first_built_year",
     "change": "change.tif 1=persistent non-built, 2=new built, 3=lost built, 4=persistent built (2000->2023)",
-    "tests": "Spearman built_age vs 1km rent; Kruskal-Wallis across built cohorts / change 2 vs 4; all exploratory and unadjusted for covariates",
+    "tests": "Spearman built_age vs 1km rent; Kruskal-Wallis across built cohorts / change 2 vs 4; 1km rent is median of all 500m sample cells (n>=1), no n>=3 filter; all exploratory and unadjusted for covariates",
     "market": "land_grant_annual.csv research-adopted series (24 years 1999—2022; 11 revised years); 2013 exploratory pivot"
   },
   "population": {

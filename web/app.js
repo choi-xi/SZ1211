@@ -970,6 +970,78 @@ function marketResearchPanel(y){
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
 function groupTabs(id){return id==="composite"?"":`<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
 function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>showGroup(b.dataset.group))}
+function compositeMd(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
+async function renderComposite(d,gen,refresh){
+    const meta=d.metadata,ui=meta.composite_ui||{},images=d.artifacts.filter(a=>a.type==="image");
+    const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path)));
+    const imgCard=(item,cls="")=>{
+        const a=images.find(x=>x.path===item.path);if(!a)return "";
+        return `<figure class="cq-fig ${cls}"><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label||item.note||"")}" loading="lazy"><figcaption>${esc(item.note||a.label||"")}</figcaption></figure>`;
+    };
+    const featured=(ui.featured_images||[]).map(x=>imgCard(x)).join("");
+    const more=(ui.more_images||[]).map(x=>imgCard(x)).join("");
+    const hidden=new Set(ui.hide_artifacts||[]);
+    const visible=d.artifacts.filter(a=>!hidden.has(a.path));
+    const g1=maps.filter(a=>/^layers\/(grid500_|hotspots_)/.test(a.path));
+    const g2=maps.filter(a=>a.path.startsWith("layers/hotspot_points_"));
+    const g3=maps.filter(a=>!g1.includes(a)&&!g2.includes(a));
+    const opts=arr=>arr.map(a=>`<option value="${maps.indexOf(a)}">${esc(a.label)}</option>`).join("");
+    const layerSelect=`<div class="form cq-control"><label><span class="layer-label-row">研究图层${qmText("格网与热点格网图随 n 过滤（保留格内位置数≥n 的格）；点级 Gi*、中心、类型学与叠合图不随 n 过滤。","图层与 n")}</span><select id="group-layer"><optgroup label="格网与热点（随 n 过滤）">${opts(g1)}</optgroup>${g2.length?`<optgroup label="点级 Gi*（不随 n 过滤）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层（不随 n 过滤）">${opts(g3)}</optgroup>`:""}</select></label></div>`;
+    const nOptions=(ui.n_options||[1,2,3,4,5]).map(v=>`<option value="${v}"${v===Number(ui.n_default||1)?" selected":""}>n = ${v}${v===1?"（默认 · 全部有样本格）":v===3?"（原 n≥3 口径，仅对照）":""}</option>`).join("");
+    const nSelect=`<div class="form cq-control"><label><span class="layer-label-row">样本门槛 n${qmText(ui.n_note||"","样本门槛 n")}</span><select id="composite-n">${nOptions}</select></label></div>`;
+    $("panel-content").innerHTML=`
+        <div class="cq-thesis"><div class="cq-kicker">综合分析 · 统一 500 m 格网</div><div class="cq-thesis-text">${esc(ui.thesis||"")}</div></div>
+        <div class="cq-hero">${(ui.hero_stats||[]).map(s=>`<div class="cq-hero-card"><small>${esc(s.label)}</small><strong>${esc(s.value)}</strong><span>${esc(s.sub||"")}</span></div>`).join("")}</div>
+        <div class="cq-controls">${layerSelect}${nSelect}</div>
+        <div id="composite-n-stats" class="cq-nstats"><small>正在读取 n 阈值数据…</small></div>
+        <div class="cq-section-head"><h3>四条判断</h3><small>先看结论，再看证据</small></div>
+        <div class="cq-verdicts">${(ui.verdicts||[]).map(v=>`<div class="cq-verdict ${v.tone==="support"?"support":"partial"}"><div><b>${esc(v.id)}</b> ${esc(v.label)}</div><strong>${esc(v.verdict)}</strong></div>`).join("")}</div>
+        <div class="cq-section-head"><h3>核心发现</h3><small>主口径 n=1 · 全部有样本格</small></div>
+        <div class="cq-findings">${d.findings.map(f=>`<div class="cq-finding">${compositeMd(f)}</div>`).join("")}</div>
+        <div class="cq-section-head"><h3>关键证据</h3><small>格局 → 热点 → 带宽 → 活动</small></div>
+        <div class="cq-evidence">${featured}</div>
+        <details class="cq-more"><summary>更多图表（${(ui.more_images||[]).length} 幅）</summary><div class="cq-evidence cq-more-grid">${more}</div></details>
+        <details class="cq-more"><summary>全部成果文件（${visible.length} 项；含图层、表格、图与摘要）</summary><div class="cq-links">${visible.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div></details>
+        <details class="cq-more"><summary>数据来源、方法与局限</summary><p><b>来源：</b>${esc(meta.source)}</p><p><b>方法：</b>${esc(meta.method)}</p><p><b>单位与坐标：</b>${esc(meta.unit)} · ${esc(meta.crs)}</p>${note(meta.limitations)}</details>
+        ${refresh}`;
+    mapTitle("综合分析",d.name,meta.period);
+    bindQm($("panel-content"));
+    const nsel=$("composite-n"),nbox=$("composite-n-stats"),layerSel=$("group-layer");
+    let currentN=Number(ui.n_default||1),selection=0,sweep=null;
+    const kLabel={commercial:"商铺",office:"办公",residential:"住宅"};
+    function showN(rec){
+        if(!rec)return;
+        const m=rec.moran||{};
+        const one=k=>{const z=m[k];return z?`Moran ${z.I.toFixed(3)} · ${z.p<0.001?"p<0.001":"p="+z.p.toFixed(3)}`:"样本过少，未计算 Moran";};
+        nbox.innerHTML=[
+            ["commercial","商铺"],["office","办公"],["residential","住宅"]
+        ].map(([k,lab])=>`<div class="cq-ncard"><small>${lab} · n≥${rec.n}</small><strong>${rec.cells[k]} 格</strong><span>${one(k)}</span></div>`).join("")
+            +`<div class="cq-ncard cq-ncommon"><small>三类共同 · n≥${rec.n}</small><strong>${rec.common} 格</strong><span>${rec.n===1?"主口径：所有有样本格":rec.n===3?"原 n≥3 高门槛对照":"仅保留位置较多的格"}</span></div>`;
+    }
+    async function selectMap(value){
+        const request=++selection,a=maps[Number(value)];if(!a)return;
+        const fc=await geo(a.url);if(gen!==groupGeneration||request!==selection)return;
+        const pick=[];let hasN=false;
+        for(const f of fc.features||[]){const p=f.properties||{};const v=Number.isFinite(Number(p.n))?Number(p.n):Number.isFinite(Number(p.n_points))?Number(p.n_points):null;if(v!==null){hasN=true;if(v<currentN)continue}pick.push(f)}
+        const key="__composite_n"+currentN+"__:"+a.url;
+        if(hasN)geoCache.set(key,Promise.resolve({...fc,features:pick}));
+        groupLegend=(a.legend&&a.legend.length)?a.legend:[{label:a.label,color:"#f1d7a5"}];
+        groupLegendTitle=a.label+(hasN?`（当前 n≥${currentN}，${pick.length} 格）`:"");
+        const ok=await renderMap("maps/boundary.geojson","group",hasN?key:a.url,false);
+        if(gen!==groupGeneration||request!==selection)return;
+        if(!ok)toast("研究图层未加载完成，保留上次地图");
+    }
+    layerSel.onchange=()=>selectMap(layerSel.value).catch(e=>toast(e.message));
+    nsel.onchange=async()=>{
+        currentN=Number(nsel.value);
+        if(sweep)showN(sweep.sweep.find(x=>x.n===currentN));
+        await selectMap(layerSel.value).catch(e=>toast(e.message));
+    };
+    const nArt=d.artifacts.find(a=>a.path===(ui.n_sweep||"tables/n_sweep.json"));
+    try{if(nArt){sweep=await (await fetch(nArt.url)).json();showN(sweep.sweep.find(x=>x.n===currentN))}}catch(e){nbox.innerHTML=note("n 阈值数据读取失败："+e.message)}
+    await selectMap(layerSel.value);
+    const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup("composite",{refresh:true});
+}
 async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
     stopRentClusters();groupLegendTitle="";
     groupMode=id;const gen=++groupGeneration;groupLegend=[];
@@ -995,6 +1067,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
         }else{
             const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
+            if(id==="composite"&&meta.composite_ui){await renderComposite(d,gen,refresh);return}
             const points=maps.find(a=>a.path==="layers/points.geojson");
             const thresholds=meta.rent_thresholds;
             const clusterReady=!!points&&id!=="composite"&&Array.isArray(thresholds)&&[4,5].includes(thresholds.length)&&thresholds.every((n,i)=>Number.isFinite(n)&&(i===0||n>thresholds[i-1]));

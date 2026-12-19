@@ -37,7 +37,12 @@
       "office": 439,
       "residential": 1431
     },
-    "cells_eligible_500m": {
+    "cells_n1_500m": {
+      "commercial": 526,
+      "office": 439,
+      "residential": 1431
+    },
+    "cells_n3_500m": {
       "commercial": 57,
       "office": 51,
       "residential": 389
@@ -45,15 +50,155 @@
     "common_n1": 125,
     "common_n3": 4
   },
-  "hotspot_definition": "点级 Getis-Ord Gi*：KNN k=15（含自身，二元权重，行标准化），双侧正态 p，BH-FDR q<0.05，q<0.05 且 z>0 为热点、z<0 为冷点；格内至少 1 个显著热点点的 500 m 格记为热点格。敏感性：点级 k=8/25；格级 Gi*（n≥3、k=6/8/12）。",
+  "hotspot_definition": "点级 Getis-Ord Gi*：KNN k=15（含自身，二元权重，行标准化），双侧正态 p，BH-FDR q<0.05，q<0.05 且 z>0 为热点、z<0 为冷点；格内至少 1 个显著热点点的 500 m 格记为热点格。敏感性：点级 k=8/25；格级 Gi*（n≥1 全部有样本格、k=6/8/12）。",
   "kde_definition": "统一 500 m 格网上的租金加权 KDE：权重=格中位租金在类型内的百分位（0–100），高斯核 1/(2πh²)exp(-d²/2h²)，同一 1,708 个 500 m 有样本格心。**统一的是格网，不是带宽**：各类型在自身交付候选中用 30 次重复 5 折 CV 的租金加权对数密度独立选优（候选并集+加密 14 档 510–1600 m），采用商铺 1,020 m、办公 1,020 m、住宅 800 m；原交付办公主 765 m 在统一权重下 CV 低于 1,020 m（−20.100 vs −20.065），住宅 800 m 被 CV 确认，商业原无 KDE。800 m 仅作对照。相对密度=密度/峰值；高密度区=相对密度≥0.5 峰值（分母 1,708 个有租金样本格，不是全市面积）；KDE 无 p 值，不称热点，不替代 Gi*。",
   "scale": "基本分析单元 500 m × 500 m（EPSG:32650）；尺度敏感性 250 / 500 / 1,000 / 2,000 m。",
   "valid_samples": {
     "unique_locations_total": 4539,
     "cells_any": 1708,
-    "eligible_n3": 497
+    "cells_n1": {
+      "commercial": 526,
+      "office": 439,
+      "residential": 1431
+    },
+    "cells_n3_optional": 497
   },
-  "limitations": "三类租金为不同年份单期挂牌/报价，非成交价；商业样本稀疏（57 个可判定格）；办公同址归并前后热点差异大；手机信令为 1/512 抽样与模态主格，48% 同格；COV/人口密度单位未确认；土地 1km 支撑且 12 期不连续，2013—2015 面积下降待复核；POI/AOI/交通/土地时点错配；空间统计对尺度、邻域与覆盖敏感，相关非因果。KDE 带宽按类型 CV 选择（商/办 1020、住 800m），但 CV 平台较平（960–1020m 差<0.002）、bootstrap 峰值同区率仅 0.625–0.800；KDE 无 p 值、不等同 Gi* 热点。",
+  "n_threshold": {
+    "default": 1,
+    "options": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sweep": "tables/n_sweep.json",
+    "note": "主分析不设 n<3 限制，n=1=全部有样本格。平台用户可调 n；n 仅影响 500m 格级样本（计数、格级 Moran、地图/热点格筛选），点级 Gi* 不受影响。"
+  },
+  "composite_ui": {
+    "version": 2,
+    "thesis": "统一 500 m 格网：办公与住宅高值同源，商业相对独立；日间活动与商办热点高度共位，土地时序只是弱背景。",
+    "hero_stats": [
+      {
+        "label": "同址位置",
+        "value": "4,539",
+        "sub": "商铺 779 · 办公 678 · 住宅 3,082"
+      },
+      {
+        "label": "500 m 有样本格",
+        "value": "1,708",
+        "sub": "三类共同 125 格 · 主口径 n≥1"
+      },
+      {
+        "label": "KDE 带宽",
+        "value": "1,020 / 1,020 / 800 m",
+        "sub": "商铺 / 办公 / 住宅 · 按类型 CV 选带"
+      }
+    ],
+    "n_default": 1,
+    "n_options": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "n_sweep": "tables/n_sweep.json",
+    "n_note": "n=1 为全部有样本格（主口径）；调高 n 只保留位置更多的格，查看格级 Moran 与地图的稳健性；点级 Gi* 不受 n 影响。n≥4 时商业/办公格数≤30，估计不稳定。",
+    "verdicts": [
+      {
+        "id": "H1",
+        "label": "三类均显著；商业、办公集聚高于住宅",
+        "verdict": "部分支持",
+        "tone": "partial"
+      },
+      {
+        "id": "H2",
+        "label": "商办热点重叠高于各自与住宅",
+        "verdict": "部分支持",
+        "tone": "partial"
+      },
+      {
+        "id": "H3",
+        "label": "住宅更分散、重配套；商业更依赖人流与路网",
+        "verdict": "部分支持",
+        "tone": "partial"
+      },
+      {
+        "id": "H4",
+        "label": "人口活动高值区与商办热点更一致",
+        "verdict": "支持",
+        "tone": "support"
+      }
+    ],
+    "featured_images": [
+      {
+        "path": "figs/moran_scale.png",
+        "note": "四套尺度三类均显著；500 m：办公 0.568 > 住宅 0.561 > 商业 0.222。"
+      },
+      {
+        "path": "figs/hotspot_overlap.png",
+        "note": "商住热点重叠最低（J=0.053）且稳健；商办 0.118、办住 0.126。"
+      },
+      {
+        "path": "figs/kde_bandwidth_cv.png",
+        "note": "按类型 CV 选带：商铺/办公 1,020 m、住宅 800 m；不统一带宽。"
+      },
+      {
+        "path": "figs/activity_hotspot.png",
+        "note": "高活动格覆盖商办热点 66.0% / 64.0%，住宅仅 29.2%。"
+      }
+    ],
+    "more_images": [
+      {
+        "path": "figs/centers_sde.png",
+        "note": "三类重心与 1σ 标准差椭圆"
+      },
+      {
+        "path": "figs/typology.png",
+        "note": "三类高低组合类型学（125 格）"
+      },
+      {
+        "path": "figs/built_metro_gradient.png",
+        "note": "地铁距离—租金梯度"
+      },
+      {
+        "path": "figs/kde_bandwidth_higharea.png",
+        "note": "KDE 高密度区占比随带宽变化"
+      },
+      {
+        "path": "figs/land_cohort.png",
+        "note": "开发时长与相对租金指数"
+      },
+      {
+        "path": "figs/land_market.png",
+        "note": "土地出让金年度序列"
+      },
+      {
+        "path": "figs/land_change.png",
+        "note": "2000—2023 建设用地变化"
+      }
+    ],
+    "map_layers": [
+      "layers/grid500_commercial.geojson",
+      "layers/grid500_office.geojson",
+      "layers/grid500_residential.geojson",
+      "layers/hotspots_commercial.geojson",
+      "layers/hotspots_office.geojson",
+      "layers/hotspots_residential.geojson",
+      "layers/hotspot_points_commercial.geojson",
+      "layers/hotspot_points_office.geojson",
+      "layers/hotspot_points_residential.geojson",
+      "layers/hotspot_overlap.geojson",
+      "layers/typology.geojson",
+      "layers/centers.geojson",
+      "layers/sde_ellipses.geojson"
+    ],
+    "hide_artifacts": [
+      "tables/n_sweep.json"
+    ]
+  },
+  "limitations": "三类租金为不同年份单期挂牌/报价，非成交价；商业样本稀疏（526 个 500m 有样本格，其中 391 格仅 1 个位置），不设 n≥3 门槛但单点格噪声大；办公同址归并前后热点差异大；手机信令为 1/512 抽样与模态主格，48% 同格；COV/人口密度单位未确认；土地 1km 支撑且 12 期不连续，2013—2015 面积下降待复核；POI/AOI/交通/土地时点错配；空间统计对尺度、邻域与 n 门槛敏感（平台可选 n，默认 1），相关非因果。KDE 带宽按类型 CV 选择（商/办 1020、住 800m），但 CV 平台较平（960–1020m 差<0.002）、bootstrap 峰值同区率仅 0.625–0.800；KDE 无 p 值、不等同 Gi* 热点。",
   "related_files": {
     "manifest": "manifest.json",
     "summary": "summary.json",
@@ -66,5 +211,5 @@
     "tables": "tables/",
     "figs": "figs/"
   },
-  "generated_at": "2026-12-19 22:38:21"
+  "generated_at": "2026-12-19 23:59:38"
 }

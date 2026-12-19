@@ -47,11 +47,26 @@ def main():
     check(counts == {"residential": 3082, "commercial": 779, "office": 678}, f"unified locations={counts}")
     g = pd.read_csv(COMP / "tables/grid500_eligible_summary.csv")
     check(len(g) == 3 and g["cells_eligible_n_ge_3"].sum() == 497, "eligible cells total 497")
+    check(g["cells_any"].sum() == 2396, "all sample cells sum 526+439+1431=2396")
+    ui = man["metadata"].get("composite_ui", {})
+    check(ui.get("n_default") == 1 and ui.get("n_options") == [1, 2, 3, 4, 5], "composite_ui n default 1 / options 1-5")
+    check(any(a["path"] == "tables/n_sweep.json" for a in man["artifacts"]), "n_sweep artifact registered")
+    sweat = json.loads((COMP / "tables/n_sweep.json").read_text(encoding="utf-8"))
+    s1 = [r for r in sweat["sweep"] if r["n"] == 1][0]
+    s3 = [r for r in sweat["sweep"] if r["n"] == 3][0]
+    check(s1["cells"] == {"commercial": 526, "office": 439, "residential": 1431} and s1["common"] == 125,
+          f"n=1 sample counts {s1['cells']} common={s1['common']}")
+    check(abs(s1["moran"]["commercial"]["I"] - 0.222) < 0.002 and abs(s1["moran"]["office"]["I"] - 0.568) < 0.002
+          and abs(s1["moran"]["residential"]["I"] - 0.561) < 0.002 and s1["moran"]["commercial"]["p"] < 0.001,
+          "n=1 Moran .222/.568/.561 all significant")
+    check(s3["cells"] == {"commercial": 57, "office": 51, "residential": 389} and s3["moran"]["commercial"]["p"] > 0.05,
+          "n=3 optional comparison retains commercial non-significance")
 
     # 用平台内置 composite_tools 复算（只读原 points.geojson）
     sys.path.insert(0, str(COMP))
     import composite_tools as ct  # noqa
-    res = ct.analyze_spatial_relationship(parameters={"cell_m": 500, "min_n": 3, "k": 15})
+    res = ct.analyze_spatial_relationship(parameters={"cell_m": 500, "min_n": 1, "k": 15})
+    check(res["parameters"]["min_n"] == 1, f"tool default min_n=1 (got {res['parameters']['min_n']})")
     check(res["ok"] and res["n_locations"] == 4539 and res["n_cells"] == 1708,
           f"recompute locations={res['n_locations']} cells={res['n_cells']}")
     cc = res["counts"]

@@ -6,9 +6,9 @@
 + 点级 Getis-Ord Gi* k=15 + BH q<0.05）重算三类租金综合比较；不读取任何模拟数据。
 
 对外函数：
-  build_unified_grid(cell_m=500, min_n=3) -> pandas.DataFrame
+build_unified_grid(cell_m=500, min_n=1) -> pandas.DataFrame
   point_gistar(points, k=15, seed=1211) -> pandas.DataFrame
-  hotspot_overlap_summary(grid, points_gi, min_n=3) -> pandas.DataFrame
+hotspot_overlap_summary(grid, points_gi, min_n=1) -> pandas.DataFrame
   analyze_spatial_relationship(rent_artifacts=None, historical_change_path=None,
                                region_id="all", output_dir=None, parameters=None) -> dict
   run_tool(name, arguments) -> dict   # 给 6 号 Function Calling 适配用
@@ -74,10 +74,11 @@ def _load_points(repo: Path) -> pd.DataFrame:
     return pts
 
 
-def build_unified_grid(cell_m: float = 500.0, min_n: int = 3, repo: Path | None = None) -> pd.DataFrame:
+def build_unified_grid(cell_m: float = 500.0, min_n: int = 1, repo: Path | None = None) -> pd.DataFrame:
     """同址归并点位 → 统一米制格网（宽表，每格一行）。
 
-    列：i,j,gid,lng,lat, 每类 n/median/mean/q25/q75/min/max/eligible，common_n1, common_n3。
+    列：i,j,gid,lng,lat, 每类 n/median/mean/q25/q75/min/max/eligible，common_n1, common_n3, common_min_n。
+    主口径 min_n=1（全部有样本格）；min_n=3 仅作用户可选对照。
     """
     repo = repo or find_repo()
     pts = _load_points(repo)
@@ -100,7 +101,8 @@ def build_unified_grid(cell_m: float = 500.0, min_n: int = 3, repo: Path | None 
     for k in KINDS:
         out[f"{k[:3]}_eligible"] = out[f"{k[:3]}_n"] >= min_n
     out["common_n1"] = out[[f"{k[:3]}_n" for k in KINDS]].notna().all(axis=1)
-    out["common_n3"] = out[[f"{k[:3]}_eligible" for k in KINDS]].all(axis=1)
+    out["common_n3"] = out[[f"{k[:3]}_n" for k in KINDS]].ge(3).all(axis=1)
+    out["common_min_n"] = out[[f"{k[:3]}_eligible" for k in KINDS]].all(axis=1)
     return out.sort_values(["j", "i"]).reset_index(drop=True)
 
 
@@ -149,7 +151,7 @@ def point_gistar(points: pd.DataFrame | None = None, k: int = 15, repo: Path | N
     return pd.concat(out, ignore_index=True)
 
 
-def hotspot_overlap_summary(grid: pd.DataFrame, pg: pd.DataFrame, min_n: int = 3) -> pd.DataFrame:
+def hotspot_overlap_summary(grid: pd.DataFrame, pg: pd.DataFrame, min_n: int = 1) -> pd.DataFrame:
     """热点格重叠：hot cell = 500m 格内至少 1 个显著热点点；置换总体=有样本格。"""
     rows = []
     hot = {}
@@ -189,9 +191,9 @@ def analyze_spatial_relationship(rent_artifacts=None, historical_change_path=Non
     historical_change_path: 保留参数以兼容联调协议；本函数只做租金综合比较，不把它作为格网租金变量。
     region_id: 当前仅支持 "all"（深圳全域有样本格）。
     output_dir: 若给出，写 unified_grid.csv / point_hotspots.csv / hotspot_overlap.csv / summary.json。
-    parameters: {"cell_m":500, "min_n":3, "k":15}
+    parameters: {"cell_m":500, "min_n":1, "k":15}（min_n 默认 1；n=3 仅可选对照）
     """
-    p = {"cell_m": 500.0, "min_n": 3, "k": 15}
+    p = {"cell_m": 500.0, "min_n": 1, "k": 15}
     if parameters:
         p.update(parameters)
     if region_id != "all":

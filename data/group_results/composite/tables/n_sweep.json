@@ -1,0 +1,218 @@
+{
+  "default": 1,
+  "options": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "note": "n=1 为全部有样本格，也是主口径；n=3 仅作可选的高门槛对照；点级 Gi* 不随 n 改变。",
+  "sweep": [
+    {
+      "n": 1,
+      "cells": {
+        "commercial": 526,
+        "office": 439,
+        "residential": 1431
+      },
+      "common": 125,
+      "moran": {
+        "commercial": {
+          "I": 0.222,
+          "p": 0.0001,
+          "n": 526
+        },
+        "office": {
+          "I": 0.568,
+          "p": 0.0001,
+          "n": 439
+        },
+        "residential": {
+          "I": 0.561,
+          "p": 0.0001,
+          "n": 1431
+        }
+      },
+      "hot_cells": {
+        "commercial": 47,
+        "office": 86,
+        "residential": 271
+      },
+      "cold_cells": {
+        "commercial": 13,
+        "office": 140,
+        "residential": 459
+      },
+      "cell_median": {
+        "commercial": 150.0,
+        "office": 51.45,
+        "residential": 58.0
+      }
+    },
+    {
+      "n": 2,
+      "cells": {
+        "commercial": 135,
+        "office": 132,
+        "residential": 727
+      },
+      "common": 16,
+      "moran": {
+        "commercial": {
+          "I": 0.231,
+          "p": 0.0001,
+          "n": 135
+        },
+        "office": {
+          "I": 0.575,
+          "p": 0.0001,
+          "n": 132
+        },
+        "residential": {
+          "I": 0.571,
+          "p": 0.0001,
+          "n": 727
+        }
+      },
+      "hot_cells": {
+        "commercial": 27,
+        "office": 34,
+        "residential": 160
+      },
+      "cold_cells": {
+        "commercial": 3,
+        "office": 37,
+        "residential": 174
+      },
+      "cell_median": {
+        "commercial": 192.5,
+        "office": 58.5,
+        "residential": 63.5
+      }
+    },
+    {
+      "n": 3,
+      "cells": {
+        "commercial": 57,
+        "office": 51,
+        "residential": 389
+      },
+      "common": 4,
+      "moran": {
+        "commercial": {
+          "I": 0.024,
+          "p": 0.2019,
+          "n": 57
+        },
+        "office": {
+          "I": 0.345,
+          "p": 0.0002,
+          "n": 51
+        },
+        "residential": {
+          "I": 0.58,
+          "p": 0.0001,
+          "n": 389
+        }
+      },
+      "hot_cells": {
+        "commercial": 17,
+        "office": 20,
+        "residential": 92
+      },
+      "cold_cells": {
+        "commercial": 1,
+        "office": 9,
+        "residential": 60
+      },
+      "cell_median": {
+        "commercial": 210.34,
+        "office": 63.0,
+        "residential": 67.0
+      }
+    },
+    {
+      "n": 4,
+      "cells": {
+        "commercial": 30,
+        "office": 28,
+        "residential": 218
+      },
+      "common": 1,
+      "moran": {
+        "commercial": {
+          "I": -0.032,
+          "p": 0.4009,
+          "n": 30
+        },
+        "office": {
+          "I": 0.205,
+          "p": 0.0091,
+          "n": 28
+        },
+        "residential": {
+          "I": 0.506,
+          "p": 0.0001,
+          "n": 218
+        }
+      },
+      "hot_cells": {
+        "commercial": 12,
+        "office": 12,
+        "residential": 56
+      },
+      "cold_cells": {
+        "commercial": 0,
+        "office": 4,
+        "residential": 24
+      },
+      "cell_median": {
+        "commercial": 230.88,
+        "office": 63.94,
+        "residential": 69.0
+      }
+    },
+    {
+      "n": 5,
+      "cells": {
+        "commercial": 15,
+        "office": 16,
+        "residential": 119
+      },
+      "common": 1,
+      "moran": {
+        "commercial": {
+          "I": -0.115,
+          "p": 0.7667,
+          "n": 15
+        },
+        "office": {
+          "I": -0.017,
+          "p": 0.1737,
+          "n": 16
+        },
+        "residential": {
+          "I": 0.435,
+          "p": 0.0001,
+          "n": 119
+        }
+      },
+      "hot_cells": {
+        "commercial": 8,
+        "office": 8,
+        "residential": 30
+      },
+      "cold_cells": {
+        "commercial": 0,
+        "office": 3,
+        "residential": 8
+      },
+      "cell_median": {
+        "commercial": 256.76,
+        "office": 63.98,
+        "residential": 67.0
+      }
+    }
+  ]
+}

@@ -60,11 +60,22 @@
   },
   "kde": {
     "unit": "500m cells with n>=1; evaluated at 1708 cell centres",
-    "weights": "within-type percentile of cell median rent (0—100)",
-    "kernel": "Gaussian",
-    "bandwidth_m": [1000, 1500, 2000],
-    "primary_bandwidth_m": 1500,
-    "normalisation": "divide by peak (=1); relative density only"
+    "weights": "within-type percentile of cell median rent (0—100), scaled to 0—1",
+    "kernel": "Gaussian exp(-d^2/(2h^2)), unnormalised kernel constant (shape & relative peak only)",
+    "bandwidth_m": [510, 600, 765, 800, 1020, 1200, 1600],
+    "primary_bandwidth_m": 800,
+    "bandwidth_sources": {
+      "office_delivery_deg": [0.005, 0.0075, 0.01],
+      "office_delivery_m_approx": [510, 765, 1020],
+      "residential_delivery_m": [600, 800, 1200, 1600],
+      "commercial_delivery": "未交付 KDE；统一后补齐",
+      "unified_rule": "取4/5号交付带宽并集；三类同权重同核同评价点；主带宽800m（近住宅800m、办公765m）"
+    },
+    "normalisation": "divide by peak (=1); relative density only",
+    "high_density_area": "relative density >= 0.5 * peak; denominator = 1708 rent-sample 500m cells (NOT city area)",
+    "sensitivity_metrics": ["peak_gid", "peak_district", "peak_score_rel_800", "high_area_share_pct", "high_area_jaccard_vs_800", "top20pct_jaccard_vs_800", "surface_spearman_vs_800", "peak_shift_km_vs_800"],
+    "cross_type_metrics": ["surface_spearman", "high_area_jaccard", "high_area_overlap_coef", "top20pct_jaccard", "top20pct_overlap_coef"],
+    "caveat": "KDE is deterministic smoothing, has no p-values; not 'hotspots' and not a substitute for Gi*. Original 4/5 KDE methods differ (office: unweighted listing density, 0.004° grid; residential: value-weighted, 200m cell); this unified KDE is a re-analysis, not a replacement."
   },
   "correlation": {
     "primary": "Spearman, 500m pairwise common cells with n>=1",

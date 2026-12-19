@@ -1,0 +1,68 @@
+{
+  "purpose": "统一租金加权 KDE 的带宽来源、统一口径与结果位置（2026-12-19 修订）",
+  "source_deliverables": {
+    "office": {
+      "deliverable": "4 号成员 office 交付（office_kde_bandwidth_sensitivity.csv / office_kde_density.png）",
+      "bandwidth_deg": [0.005, 0.0075, 0.01],
+      "bandwidth_m_approx": [510, 765, 1020],
+      "main_bandwidth_deg": 0.0075,
+      "main_bandwidth_m_approx": 765,
+      "method": "未加权挂牌点密度：0.004° 栅格计数后做可分离高斯卷积；峰值密度随带宽增大而下降；0.01° 时峰值由福田转南山（位移约 10.94 km）",
+      "note": "度→米按 4 号原表 102 km/° 近似换算（0.005→510、0.0075→765、0.01→1020）"
+    },
+    "residential": {
+      "deliverable": "5 号成员 residential 交付（tables/kde_bandwidth_sensitivity.csv、figs/fig3_kde.png）",
+      "bandwidth_m": [600, 800, 1200, 1600],
+      "main_bandwidth_m": 800,
+      "cell_m": 200,
+      "method": "租金 value 1%/99% 缩尾后的点级高斯 KDE；高密度区（>0.5峰值）占比 0.84/0.94/1.42/2.09%，主 800 m",
+      "note": "峰值随带宽增大而下降并摊平；高密度区占比为原 200m 自建网格的分母，不能与本报告 1708 样本格分母直接比较"
+    },
+    "commercial": {
+      "deliverable": "3 号成员 commercial 交付",
+      "kde": "未交付 KDE（原交付无 KDE 表/图）；本次统一分析补齐",
+      "note": "商业样本较稀疏（779 位置、526 个 500m 有样本格）；统一 KDE 仅作形态描述，不做显著性"
+    }
+  },
+  "unified_kde": {
+    "bandwidth_m": [510, 600, 765, 800, 1020, 1200, 1600],
+    "primary_bandwidth_m": 800,
+    "primary_reason": "交付中 4 号主带宽 0.0075°≈765m、5 号主带宽 800m 最接近，取 800m 作为三类统一主带宽；765m 同时在敏感性中",
+    "weights": "格中位租金在类型内有样本格中的百分位（0—100，除以100）",
+    "kernel": "Gaussian exp(-d^2/(2h^2))；未乘 1/(2πh²) 归一化常数，只比较形状与相对峰值",
+    "evaluation_points": "1708 个 500m 有租金样本格的中心（EPSG:32650）",
+    "relative_density": "密度 / 该类峰值（0—1）",
+    "high_density_area": "相对密度 >= 0.5 峰值；分母=1708 个有租金样本格（不是全市面积）",
+    "metrics": [
+      "peak_gid / peak_lng / peak_lat / peak_district",
+      "peak_score_rel_800",
+      "high_area_n / high_area_share_pct / high_area_km2",
+      "peak_shift_km_vs_800",
+      "surface_spearman_vs_800",
+      "high_area_jaccard_vs_800",
+      "top20pct_jaccard_vs_800"
+    ],
+    "cross_type_metrics": [
+      "surface_spearman",
+      "high_area_jaccard",
+      "high_area_overlap_coef",
+      "top20pct_jaccard",
+      "top20pct_overlap_coef"
+    ],
+    "caveats": [
+      "KDE 是确定性平滑，不产生 p 值，不能称为热点，不能替代 Gi* 显著性检验。",
+      "三类权重是类型内百分位而非绝对金额，仅比较形态，不比较绝对密度。",
+      "高密度区占比分母为 1708 个有租金样本格，并非全市面积；与 4/5 号原 KDE 自建网格分母不可直接比较。",
+      "峰值位置与高密度区边界对带宽敏感：办公峰值在 510–1200m 稳定在福田、1600m 转南山（位移 12.51km）；商业 510m 在福田、600m 起在南山（10.05km）；住宅始终南山（<=1.80km）。",
+      "跨类型结论依赖指标：面相关商办最高；高密度 Jaccard 在 510–1020m 以商住最高、1200–1600m 以商办最高；重合系数在 765–1600m 办住最高（办公高密度区小、基本被住宅覆盖），510–600m 商住略高（0.753、0.790）。"
+    ]
+  },
+  "outputs": {
+    "method_script": "src/03_extended_analysis.py",
+    "grid_surfaces": "data/grid500_kde.csv",
+    "sensitivity_table": "results/tables/kde_bandwidth_sensitivity.csv",
+    "cross_type_table": "results/tables/kde_cross_type_by_bandwidth.csv",
+    "figures": ["fig_08_a", "fig_08_b", "fig_08_c", "fig_08_d_kde_higharea", "fig_08_e_kde_shift"],
+    "report_section": "报告 §3.4、附录 B 表 27–28、图 8"
+  }
+}

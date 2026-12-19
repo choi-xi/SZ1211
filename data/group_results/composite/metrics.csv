@@ -105,3 +105,27 @@ all,1999-2022,land_grant_stage_ratio,8.0675,倍,2013—2022均值 / 1999—2012�
 commercial,multi,spearman_built_age_vs_rent_1km,-0.02,rho,p=0.898; n=46
 office,multi,spearman_built_age_vs_rent_1km,0.01,rho,p=0.951; n=38
 residential,multi,spearman_built_age_vs_rent_1km,0.032,rho,p=0.646; n=205
+commercial,multi,kde_peak_lng_800m,113.9259,度,统一 KDE，主带宽 800m，峰值格中心
+commercial,multi,kde_peak_lat_800m,22.521,度,统一 KDE，主带宽 800m，峰值格中心
+commercial,multi,kde_high_area_share_800m_pct,16.28,%,相对密度≥0.5峰值；分母1708个有租金样本格
+commercial,multi,kde_surface_spearman_min_vs_800,0.942,rho,七档交付带宽中与800m密度面相关的最小值
+commercial,multi,kde_max_peak_shift_km_vs_800,10.05,km,七档交付带宽中峰值相对800m的最大位移
+commercial,multi,kde_high_jaccard_at_1600_vs_800,0.663,index,1600m高密度区与800m高密度区Jaccard
+office,multi,kde_peak_lng_800m,114.0566,度,统一 KDE，主带宽 800m，峰值格中心
+office,multi,kde_peak_lat_800m,22.5415,度,统一 KDE，主带宽 800m，峰值格中心
+office,multi,kde_high_area_share_800m_pct,5.85,%,相对密度≥0.5峰值；分母1708个有租金样本格
+office,multi,kde_surface_spearman_min_vs_800,0.96,rho,七档交付带宽中与800m密度面相关的最小值
+office,multi,kde_max_peak_shift_km_vs_800,12.51,km,七档交付带宽中峰值相对800m的最大位移
+office,multi,kde_high_jaccard_at_1600_vs_800,0.351,index,1600m高密度区与800m高密度区Jaccard
+residential,multi,kde_peak_lng_800m,113.9212,度,统一 KDE，主带宽 800m，峰值格中心
+residential,multi,kde_peak_lat_800m,22.5119,度,统一 KDE，主带宽 800m，峰值格中心
+residential,multi,kde_high_area_share_800m_pct,33.08,%,相对密度≥0.5峰值；分母1708个有租金样本格
+residential,multi,kde_surface_spearman_min_vs_800,0.968,rho,七档交付带宽中与800m密度面相关的最小值
+residential,multi,kde_max_peak_shift_km_vs_800,1.8,km,七档交付带宽中峰值相对800m的最大位移
+residential,multi,kde_high_jaccard_at_1600_vs_800,0.811,index,1600m高密度区与800m高密度区Jaccard
+pair:commercial-office,multi,kde_surface_spearman_800m,0.853,rho,统一KDE，800m
+pair:commercial-office,multi,kde_high_area_jaccard_800m,0.268,index,统一KDE，800m，高密度区Jaccard
+pair:commercial-residential,multi,kde_surface_spearman_800m,0.775,rho,统一KDE，800m
+pair:commercial-residential,multi,kde_high_area_jaccard_800m,0.396,index,统一KDE，800m，高密度区Jaccard
+pair:office-residential,multi,kde_surface_spearman_800m,0.794,rho,统一KDE，800m
+pair:office-residential,multi,kde_high_area_jaccard_800m,0.163,index,统一KDE，800m，高密度区Jaccard

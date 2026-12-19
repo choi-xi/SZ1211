@@ -14,8 +14,10 @@ import pandas as pd
 import research as r
 import advanced_research as ar
 import group_results as gr
+import workflows
 
 ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
+PUBLISHED=ROOT/"data/published_rent"
 PLANS={}; JOBS={}; LOCK=threading.RLock()
 def _agent_llm_ready():
     """AI 规划是否真的可用（有 key 且 openai 装得上）。失败一律视为不可用。"""
@@ -29,24 +31,48 @@ def catalog():
             "regions":list(r.REGIONS.values()),"engine_signature":r.SIGNATURE,
             "steps":list(r.STEPS),"warnings":r.WARNINGS,"class_legend":r.GROUPS,
             "change_legend":r.CHANGE_COLORS,"cesium_local":(WEB/"vendor"/"cesium"/"Cesium.js").is_file(),
-            "ai_available":_agent_llm_ready(),"agent_available":True}
+            "ai_available":_agent_llm_ready(),"agent_available":True,
+            "workflows":[{"id":key,"label":label} for key,(label,_) in workflows.REGISTRY.items()]}
+def find_job(rid):
+    if not isinstance(rid,str) or len(rid)!=32 or any(c not in "0123456789abcdef" for c in rid):
+        return None
+    with LOCK:job=copy.deepcopy(JOBS.get(rid))
+    if job is not None:return job
+    file=RUNS/rid/"job.json"
+    if file.is_file():
+        job=json.loads(file.read_text(encoding="utf-8"))
+        if job["state"]=="running":
+            job.update(state="error",message="服务已重启，运行未写入完成记录。")
+        return job
+    return None
+
 def launch(plan,transfer_from=None):
     rid=uuid.uuid4().hex
     job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
+    d=RUNS/rid
+    d.mkdir(parents=True)
+    r.dump(d/"plan.json",plan)
+    def persist():
+        tmp=d/"job.pending.json"
+        r.dump(tmp,job)
+        tmp.replace(d/"job.json")
+    persist()
     with LOCK:JOBS[rid]=job
     def emit(ev):
-        with LOCK:job["events"].append(ev)
+        with LOCK:
+            job["events"].append(ev)
+            persist()
     def worker():
-        d=RUNS/rid
         try:
-            d.mkdir(parents=True,exist_ok=True)
-            r.dump(d/"plan.json",plan)
-            result=r.run_workflow(plan,d,emit)
-            with LOCK:job.update(state="success",result=result)
+            result=workflows.execute(plan,d,emit)
+            with LOCK:
+                job.update(state="success",result=result)
+                persist()
         except Exception as exc:
-            with LOCK:job.update(state="error",message=str(exc))
-        finally:
-            with LOCK:r.dump(d/"job.json",job)
+            with LOCK:
+                job.pop("result",None)
+                job.update(state="error",message=str(exc))
+                persist()
     threading.Thread(target=worker,daemon=True).start()
     return rid
 
@@ -178,6 +204,24 @@ class Handler(BaseHTTPRequestHandler):
         ct={"geojson":"application/geo+json","js":"text/javascript","wasm":"application/wasm","css":"text/css"}.get(path.suffix[1:],mimetypes.guess_type(path.name)[0] or "application/octet-stream")
         self.send_response(200);self.send_header("Content-Type",ct);self.send_header("Content-Length",str(len(data)))
         self.end_headers();self.wfile.write(data)
+    def send_run_archive(self,tail):
+        """打包某次运行（可指定子目录如 commercial）为 zip 下载。不依赖内存 JOBS，重启后旧运行仍可下载。"""
+        import io,zipfile
+        rid,_,sub=tail.partition("/")
+        if len(rid)!=32 or any(c not in "0123456789abcdef" for c in rid):return self.respond({"error":"运行不存在"},404)
+        base=(RUNS/rid).resolve()
+        target=((base/sub).resolve() if sub else base)
+        if not target.is_dir() or not target.is_relative_to(base):return self.respond({"error":"运行产物不存在"},404)
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as zf:
+            for f in sorted(target.rglob("*")):
+                if f.is_file():zf.write(f,f.relative_to(target))
+        data=buf.getvalue()
+        self.send_response(200)
+        self.send_header("Content-Type","application/zip")
+        self.send_header("Content-Disposition","attachment; filename=rent_"+(sub+"_" if sub else "")+rid[:8]+".zip")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers();self.wfile.write(data)
     def do_GET(self):
         path=unquote(urlparse(self.path).path)
         try:
@@ -193,6 +237,35 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/research/centroids":
                 return self.respond(ar.centroid_trajectory()["geojson"])
             if path=="/api/group-results":return self.respond(gr.catalog())
+            if path=="/api/rent/catalog":
+                from rent.workflow import CONFIG, STEPS, ENGINE_VERSION
+                return self.respond({"datasets":CONFIG["datasets"],"defaults":CONFIG["defaults"],
+                                     "scales_m":CONFIG["scales_m"],"regions":CONFIG["regions"],
+                                     "steps":STEPS,"engine_signature":ENGINE_VERSION})
+            if path=="/api/rent/inspect":
+                from rent.datasets import inspect
+                try:return self.respond(inspect(parse_qs(urlparse(self.path).query).get("dataset",[""])[0]))
+                except (ValueError,OSError) as exc:return self.respond({"error":str(exc)},400)
+            if path=="/api/rent/baselines":
+                from rent.workflow import ENGINE_VERSION, PIPELINE
+                found=[]
+                if RUNS.is_dir():
+                    for directory in sorted(RUNS.iterdir(),key=lambda d:d.stat().st_mtime,reverse=True):
+                        job=find_job(directory.name)
+                        if (job and job["state"]=="success" and job["plan"]["pipeline"]==PIPELINE
+                                and job["plan"]["engine_signature"]==ENGINE_VERSION and len(job["plan"]["datasets"])==1):
+                            found.append({k:job[k] for k in ("run_id","plan")})
+                return self.respond(found)
+            if path=="/api/rent/publications":
+                from rent import publish
+                return self.respond(publish.catalog())
+            if path=="/api/rent/publish-check":
+                from rent import publish
+                try:return self.respond(publish.preview(publish.load_job(parse_qs(urlparse(self.path).query).get("run_id",[""])[0])))
+                except ValueError as exc:return self.respond({"error":str(exc)},400)
+            if path.startswith("/published-rent/"):
+                from rent import publish
+                return self.sendfile(publish.PUB_ROOT,path[len("/published-rent/"):])
             if path.startswith("/group-results/"):
                 try:
                     _,module,rel=path.strip("/").split("/",2)
@@ -207,12 +280,9 @@ class Handler(BaseHTTPRequestHandler):
                 plans=pd.read_csv(r.DATA/"history"/"plans.csv")
                 return self.respond({"land":r.records(stats),"economy":r.records(econ),"revenue":r.records(land),"events":r.records(ev),"plans":r.records(plans)})
             if path.startswith("/api/runs/"):
-                rid=path.split("/")[-1]
-                with LOCK:job=copy.deepcopy(JOBS.get(rid))
-                if job is None and len(rid)==32 and all(c in "0123456789abcdef" for c in rid):
-                    f=RUNS/rid/"job.json"
-                    if f.is_file():job=json.loads(f.read_text(encoding="utf-8"))
+                job=find_job(path.split("/")[-1])
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
+            if path.startswith("/runs/") and path.endswith("/archive.zip"):return self.send_run_archive(path[len("/runs/"):-len("/archive.zip")])
             if path.startswith("/runs/"):return self.sendfile(RUNS,path[len("/runs/"):])
             if path.startswith("/api/agent/chat/runs/"):
                 from agent import map_chat
@@ -230,6 +300,19 @@ class Handler(BaseHTTPRequestHandler):
             length=int(self.headers.get("Content-Length",0))
             if length>100000:raise ValueError("输入过长")
             b=json.loads(self.rfile.read(length))
+            if path in ("/api/rent/plan","/api/rent/migration-plan"):
+                from rent import workflow
+                p=(workflow.make_plan(b) if path=="/api/rent/plan" else
+                   workflow.migration(find_job(b.get("source_run_id")),b))
+                with LOCK:PLANS[p["plan_id"]]=p
+                return self.respond(p)
+            if path=="/api/rent/publish":
+                from rent import publish
+                job=find_job(b.get("run_id")) or publish.load_job(b.get("run_id"))
+                record=publish.publish(job,b.get("confirmed") is True)
+                return self.respond({"publication_id":record["publication_id"],"run_id":record["run_id"],
+                                     "published_at":record["published_at"],"checks":record["checks"],
+                                     "usage":record["usage"],"scale_status":record["scale_status"]})
             if path=="/api/plan":
                 if b.get("mode")=="ai":
                     from agent.planner import ai_plan
@@ -241,11 +324,11 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/runs":
                 with LOCK:p=copy.deepcopy(PLANS.get(b.get("plan_id")))
                 if p is None or b.get("confirmed") is not True:raise ValueError("必须先生成计划并人工确认")
-                p["approval"]={"confirmed":True,"time":r.now(),"corrections":p["corrections"]}
-                return self.respond({"run_id":launch(p)})
+                p["approval"]={"confirmed":True,"time":r.now(),"corrections":p.get("corrections",[])}
+                return self.respond({"run_id":launch(p,p.get("migration",{}).get("source_run_id"))})
             if path=="/api/transfer":
-                with LOCK:src=copy.deepcopy(JOBS.get(b.get("source_run_id")))
-                if not src or src["state"]!="success":raise ValueError("须先有成功的基准运行")
+                src=find_job(b.get("source_run_id"))
+                if not src or src["state"]!="success" or src["plan"]["pipeline"]!="land-change-v1":raise ValueError("须先有成功的历史基准运行")
                 if b.get("confirmed") is not True:raise ValueError("请确认迁移")
                 target=b.get("region_id")
                 if target==src["plan"]["region_id"] or target not in r.REGIONS:raise ValueError("目标区域必须不同且可用")

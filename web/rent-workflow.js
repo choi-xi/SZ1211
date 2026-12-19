@@ -1,0 +1,246 @@
+let workflowKind="land-change-v1",rentConfig,rentPlan,rentJob,rentTarget,rentPublishCheckFor=null,rentPublishedFor=null;
+/* 运行产物下载链接显示文件内容简写，download 属性保留英文文件名；图件按主名匹配，svg 自动加（矢量） */
+const RENT_FILE_HINT={"plan.json":"分析计划","summary.json":"汇总统计","validation.json":"质量校验","trace.json":"执行过程追踪","manifest.json":"运行清单","job.json":"任务记录",
+    "samples.csv":"样本点位表","grid.csv":"格网统计表","districts.csv":"分区统计表","coverage.csv":"覆盖评估表",
+    "points.geojson":"样本点位图层","grid.geojson":"格网租金图层","gi_star.geojson":"Gi* 检验图层",
+    "distribution":"租金分布直方图","point_map":"样本点地图","grid_map":"格网租金地图","kde_map":"核密度图","gi_map":"Gi* 热点冷点图","district_chart":"分区租金图"};
+
+function workflowSelector(){
+    const root=$("panel-content");
+    root.insertAdjacentHTML("afterbegin",`<div class="form"><label>工作流<select id="workflow-kind">${rentOptions(catalog.workflows.map(w=>[w.id,w.label]),workflowKind)}</select></label></div>`);
+    $("workflow-kind").onchange=event=>{workflowKind=event.target.value;setMode(mode)};
+}
+function rentOptions(entries, selected){
+    return entries.map(([key,label])=>`<option value="${esc(key)}" ${String(key)===String(selected)?"selected":""}>${esc(label)}</option>`).join("");
+}
+async function showRentFlow(transfer){
+    renderAIStatus();
+    const root=$("panel-content"), expected=transfer?"transfer":"workflow";
+    root.innerHTML="<p>正在读取租金工作流配置…</p>";
+    workflowSelector();
+    const current=()=>mode===expected&&workflowKind==="rent-hotspots-v1";
+    try{
+        rentConfig??=await api("/api/rent/catalog");
+        if(!current())return;
+        if(transfer){
+            const baselines=await api("/api/rent/baselines");
+            if(current())rentTransferForm(baselines);
+        }else rentAnalysisForm();
+    }catch(error){if(current()){root.innerHTML=note(error.message);workflowSelector()}}
+}
+function rentDatasetOptions(){
+    return Object.entries(rentConfig.datasets).map(([id,d])=>[id,d.label+" · "+d.year]);
+}
+function rentLayout(form){
+    $("panel-content").innerHTML=`<form id="rent-form" class="form">${form}</form><div id="rent-plan" aria-live="polite"></div><div id="rent-run" aria-live="polite"></div>`;
+    workflowSelector();
+    const element=$("rent-form");
+    element.oninput=()=>{rentPlan=null;$("rent-plan").replaceChildren()};
+    return element;
+}
+function rentAnalysisForm(){
+    const d=rentConfig.defaults;
+    const field=(id,label)=>`<label>${label}<input required name="${id}" type="number" step="${id==="alpha"?"0.001":"1"}" value="${d[id]}"></label>`;
+    const form=rentLayout(`
+        <label>租金数据<select name="dataset">${rentOptions([...rentDatasetOptions(),["all","三类批量执行"]])}</select></label>
+        <label>用途<select name="purpose">${rentOptions([["exploratory","探索性"],["formal","正式"]],d.purpose)}</select></label>
+        <label>研究区域<select name="region">${rentOptions(Object.entries(rentConfig.regions),d.region)}</select></label>
+        <div class="two"><label>格网尺度<select name="scale_m">${rentOptions(rentConfig.scales_m.map(s=>[s,s+" 米"]),d.scale_m)}</select></label>${field("min_n","格网最低样本数")}</div>
+        <div class="two">${field("bandwidth_m","KDE 带宽（米）")}<label>空间权重<select name="weights">${rentOptions([["distance","固定距离"],["knn","最近邻"]],d.weights)}</select></label></div>
+        <div class="two">${field("radius_m","距离阈值（米）")}${field("neighbors","最近邻数量")}</div>
+        <div class="two">${field("permutations","置换次数")}${field("alpha","显著性 α")}</div>
+        <button type="submit" class="primary">生成租金分析计划</button>`);
+    form.onsubmit=event=>{
+        event.preventDefault();
+        const {dataset,purpose,region,weights,...numbers}=Object.fromEntries(new FormData(form));
+        const parameters={purpose,region,weights,...Object.fromEntries(Object.entries(numbers).map(([k,v])=>[k,Number(v)]))};
+        prepareRentPlan("/api/rent/plan",{datasets:[dataset],parameters},false);
+    };
+    if(rentJob)renderRentJob(rentJob,false);
+}
+function rentTransferForm(baselines){
+    if(!baselines.length){
+        $("panel-content").innerHTML='<p>请先完成一项单类租金工作流。</p><button id="rent-go-run" class="primary">前往连续执行</button>';
+        workflowSelector();
+        $("rent-go-run").onclick=()=>setMode("workflow");return;
+    }
+    const form=rentLayout(`<label>基准运行<select name="source_run_id">${rentOptions(baselines.map(j=>[j.run_id,j.plan.sources[0].metadata.label+
+        " · "+j.plan.parameters.scale_m+" 米 · "+j.run_id.slice(0,10)]),rentJob?.run_id)}</select></label>
+        <label>复用方式<select name="kind">${rentOptions([["dataset","租金对象迁移"],["region","租金区域迁移"],["scale","格网尺度敏感性"]])}</select></label>
+        <label>迁移目标<select name="target"></select></label><button class="primary" type="submit">核对迁移参数</button>`);
+    const fields=form.elements;
+    function targets(){
+        const base=baselines.find(job=>job.run_id===fields.source_run_id.value).plan;
+        const kind=fields.kind.value;
+        const choices=kind==="dataset"?rentDatasetOptions():kind==="region"?Object.entries(rentConfig.regions):rentConfig.scales_m.map(s=>[s,s+" 米"]);
+        const previous=kind==="dataset"?base.datasets[0]:kind==="region"?base.parameters.region:base.parameters.scale_m;
+        fields.target.innerHTML=rentOptions(choices.filter(([id])=>id!==previous));
+    }
+    fields.source_run_id.onchange=fields.kind.onchange=targets;
+    form.onsubmit=event=>{
+        event.preventDefault();
+        const body=Object.fromEntries(new FormData(form));
+        if(body.kind==="scale")body.target=Number(body.target);
+        prepareRentPlan("/api/rent/migration-plan",body,true);
+    };
+    targets();
+    if(rentTarget)renderRentJob(rentTarget,true);
+}
+function lockRentForm(locked){
+    document.querySelectorAll("#workflow-kind,#rent-form input,#rent-form select,#rent-form button,#rent-approve")
+        .forEach(element=>element.disabled=locked);
+}
+async function prepareRentPlan(path,body,transfer){
+    if(busy)return;
+    busy=true;rentPlan=null;lockRentForm(true);
+    $("rent-plan").textContent="正在校验数据和参数…";
+    try{
+        const p=rentPlan=await api(path,body), a=p.parameters;
+        $("rent-plan").innerHTML=`<div class="plan"><h3>人工确认</h3>
+            <p>${p.sources.map(s=>esc(s.metadata.label+" · "+s.metadata.period+" · "+s.quality.valid_count+" 条")).join("<br>")}</p>
+            <p>${esc(rentConfig.regions[a.region])} · ${a.scale_m} 米 · 最少 ${a.min_n} 条 · 带宽 ${a.bandwidth_m} 米 · ${a.permutations} 次置换</p>
+            <p>${a.weights==="distance"?"固定距离 "+a.radius_m+" 米":"最近邻 "+a.neighbors+" 格"} · α ${a.alpha} · ${a.purpose==="formal"?"正式":"探索性"}</p>
+            ${p.migration?note(Object.entries(p.migration.differences).map(([k,v])=>k+" "+v.before+" → "+v.after).join("、")):""}
+            <details><summary>数据版本、局限及完整参数</summary>${p.sources.map(s=>note(s.metadata.pending.join(" "))).join("")}
+            <pre class="workflow-trace">${esc(JSON.stringify({parameters:a,versions:p.sources.map(s=>s.metadata.version)},null,2))}</pre></details>
+            <button type="button" class="primary" id="rent-approve">确认并执行</button></div>`;
+        $("rent-approve").onclick=()=>executeRentPlan(p,transfer);
+    }catch(error){$("rent-plan").innerHTML=note(error.message)}
+    finally{busy=false;lockRentForm(false)}
+}
+async function executeRentPlan(p,transfer){
+    if(busy||p!==rentPlan)return;
+    busy=true;lockRentForm(true);
+    let id;
+    try{
+        ({run_id:id}=await api("/api/runs",{plan_id:p.plan_id,confirmed:true}));
+        $("rent-plan").innerHTML="";
+        rentPlan=null;
+        const job=await poll(id,job=>{
+            if(transfer)rentTarget=job;else rentJob=job;
+            renderRentJob(job,transfer);
+        });
+        if(job.state==="success")await showRentJobMap(job,job.plan.datasets[0],"gi_star");
+    }catch(error){$("rent-run").insertAdjacentHTML("afterbegin",note(error.message+(id?" · "+id:"")))}
+    finally{busy=false;lockRentForm(false)}
+}
+function rentArtifact(run,relative){
+    return "/runs/"+run+"/"+relative.split("/").map(encodeURIComponent).join("/");
+}
+function rentDatasetBar(job,dataset,latest){
+    const steps=job.plan.steps,label=rentConfig.datasets[dataset].label;
+    const get=name=>latest.get(dataset+"/"+name);
+    const failed=steps.find(n=>get(n)&&get(n).state==="error");
+    const running=steps.find(n=>get(n)&&get(n).state==="running");
+    let name,text,state="";
+    if(failed){name=failed;state="error";text="失败"}
+    else if(steps.every(n=>get(n)&&get(n).state==="success")){name=steps.at(-1);state="success";text="完成"}
+    else if(running){name=running;state="running";text='<span class="rent-spin" title="执行中"></span>'}
+    else{name=steps.find(n=>!get(n)||get(n).state!=="success")||steps[0];text="等待"}
+    return `<div class="step rent-ds ${state}"><span>·</span><span>${esc(label+" · "+rentConfig.steps[name])}</span><span class="state">${text}</span></div>`;
+}
+/* 连续执行刷新出新内容时立即滚到最新内容；内容没变化（空闲轮询）则不动 */
+function rentScrollIfNew(slot,previous){
+    if(slot.innerHTML===previous)return;
+    const panel=slot.closest(".panel");
+    if(panel)panel.scrollTop=panel.scrollHeight;
+}
+function renderRentJob(job,transfer){
+    const slot=$("rent-run"), previous=slot.innerHTML, latest=new Map(job.events.map(event=>[event.dataset+"/"+event.step,event]));
+    const outcomes={running:"执行中",success:"完成",error:"失败"};
+    slot.innerHTML=`<div id="rent-publish-top" aria-live="polite"></div><div class="run-head"><h3>运行计划</h3><a class="mini-btn" href="${rentArtifact(job.run_id,"plan.json")}" download="plan.json">下载任务配置文件</a></div><p>${esc(outcomes[job.state]||job.state)}</p><div class="steps">${job.plan.datasets.map(dataset=>
+        rentDatasetBar(job,dataset,latest)).join("")}</div>${job.message?note(job.message):""}`;
+    rentScrollIfNew(slot,previous);
+    if(!job.result)return;
+    const linkFor=path=>{
+        const name=path.split("/").at(-1),stem=name.replace(/\.(png|svg)$/,"");
+        return `<a href="${rentArtifact(job.run_id,path)}" download="${esc(name)}">${esc(RENT_FILE_HINT[name]??(RENT_FILE_HINT[stem]?RENT_FILE_HINT[stem]+(name.endsWith(".svg")?"（矢量）":""):name))}</a>`;
+    };
+    slot.insertAdjacentHTML("beforeend",`<div class="links">${[...(job.result.artifacts||["plan.json","manifest.json"]),"job.json"].map(linkFor).join("")}</div>`);
+    for(const [dataset,value] of Object.entries(job.result.datasets)){
+        const s=value.summary, counts=s.status_counts;
+        slot.insertAdjacentHTML("beforeend",`<section class="plan">
+            <h3>${esc(s.metadata.label)} · ${s.parameters.scale_m} 米${qmText(s.coverage.map(a=>a.scale_m+" 米："+a.occupied+" 有样本 / "+a.testable+" 可检验").join("\n"),"覆盖评估")}</h3>
+            <div class="metric-grid">${metric("有效样本",num(s.statistics.n),"条")}${metric("点位租金中位数",num(s.statistics.median,2),"元/㎡·月")}${metric("显著热点",num(counts.hot||0),"格")}${metric("显著冷点",num(counts.cold||0),"格")}</div>
+            <div class="row"><button data-rent-map="gi_star">Gi* 地图</button><button data-rent-map="grid">格网中位租金</button></div>
+            <div class="row plan-foot"><details><summary>核查与成果下载</summary><div class="links">${value.artifacts.map(linkFor).join("")}</div></details><a class="mini-btn" href="${rentArtifact(job.run_id,dataset+"/archive.zip")}" download="${esc(dataset)}_${job.run_id.slice(0,8)}.zip">下载压缩包</a></div></section>`);
+        slot.lastElementChild.querySelectorAll("[data-rent-map]").forEach(button=>{
+            button.onclick=()=>showRentJobMap(job,dataset,button.dataset.rentMap);
+        });
+    }
+    bindQm(slot);
+    if(!transfer&&job.state==="success"&&job.plan.datasets.length===3){
+        slot.insertAdjacentHTML("beforeend",`<section class="plan"><div id="rent-publish" aria-live="polite"></div></section>`);
+        renderRentPublish(job);
+    }
+    if(!transfer&&job.plan.datasets.length===1){
+        slot.insertAdjacentHTML("beforeend",'<button id="rent-to-transfer" class="primary full">复用本次基准运行</button>');
+        $("rent-to-transfer").onclick=()=>setMode("transfer");
+    }
+    if(transfer&&job.transfer_from){
+        slot.insertAdjacentHTML("beforeend",'<details open><summary>基准与迁移对照</summary><div data-rent-compare></div></details>');
+        const container=slot.querySelector("[data-rent-compare]");
+        const comparePrev=container.innerHTML;
+        api("/api/runs/"+job.transfer_from).then(base=>{
+            if(!container.isConnected||!base.result)return;
+            const a=Object.values(base.result.datasets)[0].summary,b=Object.values(job.result.datasets)[0].summary;
+            const row=(label,x,y)=>`<tr><td>${esc(label)}</td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`;
+            const testable=s=>["hot","cold","not_significant"].reduce((n,k)=>n+(s.status_counts[k]||0),0);
+            container.innerHTML=`<table class="transfer-table"><thead><tr><th>指标</th><th>基准</th><th>迁移</th></tr></thead><tbody>
+                ${row("对象",a.metadata.label,b.metadata.label)}${row("格网（米）",a.parameters.scale_m,b.parameters.scale_m)}
+                ${row("样本",a.statistics.n,b.statistics.n)}${row("可检验格",testable(a),testable(b))}
+                ${row("显著热点",a.status_counts.hot||0,b.status_counts.hot||0)}${row("显著冷点",a.status_counts.cold||0,b.status_counts.cold||0)}
+                </tbody></table><button type="button">查看基准 Gi* 地图</button>`;
+            container.querySelector("button").onclick=()=>showRentJobMap(base,base.plan.datasets[0],"gi_star");
+            rentScrollIfNew(container,comparePrev);
+        }).catch(error=>{if(container.isConnected)container.textContent=error.message});
+    }
+    rentScrollIfNew(slot,previous);
+}
+const RENT_PUBLISH_CHECKS={run_success:"运行状态成功",pipeline_match:"工作流匹配",batch_complete:"三类成果齐备",
+    artifacts_present:"成果文件齐全",parameters_identical:"参数与格网一致",version_traceable:"数据与算法版本可追溯（需为当前引擎版本的运行）",
+    quality_passed:"质量校验通过",purpose_recorded:"分析用途已登记"};
+async function renderRentPublish(job){
+    const box=$("rent-publish");if(!box)return;
+    const prev=box.innerHTML;
+    if(rentPublishedFor===job.run_id){
+        // 发布提示放在页面顶部，底部发布区块整体移除
+        const top=$("rent-publish-top");
+        if(top)top.innerHTML=`<div class="note"><strong>已发布 · publication_id ${esc(rentPublishedFor.slice(0,12))}…</strong><p>租金格局子页面默认使用本次统一成果；已发布成果不会被后续运行覆盖。</p></div>`;
+        box.closest("section")?.remove();
+        return;
+    }
+    if(rentPublishCheckFor===job.run_id)return;
+    rentPublishCheckFor=job.run_id;
+    try{
+        const gate=await api("/api/rent/publish-check?run_id="+encodeURIComponent(job.run_id));
+        if(rentPublishCheckFor!==job.run_id||!$("rent-publish"))return;
+        const failed=Object.entries(gate.checks).filter(([,ok])=>!ok).map(([k])=>RENT_PUBLISH_CHECKS[k]||k);
+        if(failed.length){box.innerHTML=note("发布核查未通过："+failed.join("、"));rentScrollIfNew(box,prev);return}
+        box.innerHTML=`<div class="row"><button id="rent-publish-confirm" class="primary">发布到租金格局</button><button id="rent-publish-go" class="primary">发布并跳转租金格局</button></div>`;
+        rentScrollIfNew(box,prev);
+        const doPublish=async go=>{
+            const button=$("rent-publish-confirm"),goButton=$("rent-publish-go");
+            button.disabled=true;if(goButton)goButton.disabled=true;
+            try{
+                const record=await api("/api/rent/publish",{run_id:job.run_id,confirmed:true});
+                rentPublishedFor=record.publication_id;
+                rentPublications=null;rentPublicationRequest=null;
+                renderRentPublish(job);
+                if(go)setMode("rent");
+                else toast("统一租金成果已发布，租金格局模块可切换查看",true);
+            }catch(e){const b=$("rent-publish");if(b)b.innerHTML=note(errorHint(e));button.disabled=false;if(goButton)goButton.disabled=false}
+        };
+        $("rent-publish-confirm").onclick=()=>doPublish(false);
+        $("rent-publish-go").onclick=()=>doPublish(true);
+    }catch(e){if($("rent-publish"))$("rent-publish").innerHTML=note(errorHint(e))}
+}
+async function showRentJobMap(job,dataset,layer){
+    const summary=job.result.datasets[dataset].summary;
+    groupLegend=layer==="grid"?summary.grid_legend:summary.gi_legend;
+    groupLegendTitle=layer==="grid"?"格网中位租金（元/㎡·月）":"Gi* · BH 校正";
+    mapTitle("统一租金分析",summary.metadata.label+" · "+rentPeriodTitle(summary.metadata.period),summary.parameters.scale_m+" 米");
+    if(!await renderMap("maps/boundary.geojson","group",rentArtifact(job.run_id,dataset+"/"+layer+".geojson"),true)){
+        toast("运行图层未完成加载");
+    }
+}

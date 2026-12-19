@@ -177,8 +177,9 @@ function showRentClusters(fc,breaks,colors){
         prepared={samples,median};rentPrepared.set(fc,prepared);
     }
     rentClusterView={...prepared,breaks,colors,sceneKey:"",raw:false};
-    $("rent-total").textContent=num(prepared.samples.length);
-    $("rent-median").textContent=prepared.samples.length?num(prepared.median,2):"—";
+    const totalField=$("rent-total"),medianField=$("rent-median");
+    if(totalField)totalField.textContent=num(prepared.samples.length);
+    if(medianField)medianField.textContent=prepared.samples.length?num(prepared.median,2):"—";
     refreshRentClusters();
 }
 function scheduleRentClusters(final=false){
@@ -284,6 +285,12 @@ function refreshRentClusters(){
         const field=$(id),label=num(value);
         if(field&&field.textContent!==label)field.textContent=label;
     }
+    // 聚类状态条（地图边缘）：仅在聚类点图层显示；最高租金档放入悬停提示。
+    const stripClusters=$("rent-strip-clusters"),stripPoints=$("rent-strip-points"),strip=$("rent-cluster-strip");
+    const singles=result.visibleCount-clusters.reduce((sum,g)=>sum+g.count,0);
+    if(stripClusters)stripClusters.textContent=num(clusters.length);
+    if(stripPoints)stripPoints.textContent=num(singles);
+    if(strip)strip.title=clusters.length?`最高租金档聚类 ${num(clusters.filter(g=>g.level===view.breaks.length).length)} 个`:"当前视图暂无聚类";
     if(modeChanged)legend("group");
 }
 function prepareRentInteraction(marker,group,view){

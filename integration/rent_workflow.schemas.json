@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workflow B public request schemas",
+  "$defs": {
+    "datasetInspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "enum": [
+            "commercial",
+            "office",
+            "residential"
+          ]
+        }
+      },
+      "required": [
+        "dataset"
+      ]
+    },
+    "planRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "commercial",
+                  "office",
+                  "residential"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            {
+              "const": [
+                "all"
+              ]
+            }
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 3
+            },
+            "bandwidth_m": {
+              "type": "integer",
+              "minimum": 250,
+              "maximum": 10000,
+              "default": 1000
+            },
+            "radius_m": {
+              "type": "integer",
+              "minimum": 250,
+              "maximum": 10000,
+              "default": 2000
+            },
+            "neighbors": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32,
+              "default": 8
+            },
+            "permutations": {
+              "type": "integer",
+              "minimum": 99,
+              "maximum": 9999,
+              "default": 999
+            },
+            "alpha": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 0.1,
+              "default": 0.05
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "default": 2026
+            },
+            "scale_m": {
+              "enum": [
+                250,
+                500,
+                1000
+              ],
+              "default": 500
+            },
+            "region": {
+              "enum": [
+                "all",
+                "west",
+                "east"
+              ],
+              "default": "all"
+            },
+            "weights": {
+              "enum": [
+                "distance",
+                "knn"
+              ],
+              "default": "distance"
+            },
+            "purpose": {
+              "enum": [
+                "exploratory",
+                "formal"
+              ],
+              "default": "exploratory"
+            }
+          }
+        }
+      },
+      "required": [
+        "datasets"
+      ]
+    },
+    "runSubmit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "confirmed": {
+          "const": true
+        }
+      },
+      "required": [
+        "plan_id",
+        "confirmed"
+      ]
+    },
+    "runQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        }
+      },
+      "required": [
+        "run_id"
+      ]
+    },
+    "transferPlan": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "kind": {
+              "const": "dataset"
+            },
+            "target": {
+              "enum": [
+                "commercial",
+                "office",
+                "residential"
+              ]
+            }
+          },
+          "required": [
+            "source_run_id",
+            "kind",
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "kind": {
+              "const": "region"
+            },
+            "target": {
+              "enum": [
+                "all",
+                "west",
+                "east"
+              ]
+            }
+          },
+          "required": [
+            "source_run_id",
+            "kind",
+            "target"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "kind": {
+              "const": "scale"
+            },
+            "target": {
+              "enum": [
+                250,
+                500,
+                1000
+              ]
+            }
+          },
+          "required": [
+            "source_run_id",
+            "kind",
+            "target"
+          ]
+        }
+      ]
+    },
+    "runStatus": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "state",
+        "plan",
+        "events",
+        "transfer_from"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "success",
+            "error"
+          ]
+        },
+        "plan": {
+          "type": "object"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "dataset",
+              "step",
+              "state",
+              "time"
+            ]
+          }
+        },
+        "transfer_from": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "type": "object"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "x-http": {
+    "datasetInspect": {
+      "method": "GET",
+      "path": "/api/rent/inspect",
+      "argument": "query",
+      "operationId": "inspect_rent_dataset"
+    },
+    "planRequest": {
+      "method": "POST",
+      "path": "/api/rent/plan",
+      "operationId": "prepare_rent_plan"
+    },
+    "runSubmit": {
+      "method": "POST",
+      "path": "/api/runs",
+      "operationId": "submit_workflow"
+    },
+    "runQuery": {
+      "method": "GET",
+      "path": "/api/runs/{run_id}",
+      "response": "runStatus",
+      "operationId": "get_workflow_result"
+    },
+    "transferPlan": {
+      "method": "POST",
+      "path": "/api/rent/migration-plan",
+      "operationId": "transfer_workflow"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "record_id": "office-crs-verify-20261219",
+  "dataset": "office",
+  "handoff": "member4_office_handoff",
+  "status": "confirmed",
+  "declared_crs": "WGS84",
+  "epsg": "EPSG:4326",
+  "subject": "办公租金点位原始坐标基准",
+  "conclusion": "组内确认：办公数据原始坐标为 WGS84（EPSG:4326）。分析入口按 EPSG:4326 读取，不做 GCJ-02 转换或人为坐标纠偏。",
+  "verified_date": "2026-12-19",
+  "verified_by": "SZ1211 租金组（组内确认）",
+  "evidence": {
+    "member_declaration": "成员4交付包 config/metadata.json coordinate_crs_points 明确声明 WGS84，并说明原始平台来源无法确证。",
+    "landmark_check": "抽查京基100、深圳湾1号、平安金融中心，坐标与公开 WGS84 参考位置吻合，未发现整体 GCJ-02 典型偏移。",
+    "boundary_check": "shenzhen_districts_wgs84.geojson（WGS84 边界）匹配 3544/3544 点，0 点未匹配。",
+    "conversion_history": "无坐标转换记录；交付清洗脚本保留原始经纬度。"
+  },
+  "references": [
+    "data/rent_results/member4_office_handoff/coordinate_sources.md",
+    "data/rent_results/member4_office_handoff/config/metadata.json"
+  ],
+  "remaining_limits": [
+    "上游清洗脚本及具体观测月份未提供（已保留为待补限制）。"
+  ],
+  "check_version": 1
+}

@@ -35,3 +35,6 @@ outputs/
 .venv/
 
 data/rent_results
+
+# 运行时产物：验收测试截图等，不入库
+docs/acceptance

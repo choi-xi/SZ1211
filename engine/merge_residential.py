@@ -24,10 +24,9 @@ shutil.copy2(SRC / "assoc_table.csv", DST / "assoc_table.csv")
 
 # ---- 2. 图层逐要素着色 ----
 YEAR, UNIT = 2025, "元/㎡·月"
-POINT_COLORS = {  # Jenks 6 级（交付分级）
-    "22-46": "#fff7bc", "46-66": "#fee391", "66-89": "#fec44f",
-    "89-120": "#fe9929", "120-170": "#ec7014", "170-214": "#cc4c02",
-}
+# 平台展示分级（沿用交付 Jenks 6 级断点，蓝→红统一色阶）
+POINT_CLASSES = ["22-46", "46-66", "66-89", "89-120", "120-170", "170-214"]
+POINT_COLORS = ["#4285D4", "#39B8C3", "#EBC969", "#EF925F", "#EB789B", "#D94375"]
 HOT_COLORS = {  # Gi* 双侧 90/95/99%
     "hot_99": "#BD263C", "hot_95": "#EF3B2C", "hot_90": "#FC9272",
     "ns": "#ABB9C6",
@@ -56,7 +55,7 @@ p = json.loads((SRC / "layers" / "points.geojson").read_text(encoding="utf-8-sig
 for f in p["features"]:
     pr = f["properties"]
     pr["kind"], pr["year"], pr["unit"] = "residential", YEAR, UNIT
-    pr["color"] = POINT_COLORS[pr["class"]]
+    pr["color"] = POINT_COLORS[POINT_CLASSES.index(pr["class"])]
     pr["label"] = f"{pr['district']} · {pr['name']} · {pr['value']:.2f} {UNIT}（{pr['class']} 元/㎡·月级）"
 (DST / "layers" / "points.geojson").write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
 
@@ -154,12 +153,12 @@ manifest = {
             "type": "geojson",
             "label": "住宅小区租金点位（元/㎡·月，Jenks 6级）",
             "legend": [
-                {"color": "#fff7bc", "label": "22–46"},
-                {"color": "#fee391", "label": "46–66"},
-                {"color": "#fec44f", "label": "66–89"},
-                {"color": "#fe9929", "label": "89–120"},
-                {"color": "#ec7014", "label": "120–170"},
-                {"color": "#cc4c02", "label": "170–214"},
+                {"color": POINT_COLORS[0], "label": "22–46"},
+                {"color": POINT_COLORS[1], "label": "46–66"},
+                {"color": POINT_COLORS[2], "label": "66–89"},
+                {"color": POINT_COLORS[3], "label": "89–120"},
+                {"color": POINT_COLORS[4], "label": "120–170"},
+                {"color": POINT_COLORS[5], "label": "170–214"},
             ],
         },
         {

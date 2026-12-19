@@ -1,0 +1,4 @@
+﻿rent_type,delivered_candidates,delivered_main_m,delivered_best_m,refined_best_m,selected_m,cv_loglik_mean,cv_loglik_se,cv_gap_vs_refined_best,bootstrap_spearman,peak_same_district,high_area_share_pct,high_area_n,high_area_km2,peak_gid,peak_lng,peak_lat,peak_district
+commercial,510/600/765/800/1020/1200/1600,,1020,960,1020,-20.2918,0.0047,-0.0011,0.9847,0.8,17.33,296,74.0,G500_367_4988,113.92577,22.52553,南山区
+office,510/765/1020,765.0,1020,960,1020,-20.0653,0.0057,-0.0003,0.9878,0.775,7.85,134,33.5,G500_394_4991,114.05658,22.54151,福田区
+residential,600/800/1200/1600,800.0,800,800,800,-20.4634,0.003,0.0,0.9832,0.625,33.08,565,141.2,G500_366_4985,113.92122,22.51191,南山区

@@ -105,27 +105,30 @@ all,1999-2022,land_grant_stage_ratio,8.0675,倍,2013—2022均值 / 1999—2012�
 commercial,multi,spearman_built_age_vs_rent_1km,-0.02,rho,p=0.898; n=46
 office,multi,spearman_built_age_vs_rent_1km,0.01,rho,p=0.951; n=38
 residential,multi,spearman_built_age_vs_rent_1km,0.032,rho,p=0.646; n=205
-commercial,multi,kde_peak_lng_800m,113.9259,度,统一 KDE，主带宽 800m，峰值格中心
-commercial,multi,kde_peak_lat_800m,22.521,度,统一 KDE，主带宽 800m，峰值格中心
-commercial,multi,kde_high_area_share_800m_pct,16.28,%,相对密度≥0.5峰值；分母1708个有租金样本格
-commercial,multi,kde_surface_spearman_min_vs_800,0.942,rho,七档交付带宽中与800m密度面相关的最小值
-commercial,multi,kde_max_peak_shift_km_vs_800,10.05,km,七档交付带宽中峰值相对800m的最大位移
-commercial,multi,kde_high_jaccard_at_1600_vs_800,0.663,index,1600m高密度区与800m高密度区Jaccard
-office,multi,kde_peak_lng_800m,114.0566,度,统一 KDE，主带宽 800m，峰值格中心
-office,multi,kde_peak_lat_800m,22.5415,度,统一 KDE，主带宽 800m，峰值格中心
-office,multi,kde_high_area_share_800m_pct,5.85,%,相对密度≥0.5峰值；分母1708个有租金样本格
-office,multi,kde_surface_spearman_min_vs_800,0.96,rho,七档交付带宽中与800m密度面相关的最小值
-office,multi,kde_max_peak_shift_km_vs_800,12.51,km,七档交付带宽中峰值相对800m的最大位移
-office,multi,kde_high_jaccard_at_1600_vs_800,0.351,index,1600m高密度区与800m高密度区Jaccard
-residential,multi,kde_peak_lng_800m,113.9212,度,统一 KDE，主带宽 800m，峰值格中心
-residential,multi,kde_peak_lat_800m,22.5119,度,统一 KDE，主带宽 800m，峰值格中心
-residential,multi,kde_high_area_share_800m_pct,33.08,%,相对密度≥0.5峰值；分母1708个有租金样本格
-residential,multi,kde_surface_spearman_min_vs_800,0.968,rho,七档交付带宽中与800m密度面相关的最小值
-residential,multi,kde_max_peak_shift_km_vs_800,1.8,km,七档交付带宽中峰值相对800m的最大位移
-residential,multi,kde_high_jaccard_at_1600_vs_800,0.811,index,1600m高密度区与800m高密度区Jaccard
-pair:commercial-office,multi,kde_surface_spearman_800m,0.853,rho,统一KDE，800m
-pair:commercial-office,multi,kde_high_area_jaccard_800m,0.268,index,统一KDE，800m，高密度区Jaccard
-pair:commercial-residential,multi,kde_surface_spearman_800m,0.775,rho,统一KDE，800m
-pair:commercial-residential,multi,kde_high_area_jaccard_800m,0.396,index,统一KDE，800m，高密度区Jaccard
-pair:office-residential,multi,kde_surface_spearman_800m,0.794,rho,统一KDE，800m
-pair:office-residential,multi,kde_high_area_jaccard_800m,0.163,index,统一KDE，800m，高密度区Jaccard
+commercial,multi,kde_selected_bandwidth_m,1020.0,m,5折重复CV最优（交付候选内；加密平台差≤0.0011）
+commercial,multi,kde_peak_lng_selected,113.9258,度,采用带宽 1020m 的峰值格中心
+commercial,multi,kde_peak_lat_selected,22.5255,度,采用带宽 1020m 的峰值格中心
+commercial,multi,kde_high_area_share_selected_pct,17.33,%,相对密度≥0.5峰值；分母1708个有租金样本格
+commercial,multi,kde_cv_loglik_mean,-20.2918,log-lik,5折CV租金加权对数密度，se=0.0047
+commercial,multi,kde_bootstrap_spearman,0.9847,rho,40次80%子样本bootstrap
+commercial,multi,kde_peak_same_district,0.8,share,bootstrap峰值同区率
+office,multi,kde_selected_bandwidth_m,1020.0,m,5折重复CV最优（交付候选内；加密平台差≤0.0011）
+office,multi,kde_peak_lng_selected,114.0566,度,采用带宽 1020m 的峰值格中心
+office,multi,kde_peak_lat_selected,22.5415,度,采用带宽 1020m 的峰值格中心
+office,multi,kde_high_area_share_selected_pct,7.85,%,相对密度≥0.5峰值；分母1708个有租金样本格
+office,multi,kde_cv_loglik_mean,-20.0653,log-lik,5折CV租金加权对数密度，se=0.0057
+office,multi,kde_bootstrap_spearman,0.9878,rho,40次80%子样本bootstrap
+office,multi,kde_peak_same_district,0.775,share,bootstrap峰值同区率
+residential,multi,kde_selected_bandwidth_m,800.0,m,5折重复CV最优（交付候选内；加密平台差≤0.0011）
+residential,multi,kde_peak_lng_selected,113.9212,度,采用带宽 800m 的峰值格中心
+residential,multi,kde_peak_lat_selected,22.5119,度,采用带宽 800m 的峰值格中心
+residential,multi,kde_high_area_share_selected_pct,33.08,%,相对密度≥0.5峰值；分母1708个有租金样本格
+residential,multi,kde_cv_loglik_mean,-20.4634,log-lik,5折CV租金加权对数密度，se=0.003
+residential,multi,kde_bootstrap_spearman,0.9832,rho,40次80%子样本bootstrap
+residential,multi,kde_peak_same_district,0.625,share,bootstrap峰值同区率
+pair:commercial-office,multi,kde_surface_spearman_selected,0.899,rho,采用各自最优带宽的KDE面
+pair:commercial-office,multi,kde_high_area_jaccard_selected,0.378,index,采用各自最优带宽，高密度区Jaccard
+pair:commercial-residential,multi,kde_surface_spearman_selected,0.809,rho,采用各自最优带宽的KDE面
+pair:commercial-residential,multi,kde_high_area_jaccard_selected,0.421,index,采用各自最优带宽，高密度区Jaccard
+pair:office-residential,multi,kde_surface_spearman_selected,0.819,rho,采用各自最优带宽的KDE面
+pair:office-residential,multi,kde_high_area_jaccard_selected,0.214,index,采用各自最优带宽，高密度区Jaccard

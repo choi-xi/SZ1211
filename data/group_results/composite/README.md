@@ -53,13 +53,14 @@ member1_composite_handoff/
 │   ├── requirements.txt            最小依赖 + 全量复跑依赖
 │   ├── params.json                 全部模型参数与口径
 │   ├── metadata.json               数据来源/年份/单位/坐标系/热点定义/尺度/样本/局限
-│   ├── kde_bandwidths.json         统一 KDE 带宽来源、统一口径与结果清单（新增）
+│   ├── kde_bandwidths.json         统一格网上的 KDE 带宽来源、CV 选带与结果清单
 │   └── data_inventory.csv          全数据盘点（用/不用与原因）
 ├── src/                            分析代码（按编号顺序运行）
 │   ├── common.py                   公用：同址归并、格网、Gi*、Moran、SDE、BH 等
 │   ├── 01_build_unified_grid.py    统一点位 + 250/500/1000/2000 m 格网
 │   ├── 02_core_analysis.py         Moran、点级/格级 Gi*、重叠置换、中心/SDE、相关、类型学
 │   ├── 03_extended_analysis.py     KDE + 双变量局部 LISA
+│   ├── 03c_kde_bandwidth_select.py 统一格网上按类型 CV 选带宽 + bootstrap 稳定性
 │   ├── 03b_hotspot_k_sensitivity.py 点在 k=8/15/25 下的热点格重叠敏感性
 │   ├── 04_population.py            手机信令原始轨迹、home/work 推断、COV、人口密度、迁徙
 │   ├── 05_built_env.py             POI/地铁/公交/道路/AOI/辛普森/AI 企业 → 500m
@@ -85,16 +86,17 @@ member1_composite_handoff/
 │   ├── tables/                     分析结果表（CSV）
 │   ├── core_summary.json / population_analysis.json / land_rent_summary.json / auxiliary_summary.json
 ├── report/
-│   ├── 深圳城市功能空间格局综合分析报告.docx   （42 页；docx_cn verify PASS）
-│   ├── 深圳城市功能空间格局综合分析报告.pdf    （42 页渲染预览）
+│   ├── 深圳城市功能空间格局综合分析报告.docx   （43 页；docx_cn verify PASS）
+│   ├── 深圳城市功能空间格局综合分析报告.pdf    （43 页渲染预览）
 │   ├── figures/                    全部图同名 .py + .png + INDEX.md（自包含、内联数据）
-│   ├── 深圳城市功能空间格局综合分析汇报_v2_统一KDE.pptx  （16:9，20 页；统一 KDE 修订版）
-│   ├── 深圳城市功能空间格局综合分析汇报.pptx  （16:9，19 页；你方 PowerPoint 仍打开的原版，未覆盖）
+│   ├── 深圳城市功能空间格局综合分析汇报_v3_带宽优选.pptx  （16:9，20 页；最新：统一格网 + 按类型选带宽）
+│   ├── 深圳城市功能空间格局综合分析汇报_v2_统一KDE.pptx  （16:9，20 页；上一版：800m 共同带宽，存档）
+│   ├── 深圳城市功能空间格局综合分析汇报.pptx  （16:9，19 页；最早原版，保留）
 │   └── ppt_preview/, ppt_QA.md     汇报渲染检查证据
 └── audit/                          自审脚本与输出
 ```
 
-汇报版本说明：统一 KDE 修订时原 19 页 PPT 正被 PowerPoint（PID 13536，12:13 打开）占用，为避免覆盖您正在查看/编辑的文件，本轮 20 页修订版另存为 `..._v2_统一KDE.pptx`（新增第 9 页“统一 KDE：7 档交付带宽”，并改写第 8 页 KDE 解读）；原 19 页文件保持原样（哈希未变）。关闭 PowerPoint 后，可将 v2 重命名为原文件名，或直接以 v2 作为汇报入口。`src/16_build_ppt.py` 默认已输出 v2。
+汇报版本说明：**v3_带宽优选 为最新**（16:9，20 页；重写第 9 页为“统一 500 m 格网，分类选带”，第 8 页 KDE 解读按商铺 1,020 m／办公 1,020 m／住宅 800 m 更新；报告表 27–29）。`v2_统一KDE` 为上一版（把 800 m 当三类共同带宽，已被 v3 取代，仅存档）；原始 19 页 `...汇报.pptx` 保留为最早版本。更新时旧版曾被 PowerPoint 打开，故 v3 另存新名、未覆盖任何历史版本；`src/16_build_ppt.py` 默认输出 v3。
 
 平台接入副本：`sz1211/data/group_results/composite/`（同一内容：manifest.json、metadata.json、metrics.csv、
 centers.geojson、hotspots.geojson、overlap.geojson、summary.json、composite_tools.py、layers/、tables/、figs/、
@@ -159,7 +161,7 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
   格级 Gi*（n≥3，k=8）0/0、8/4、47/38。商业热点只在罗湖 38.6%、福田 28.2%、南山 21.1%；办公福田 89.5%；住宅福田 63.5%、南山 56.1%。
 - **重心/SDE**：商铺（114.0087,22.5961；281.7 km²；长轴 11.66 km）、办公（113.9999,22.5879；243.0；10.90）、
   住宅（114.0299,22.5991；344.4；13.68）；两两距离 1.29/2.21/3.33 km。
-- **统一 KDE（7 档交付带宽，主 800 m）**：4 号交付办公 0.005/0.0075/0.01°（≈510/765/1020 m；未加权挂牌点密度；主 0.0075°），5 号交付住宅 600/800/1200/1600 m（租金值加权、200 m 像元；主 800 m），商业原未交付 KDE。统一取并集 **510/600/765/800/1020/1200/1600 m**，三类同权重（类型内百分位）、同高斯核、同 1,708 格心重算。800 m 峰值：商铺 113.9259,22.5210（南山）、办公 114.0566,22.5415（福田）、住宅 113.9212,22.5119（南山）；高密度区（≥0.5 峰值）占样本格 16.28%/5.85%/33.08%。各档与 800 m 面相关≥0.94，但峰值位移：办公 1600 m→南山 12.51 km；商业 510 m 福田→600 m 起南山 10.05 km；住宅≤1.80 km。Jaccard vs 800 到 1600 m 为 0.66/0.35/0.81（办公最敏感）。跨类型：面相关商办最高（.733–.949）、商住最低；高密度 Jaccard 510–1020 m 商住最高，1200–1600 m 商办最高；重合系数 765–1600 m 办住最高（.925–.993），510–600 m 商住略高。KDE 无 p 值，不是热点。详见 `results/tables/kde_bandwidth_sensitivity.csv`、`kde_cross_type_by_bandwidth.csv` 与报告附录表 27–28。
+- **统一 500 m 格网、按类型选 KDE 带宽**：4 号交付办公 0.005/0.0075/0.01°（≈510/765/1020 m；未加权挂牌点密度；主 0.0075°≈765 m），5 号交付住宅 600/800/1200/1600 m（租金值加权、200 m 像元；主 800 m），商业原未交付 KDE。本稿统一 1,708 个 500 m 格心与类型内租金百分位权重，在 14 档候选（510–1,600 m）上用 30 次重复 5 折 CV 的租金加权对数密度独立选带：**商铺 1,020 m、办公 1,020 m、住宅 800 m**（原 765 m 办公被 1,020 m 取代；住宅 800 m 被 CV 确认；商业无原 KDE）。采用带宽峰值：商铺 113.9258,22.5255（南山）、办公 114.0566,22.5415（福田）、住宅 113.9212,22.5119（南山）；高密度区（≥0.5 峰值）占 1,708 个样本格 17.33%/7.85%/33.08%。CV 平台较平（加密最优 960/960/800 m 与采用值差 0.0011/0.0003/0）；bootstrap 面相关 .985/.988/.983、峰值同区率 .800/.775/.625。采用各自带宽的跨类：面相关商办最高 .899、高密度 Jaccard 商住最高 .421、重合系数办住最高 .918（与统一 800 m 对照见报告表 29 注）。KDE 无 p 值，不是热点；详见 `kde_bandwidth_selection.csv`、`kde_bandwidth_cv.csv`、`kde_bandwidth_stability.csv`、`kde_cross_type_at_selected.csv` 与报告表 27–29。
 - **热点重叠**：商办 14 格 J=.118 提升 5.92；商住 16 J=.053 提升 2.15；办住 40 J=.126 提升 2.93；p≤.002；
   三类共同热点 8 格。k=8/25 商办略高、k=15 办住更高，商住始终最低；1,000 m 同向。
 - **相关/双变量**：500 m n≥1 商办 .287、商住 .314、办住 .496；1,000 m n≥3 .412/.375/.692；
@@ -187,10 +189,10 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
 - 土地：88/88 checks，`all_checks_passed=true`（12 年与 yearly_stats 一致；change 计数 941/399/0/601；500 m 映射 1678/1708=98.24%）。
 - 建成环境：16/16 checks；POI 763,298 全落格；POI 合计=14 类之和；AOI share∈[0,1]；无缺失。
 - 手机信令：逐日展开=num_point 总和；保留 11,199,200 点；日期窗严格 06-14—20；home/work 推断与去重敏感性记录齐全。
-- 平台：`engine/group_results.py::load('composite')` 返回 `state=ready`，45 个 artifacts 全部通过 schema/坐标/图例校验。
+- 平台：`engine/group_results.py::load('composite')` 返回 `state=ready`，49 个 artifacts 全部通过 schema/坐标/图例校验。
 - 报告：`docx_cn.py verify` 退出码 0（OMML 3 个；无字面星号/项目符号/页眉页脚/页码；全部图溯源）。
-- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 41/41**（含统一 KDE 多带宽与 v2 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
-- 汇报：20 页 16:9 修订版 `_v2_统一KDE`（原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）与修复；`report/ppt_preview/` 为 20 页 PNG + contact_sheet。
+- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 51/51**（含统一格网 KDE 按类型选带、CV/bootstrap 与 v3 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
+- 汇报：20 页 16:9 最新版 `_v3_带宽优选`（v2 存档、原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）与修复；`report/ppt_preview/` 为 20 页 PNG + contact_sheet。
 
 ## 7. 已知限制（要点）
 
@@ -200,7 +202,7 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
 4. 土地 12 期不连续；2013→2015 建设用地 975→956 待复核；94 个 1 km 格曾建成后退出；“新增”中 8 格首建 1995。
 5. 手机信令 1/512 抽样，7 天含 2 个周末；home/work 为活动主格推断，48.0% 同格；COV/人口密度单位未确认；不能用 2024 轨迹推真实人口。
 6. POI 2024、AOI 2022、地铁/公交/道路 2025（含规划/在建站）、土地 2023、出让金 2022 与租金时点错配；仅横截面关联，非因果。
-7. 空间统计对尺度/邻域/覆盖敏感；Jaccard 与重合系数对重叠排序不同；统一 KDE 在 7 档带宽下整体面相关≥0.94，但峰值与高密度边界对带宽敏感（办公峰值最大位移 12.51 km；高密度 Jaccard 到 1600 m 降至 0.35–0.81）；KDE 无 p 值、非热点；报告以“跨尺度方向一致”为稳健标准。
+7. 空间统计对尺度/邻域/覆盖敏感；Jaccard 与重合系数对重叠排序不同；统一的是 500 m 格网，KDE 带宽按类型 CV 选（商/办 1,020 m、住 800 m），但 CV 平台较平（960–1,020 m 差<0.002）、bootstrap 峰值同区率仅 0.625–0.800、办公 1,020 m 相对 765 m 的稳定性有代价；KDE 无 p 值、非热点；报告以“跨尺度方向一致”为稳健标准。
 8. 2014 年出让金含前海招拍挂合同总额；2000 年疑似插值；2017+ GDP 含深汕；2013 仅“最大同比候选节点”，非统计断点。
 
 ## 8. 本地接入与 Git 状态

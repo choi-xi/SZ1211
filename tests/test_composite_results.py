@@ -23,9 +23,9 @@ def check(ok, msg):
 def main():
     d = gr.load("composite")
     check(d.get("state") == "ready", f"group_results.load('composite') state={d.get('state')} {d.get('message','')}")
-    check(len(d["artifacts"]) >= 30, f"artifacts={len(d['artifacts'])}")
-    check(len(d["metrics"]) >= 15, f"metrics={len(d['metrics'])}")
-    check(len(d["findings"]) >= 8, f"findings={len(d['findings'])}")
+    check(len(d["artifacts"]) >= 60, f"artifacts={len(d['artifacts'])}")
+    check(len(d["metrics"]) >= 25, f"metrics={len(d['metrics'])}")
+    check(len(d["findings"]) >= 10, f"findings={len(d['findings'])}")
 
     for f in ["manifest.json", "metadata.json", "metrics.csv", "centers.geojson", "hotspots.geojson",
               "overlap.geojson", "summary.json", "composite_tools.py", "README.md",
@@ -61,6 +61,19 @@ def main():
           "n=1 Moran .222/.568/.561 all significant")
     check(s3["cells"] == {"commercial": 57, "office": 51, "residential": 389} and s3["moran"]["commercial"]["p"] > 0.05,
           "n=3 optional comparison retains commercial non-significance")
+    check(any("7 天" in f for f in d["findings"]), "7-day signal finding present")
+    check(any(i["path"] == "figs/signal_hour_rho.png" for i in ui.get("featured_images", [])),
+          "7-day signal featured figure configured")
+    s7 = json.loads((COMP / "tables/signal_7day_summary.json").read_text(encoding="utf-8"))
+    check(s7["user_activity"]["mean_active_days"] == 4.18 and s7["user_activity"]["share_all7_pct"] == 38.6,
+          "7-day user activity: mean 4.18 days, 38.6% all 7 days")
+    check(abs(s7["hourly_rent"]["office"]["rho_peak"] - 0.343) < 1e-6 and
+          abs(s7["hourly_rent"]["commercial"]["rho_peak"] - 0.312) < 1e-6 and
+          abs(s7["hourly_rent"]["residential"]["rho_min"] + 0.127) < 1e-6,
+          "7-day hourly rent peaks: office 10h .343 / commercial 15h .312 / residential min -.127")
+    s7l = pd.read_csv(COMP / "tables/signal_7day_landuse_activity_rent.csv")
+    check(abs(s7l[(s7l["scope"] == "新增建设用地") & (s7l["rent_type"] == "office")]["rho_total"].iloc[0] - 0.447) < 0.002,
+          "1km new-built office activity-rent rho .447")
 
     # 用平台内置 composite_tools 复算（只读原 points.geojson）
     sys.path.insert(0, str(COMP))

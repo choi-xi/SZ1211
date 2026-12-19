@@ -1,6 +1,6 @@
 {
   "title": "深圳市三类租金统一 500 m 格网综合分析与人口—土地背景",
-  "generated_at": "2026-12-19 23:59:38",
+  "generated_at": "2026-12-20 00:38:49",
   "status": "local_ready_not_pushed",
   "unified_grid": {
     "crs": "EPSG:32650",
@@ -1894,6 +1894,512 @@
       }
     }
   },
+  "signal7d": {
+    "method": "手机信令 7 天时序：去重主口径（10,327,936 点）；（原始 11,199,200 点做敏感性，城市小时 ρ=.9845）；24h 份额聚类 KMeans k=4，seed 1211，n_init=50；1km 土地/租金单元。",
+    "daily": [
+      {
+        "date": "2024-06-14",
+        "weekday": "周五",
+        "is_weekday": true,
+        "points": 1605124,
+        "day_points": 801288,
+        "night_points": 214980,
+        "day_share": 0.4992,
+        "night_share": 0.1339,
+        "peak_hour": 18,
+        "peak_points": 112982,
+        "points_raw": 1842539,
+        "users": 18334,
+        "exact_dup_share": 0.1289
+      },
+      {
+        "date": "2024-06-15",
+        "weekday": "周六",
+        "is_weekday": false,
+        "points": 1316338,
+        "day_points": 686966,
+        "night_points": 198073,
+        "day_share": 0.5219,
+        "night_share": 0.1505,
+        "peak_hour": 12,
+        "peak_points": 87982,
+        "points_raw": 1363787,
+        "users": 17750,
+        "exact_dup_share": 0.0348
+      },
+      {
+        "date": "2024-06-16",
+        "weekday": "周日",
+        "is_weekday": false,
+        "points": 1222205,
+        "day_points": 638448,
+        "night_points": 165983,
+        "day_share": 0.5224,
+        "night_share": 0.1358,
+        "peak_hour": 18,
+        "peak_points": 86052,
+        "points_raw": 1409119,
+        "users": 16942,
+        "exact_dup_share": 0.1326
+      },
+      {
+        "date": "2024-06-17",
+        "weekday": "周一",
+        "is_weekday": true,
+        "points": 1419120,
+        "day_points": 721461,
+        "night_points": 174499,
+        "day_share": 0.5084,
+        "night_share": 0.123,
+        "peak_hour": 18,
+        "peak_points": 103763,
+        "points_raw": 1465367,
+        "users": 16775,
+        "exact_dup_share": 0.0316
+      },
+      {
+        "date": "2024-06-18",
+        "weekday": "周二",
+        "is_weekday": true,
+        "points": 1595751,
+        "day_points": 803137,
+        "night_points": 210575,
+        "day_share": 0.5033,
+        "night_share": 0.132,
+        "peak_hour": 18,
+        "peak_points": 112947,
+        "points_raw": 1644475,
+        "users": 17675,
+        "exact_dup_share": 0.0296
+      },
+      {
+        "date": "2024-06-19",
+        "weekday": "周三",
+        "is_weekday": true,
+        "points": 1594838,
+        "day_points": 805501,
+        "night_points": 209970,
+        "day_share": 0.5051,
+        "night_share": 0.1317,
+        "peak_hour": 18,
+        "peak_points": 109114,
+        "points_raw": 1656586,
+        "users": 17467,
+        "exact_dup_share": 0.0373
+      },
+      {
+        "date": "2024-06-20",
+        "weekday": "周四",
+        "is_weekday": true,
+        "points": 1574560,
+        "day_points": 791429,
+        "night_points": 207592,
+        "day_share": 0.5026,
+        "night_share": 0.1318,
+        "peak_hour": 18,
+        "peak_points": 109882,
+        "points_raw": 1817327,
+        "users": 17457,
+        "exact_dup_share": 0.1336
+      }
+    ],
+    "hourly": {
+      "weekday_peak_hour": 18,
+      "weekday_peak_points": 109738,
+      "weekend_peak_hour": 18,
+      "weekend_peak_points": 84676,
+      "weekday_min_hour": 4,
+      "weekend_min_hour": 4
+    },
+    "user_activity": {
+      "mean_active_days": 4.18,
+      "median_active_days": 4.0,
+      "share_all7_pct": 38.6,
+      "share_ge5_pct": 49.6,
+      "share_1day_pct": 29.1
+    },
+    "hourly_rent": {
+      "commercial": {
+        "peak_hour": 15,
+        "rho_peak": 0.312,
+        "rho_min": 0.039,
+        "rho_at_10": 0.294,
+        "rho_at_15": 0.312,
+        "rho_at_22": 0.145
+      },
+      "office": {
+        "peak_hour": 10,
+        "rho_peak": 0.343,
+        "rho_min": -0.029,
+        "rho_at_10": 0.343,
+        "rho_at_15": 0.338,
+        "rho_at_22": 0.088
+      },
+      "residential": {
+        "peak_hour": 15,
+        "rho_peak": 0.099,
+        "rho_min": -0.127,
+        "rho_at_10": 0.089,
+        "rho_at_15": 0.099,
+        "rho_at_22": -0.062
+      }
+    },
+    "daily_rent": {
+      "commercial": {
+        "weekday_mean": 0.273,
+        "weekend_mean": 0.218,
+        "min": 0.215,
+        "max": 0.293,
+        "by_date": {
+          "2024-06-14": 0.293,
+          "2024-06-15": 0.221,
+          "2024-06-16": 0.215,
+          "2024-06-17": 0.276,
+          "2024-06-18": 0.285,
+          "2024-06-19": 0.233,
+          "2024-06-20": 0.278
+        }
+      },
+      "office": {
+        "weekday_mean": 0.287,
+        "weekend_mean": 0.209,
+        "min": 0.196,
+        "max": 0.299,
+        "by_date": {
+          "2024-06-14": 0.272,
+          "2024-06-15": 0.196,
+          "2024-06-16": 0.221,
+          "2024-06-17": 0.285,
+          "2024-06-18": 0.299,
+          "2024-06-19": 0.289,
+          "2024-06-20": 0.292
+        }
+      },
+      "residential": {
+        "weekday_mean": 0.052,
+        "weekend_mean": 0.004,
+        "min": 0.003,
+        "max": 0.066,
+        "by_date": {
+          "2024-06-14": 0.066,
+          "2024-06-15": 0.003,
+          "2024-06-16": 0.005,
+          "2024-06-17": 0.042,
+          "2024-06-18": 0.051,
+          "2024-06-19": 0.052,
+          "2024-06-20": 0.047
+        }
+      }
+    },
+    "rhythm_types": [
+      {
+        "rhythm_type": "工作日日间型",
+        "n_cells": 343,
+        "share_pct": 20.1,
+        "median_total_7d": 1970,
+        "median_day_share": 0.662,
+        "median_night_share": 0.045,
+        "median_weekend_ratio": 0.51,
+        "median_com": 175.0,
+        "median_off": 59.6,
+        "median_res": 67.2,
+        "new_built_share": 0.23,
+        "persistent_built_share": 0.624,
+        "top_districts": "南山区85、龙岗区64、福田区57"
+      },
+      {
+        "rhythm_type": "傍晚混合型",
+        "n_cells": 703,
+        "share_pct": 41.2,
+        "median_total_7d": 2808,
+        "median_day_share": 0.524,
+        "median_night_share": 0.107,
+        "median_weekend_ratio": 0.84,
+        "median_com": 157.8,
+        "median_off": 54.9,
+        "median_res": 62.0,
+        "new_built_share": 0.144,
+        "persistent_built_share": 0.725,
+        "top_districts": "龙岗区150、宝安区128、南山区106"
+      },
+      {
+        "rhythm_type": "晚间—居住型",
+        "n_cells": 645,
+        "share_pct": 37.8,
+        "median_total_7d": 2330,
+        "median_day_share": 0.402,
+        "median_night_share": 0.191,
+        "median_weekend_ratio": 0.94,
+        "median_com": 126.0,
+        "median_off": 42.9,
+        "median_res": 52.0,
+        "new_built_share": 0.188,
+        "persistent_built_share": 0.684,
+        "top_districts": "龙岗区167、宝安区126、龙华区100"
+      },
+      {
+        "rhythm_type": "低活动边缘型",
+        "n_cells": 17,
+        "share_pct": 1.0,
+        "median_total_7d": 52,
+        "median_day_share": 0.765,
+        "median_night_share": 0.0,
+        "median_weekend_ratio": 0.83,
+        "median_com": 73.0,
+        "median_off": null,
+        "median_res": 67.0,
+        "new_built_share": 0.176,
+        "persistent_built_share": 0.118,
+        "top_districts": "南山区3、盐田区3、罗湖区2"
+      }
+    ],
+    "rhythm_rent_kruskal_p": {
+      "commercial": 0.001452,
+      "office": 1.2e-05,
+      "residential": 0.0
+    },
+    "rhythm_land_chi2": {
+      "chi2": 63.94,
+      "p": 2.3151314547388723e-10,
+      "dof": 9
+    },
+    "landuse_summary": [
+      {
+        "change_label": "持续建设用地",
+        "n_1km": 446,
+        "median_total_7d": 7148,
+        "median_day_share": 0.493,
+        "median_night_share": 0.135,
+        "median_weekend_ratio": 0.88,
+        "median_com": 146.7,
+        "median_off": 50.1,
+        "median_res": 56.0,
+        "new_built_share": 0.0
+      },
+      {
+        "change_label": "新增建设用地",
+        "n_1km": 166,
+        "median_total_7d": 2500,
+        "median_day_share": 0.503,
+        "median_night_share": 0.122,
+        "median_weekend_ratio": 0.75,
+        "median_com": 138.3,
+        "median_off": 39.9,
+        "median_res": 46.5,
+        "new_built_share": 1.0
+      },
+      {
+        "change_label": "持续非建设用地",
+        "n_1km": 125,
+        "median_total_7d": 1585,
+        "median_day_share": 0.509,
+        "median_night_share": 0.111,
+        "median_weekend_ratio": 0.72,
+        "median_com": 118.9,
+        "median_off": 55.8,
+        "median_res": 61.0,
+        "new_built_share": 0.0
+      }
+    ],
+    "landuse_kruskal_p": {
+      "total": 0.0,
+      "day_pts": 0.0,
+      "weekend_ratio": 1.013e-05,
+      "com_rent": 0.19206647,
+      "off_rent": 0.015678,
+      "res_rent": 0.00720686
+    },
+    "landuse_activity_rent": [
+      {
+        "scope": "全部 1km 单元",
+        "rent_type": "commercial",
+        "n": 340,
+        "rho_total": 0.369,
+        "p_total": 0.0,
+        "rho_day": 0.398,
+        "p_day": 0.0
+      },
+      {
+        "scope": "持续建设用地",
+        "rent_type": "commercial",
+        "n": 260,
+        "rho_total": 0.335,
+        "p_total": 0.0,
+        "rho_day": 0.373,
+        "p_day": 0.0
+      },
+      {
+        "scope": "新增建设用地",
+        "rent_type": "commercial",
+        "n": 47,
+        "rho_total": 0.394,
+        "p_total": 0.006,
+        "rho_day": 0.421,
+        "p_day": 0.003
+      },
+      {
+        "scope": "持续非建设用地",
+        "rent_type": "commercial",
+        "n": 33,
+        "rho_total": 0.459,
+        "p_total": 0.007,
+        "rho_day": 0.43,
+        "p_day": 0.013
+      },
+      {
+        "scope": "全部 1km 单元",
+        "rent_type": "office",
+        "n": 282,
+        "rho_total": 0.368,
+        "p_total": 0.0,
+        "rho_day": 0.416,
+        "p_day": 0.0
+      },
+      {
+        "scope": "持续建设用地",
+        "rent_type": "office",
+        "n": 195,
+        "rho_total": 0.317,
+        "p_total": 0.0,
+        "rho_day": 0.372,
+        "p_day": 0.0
+      },
+      {
+        "scope": "新增建设用地",
+        "rent_type": "office",
+        "n": 65,
+        "rho_total": 0.447,
+        "p_total": 0.0,
+        "rho_day": 0.458,
+        "p_day": 0.0
+      },
+      {
+        "scope": "持续非建设用地",
+        "rent_type": "office",
+        "n": 22,
+        "rho_total": 0.206,
+        "p_total": 0.357,
+        "rho_day": 0.216,
+        "p_day": 0.335
+      },
+      {
+        "scope": "全部 1km 单元",
+        "rent_type": "residential",
+        "n": 665,
+        "rho_total": 0.203,
+        "p_total": 0.0,
+        "rho_day": 0.234,
+        "p_day": 0.0
+      },
+      {
+        "scope": "持续建设用地",
+        "rent_type": "residential",
+        "n": 416,
+        "rho_total": 0.272,
+        "p_total": 0.0,
+        "rho_day": 0.314,
+        "p_day": 0.0
+      },
+      {
+        "scope": "新增建设用地",
+        "rent_type": "residential",
+        "n": 138,
+        "rho_total": 0.233,
+        "p_total": 0.006,
+        "rho_day": 0.257,
+        "p_day": 0.002
+      },
+      {
+        "scope": "持续非建设用地",
+        "rent_type": "residential",
+        "n": 111,
+        "rho_total": -0.153,
+        "p_total": 0.11,
+        "rho_day": -0.143,
+        "p_day": 0.134
+      }
+    ],
+    "landuse_premium": [
+      {
+        "change_label": "持续建设用地",
+        "rent_type": "commercial",
+        "n_lo": 134,
+        "n_hi": 134,
+        "lo_median": 93.8,
+        "hi_median": 171.3
+      },
+      {
+        "change_label": "持续建设用地",
+        "rent_type": "office",
+        "n_lo": 134,
+        "n_hi": 134,
+        "lo_median": 39.9,
+        "hi_median": 54.7
+      },
+      {
+        "change_label": "持续建设用地",
+        "rent_type": "residential",
+        "n_lo": 134,
+        "n_hi": 134,
+        "lo_median": 50.0,
+        "hi_median": 64.5
+      },
+      {
+        "change_label": "新增建设用地",
+        "rent_type": "commercial",
+        "n_lo": 50,
+        "n_hi": 50,
+        "lo_median": 111.6,
+        "hi_median": 162.5
+      },
+      {
+        "change_label": "新增建设用地",
+        "rent_type": "office",
+        "n_lo": 50,
+        "n_hi": 50,
+        "lo_median": 32.5,
+        "hi_median": 47.5
+      },
+      {
+        "change_label": "新增建设用地",
+        "rent_type": "residential",
+        "n_lo": 50,
+        "n_hi": 50,
+        "lo_median": 43.0,
+        "hi_median": 60.0
+      },
+      {
+        "change_label": "持续非建设用地",
+        "rent_type": "commercial",
+        "n_lo": 38,
+        "n_hi": 38,
+        "lo_median": 115.0,
+        "hi_median": 189.7
+      },
+      {
+        "change_label": "持续非建设用地",
+        "rent_type": "office",
+        "n_lo": 38,
+        "n_hi": 38,
+        "lo_median": 104.0,
+        "hi_median": 59.2
+      },
+      {
+        "change_label": "持续非建设用地",
+        "rent_type": "residential",
+        "n_lo": 38,
+        "n_hi": 38,
+        "lo_median": 75.0,
+        "hi_median": 53.5
+      }
+    ],
+    "notes": [
+      "7 天逐日重复率 3.0%–13.4%，故时序/土地联合分析用精确去重口径；空间格局与既有表 15 仍用原始展开点（敏感性：格点计数 ρ=.9995）。",
+      "1km 租金=该 1km 内全部 500m 有样本格中位租金的中位数（n≥1）；1km 活动=其内 500m 租金样本格去重活动点之和；土地属性仅在 1km 支持。",
+      "聚类仅用 24h 活动份额，不使用租金或土地；类型命名在聚类后按曲线与周末比确定，租金/土地是事后对照。",
+      "所有相关为横截面/7 天探索性关联，不是因果；1km 单元 n 有限，分地类结果（尤其持续非建设用地 n=121）需谨慎。"
+    ]
+  },
   "land_rent": {
     "land_rent_1km_tests": [
       {
@@ -2425,17 +2931,18 @@
       "id": "H4",
       "claim": "人口活动高值区与办公、商业租金热点一致性高于住宅",
       "verdict": "支持（方向一致）",
-      "evidence": "日间活动前20%格覆盖商铺热点66.0%、办公64.0%、住宅29.2%；提升3.29/3.19/1.46；日间活动–租金ρ=.31/.35/.09（均BH显著）"
+      "evidence": "日间活动前20%格覆盖商铺热点66.0%、办公64.0%、住宅29.2%；提升3.29/3.19/1.46；日间活动–租金ρ=.31/.35/.09（均BH显著）；7天时序：办公10时 .343、商业15时 .312，周末减弱，住宅夜间为负"
     }
   ],
   "limitations": [
     "三类租金为 2023/2024/2025-05 单期截面，非成交价；只作近似截面比较，不能推断时间变化或因果。",
     "商业 779 位置覆盖 526 个 500m 格，其中 391 格只有 1 个位置；不设 n≥3 门槛，平台可选 n（默认1）；盐田无商业样本，坪山 9、光明 26；办公坪山 5、光明 23。",
     "500m 格共享 1km 土地属性（737 个共同有效 1km 格承载 1678 个有效 500m 格）；土地检验在 1km 单元上做。",
-    "手机信令为 2024-06-14—20、1/512 抽样；home/work 为活动主格推断，48% 同格；COV 与人口密度单位未确认。",
+    "手机信令为 2024-06-14—20、1/512 抽样；仅 1 周、周末仅 2 天；逐日精确重复率 3.0%–13.4%，时序/土地联合分析用去重主口径（10,327,936 点；原始 11,199,200 点）；home/work 为主格推断，48% 同格；COV 与人口密度单位未确认。",
     "POI 2024、AOI 2022、地铁/公交/道路 2025、土地 1980—2023、出让金 1999—2022 与租金时点错配；含规划地铁站。",
     "Moran/Gi*/Jaccard 对尺度、邻域与样本覆盖敏感；热点重叠与相关均为空间关联，不是因果。",
     "统一的是 500 m 格网，不是 KDE 带宽：各类型按 30 次重复 5 折 CV 的租金加权对数密度独立选优，采用商铺 1,020 m、办公 1,020 m、住宅 800 m；CV 平台较平（960–1,020 m 差<0.002），bootstrap 峰值同区率 0.625–0.800；KDE 无 p 值，不是热点。",
-    "n 是平台可选门槛（默认 1=全部有样本格）；n=2 时 500m Moran 为 .231/.575/.571，n=3 时降至 .024/.345/.580，n≥4 商业/办公格数<30、估计不稳。本稿主结论一律用 n=1。"
+    "n 是平台可选门槛（默认 1=全部有样本格）；n=2 时 500m Moran 为 .231/.575/.571，n=3 时降至 .024/.345/.580，n≥4 商业/办公格数≤30、估计不稳。本稿主结论一律用 n=1。",
+    "7 天时序聚类只使用 24h 活动份额（k=4）；1 km 分地类的活动—租金相关样本有限（持续非建设用地 n=22/111），周末只有 2 天，均为探索性证据。"
   ]
 }

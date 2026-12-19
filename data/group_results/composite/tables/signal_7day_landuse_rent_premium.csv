@@ -1,0 +1,10 @@
+﻿change_label,rent_type,n_lo,n_hi,lo_median,hi_median
+持续建设用地,commercial,134,134,93.8,171.3
+持续建设用地,office,134,134,39.9,54.7
+持续建设用地,residential,134,134,50.0,64.5
+新增建设用地,commercial,50,50,111.6,162.5
+新增建设用地,office,50,50,32.5,47.5
+新增建设用地,residential,50,50,43.0,60.0
+持续非建设用地,commercial,38,38,115.0,189.7
+持续非建设用地,office,38,38,104.0,59.2
+持续非建设用地,residential,38,38,75.0,53.5

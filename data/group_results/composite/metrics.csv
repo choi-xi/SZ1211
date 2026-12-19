@@ -135,3 +135,26 @@ pair:commercial-residential,multi,kde_surface_spearman_selected,0.809,rho,采用
 pair:commercial-residential,multi,kde_high_area_jaccard_selected,0.421,index,采用各自最优带宽，高密度区Jaccard
 pair:office-residential,multi,kde_surface_spearman_selected,0.819,rho,采用各自最优带宽的KDE面
 pair:office-residential,multi,kde_high_area_jaccard_selected,0.214,index,采用各自最优带宽，高密度区Jaccard
+commercial,2024,signal7d_hourly_peak_rho,0.312,rho,逐小时活动—租金Spearman峰值；15时
+commercial,2024,signal7d_hourly_peak_hour,15.0,时,逐小时活动—租金Spearman峰值所在小时
+commercial,2024,signal7d_weekday_mean_rho,0.273,rho,7天逐日活动—租金相关：5个工作日均值
+commercial,2024,signal7d_weekend_mean_rho,0.218,rho,7天逐日活动—租金相关：2个周末均值
+office,2024,signal7d_hourly_peak_rho,0.343,rho,逐小时活动—租金Spearman峰值；10时
+office,2024,signal7d_hourly_peak_hour,10.0,时,逐小时活动—租金Spearman峰值所在小时
+office,2024,signal7d_weekday_mean_rho,0.287,rho,7天逐日活动—租金相关：5个工作日均值
+office,2024,signal7d_weekend_mean_rho,0.209,rho,7天逐日活动—租金相关：2个周末均值
+residential,2024,signal7d_hourly_peak_rho,0.099,rho,逐小时活动—租金Spearman峰值；15时
+residential,2024,signal7d_hourly_peak_hour,15.0,时,逐小时活动—租金Spearman峰值所在小时
+residential,2024,signal7d_weekday_mean_rho,0.052,rho,7天逐日活动—租金相关：5个工作日均值
+residential,2024,signal7d_weekend_mean_rho,0.004,rho,7天逐日活动—租金相关：2个周末均值
+all,2024,signal7d_user_mean_active_days,4.18,天,"29,300 用户7天内出现天数均值"
+all,2024,signal7d_user_all7_share_pct,38.6,%,"7天全部出现的用户占比（11,322/29,300）"
+all,2024,signal7d_user_1day_share_pct,29.1,%,仅出现1天的用户占比
+all,2000-2023,signal7d_land_activity_median_持续建设用地,7148.0,点,1 km单元7天去重活动点中位
+all,2000-2023,signal7d_land_activity_median_新增建设用地,2500.0,点,1 km单元7天去重活动点中位
+all,2000-2023,signal7d_land_activity_median_持续非建设用地,1585.0,点,1 km单元7天去重活动点中位
+commercial,multi,signal7d_land_rho_total,0.369,rho,1 km活动—租金Spearman；n=340
+office,multi,signal7d_land_rho_total,0.368,rho,1 km活动—租金Spearman；n=282
+residential,multi,signal7d_land_rho_total,0.203,rho,1 km活动—租金Spearman；n=665
+office,multi,signal7d_new_built_land_rho,0.447,rho,新增建设用地1km活动—办公租金；n=65
+residential,multi,signal7d_nonbuilt_land_rho,-0.153,rho,持续非建设1km活动—住宅租金；n=111 p=0.110

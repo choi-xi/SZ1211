@@ -118,4 +118,15 @@ body.agent-standalone{--card:var(--bg-panel);--card2:var(--bg-card);--line:var(-
 @media(max-width:720px){
     body[data-mode=rent] #legend{grid-template-columns:repeat(3,max-content);right:auto;max-width:calc(100vw - 64px)}
 }
+/* 租金工作流：运行计划标题行（右置配置下载）、核查下载行（右置压缩包） */
+.run-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.run-head h3{margin:0}
+.mini-btn{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #325366;border-radius:8px;font-size:11px;color:var(--cyan);text-decoration:none;white-space:nowrap}
+.mini-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.plan-foot{margin-top:4px}
+.plan-foot details{flex:1;min-width:0}
+.plan-foot .mini-btn{flex:0 0 auto}
+.panel h3 .qm{margin-left:6px}
+/* 发布成功提示改从页面顶部弹出（header 82px 之下居中），其余 toast 仍在底部 */
+#toast.top{bottom:auto;top:94px}
 

@@ -1,0 +1,117 @@
+{
+  "projection": "EPSG:32650",
+  "display_crs": "EPSG:4326",
+  "origin_m": [
+    0,
+    0
+  ],
+  "study_bbox": [
+    113.7,
+    22.4,
+    114.6,
+    22.9
+  ],
+  "split_easting_m": 200000,
+  "regions": {
+    "all": "深圳共同分析窗口",
+    "west": "西部样区（东坐标 < 200000 m）",
+    "east": "东部样区（东坐标 ≥ 200000 m）"
+  },
+  "scales_m": [
+    250,
+    500,
+    1000
+  ],
+  "assessment_scales_m": [
+    500,
+    1000
+  ],
+  "kde_pixel_m": 250,
+  "defaults": {
+    "region": "all",
+    "scale_m": 500,
+    "min_n": 3,
+    "bandwidth_m": 1000,
+    "weights": "distance",
+    "radius_m": 2000,
+    "neighbors": 8,
+    "permutations": 999,
+    "alpha": 0.05,
+    "seed": 2026,
+    "purpose": "exploratory"
+  },
+  "limits": {
+    "min_n": [
+      1,
+      100
+    ],
+    "bandwidth_m": [
+      250,
+      10000
+    ],
+    "radius_m": [
+      250,
+      10000
+    ],
+    "neighbors": [
+      1,
+      32
+    ],
+    "permutations": [
+      99,
+      9999
+    ],
+    "alpha": [
+      0.001,
+      0.1
+    ],
+    "seed": [
+      0,
+      4294967295
+    ]
+  },
+  "datasets": {
+    "commercial": {
+      "label": "商铺",
+      "year": 2023,
+      "expected_count": 779,
+      "coordinate_status": "documented",
+      "pending": [
+        "原挂牌平台及采集月份未提供；原始数据与可执行清洗代码已交付。"
+      ],
+      "handoff": "member3_commercial_handoff",
+      "input_crs": "EPSG:4326",
+      "observation_date": "2023",
+      "sample_definition": "同址挂牌截尾后取中位数，每位置等权"
+    },
+    "office": {
+      "label": "办公",
+      "year": 2024,
+      "expected_count": 3544,
+      "coordinate_status": "documented",
+      "coordinate_check_record": "data/qa/office_coordinate_verification.json",
+      "pending": [
+        "交付脚本可复现 3560→3544，上游清洗脚本及具体观测月份待补。"
+      ],
+      "handoff": "member4_office_handoff",
+      "input_crs": "EPSG:4326",
+      "observation_date": "2024",
+      "sample_definition": "同坐标挂牌保留，各挂牌等权"
+    },
+    "residential": {
+      "label": "住宅",
+      "year": 2025,
+      "expected_count": 3088,
+      "coordinate_status": "documented",
+      "pending": [
+        "原表位置字段标称 WGS84，成员清洗表保留经纬度，分析入口按 EPSG:4490 解释；沿用其声明，原始基准待成员进一步确证。",
+        "作为统一分析输入读取原报价；既有展示点位有 54 条缩尾后的报价与新交付值不同。",
+        "具体采集日、发布平台和价格性质未提供。"
+      ],
+      "handoff": "member5_residential_handoff",
+      "input_crs": "EPSG:4490",
+      "observation_date": "2025-05",
+      "sample_definition": "名称和六位经纬度相同时保留 OBJECTID 最小记录，小区等权"
+    }
+  }
+}

@@ -240,7 +240,6 @@ header .identity h1{padding-top:3px}
 .commercial-map-point{r:var(--commercial-point-radius,4px);cursor:pointer}
 .commercial-map-point.highlighted{stroke:#e6f3f4;stroke-width:1.5px;vector-effect:non-scaling-stroke}
 #commercial-columns[aria-pressed=true]{border-color:#80b7ae;color:#b6ffff}
-#commercial-column-scale{letter-spacing:0}
 
 /* ── rent/composite：时间轴左收为左下小图标，主图例下移（平滑动画，桌面端）── */
 @media(min-width:721px){
@@ -276,11 +275,6 @@ header .identity h1{padding-top:3px}
   body[data-mode=rent] #legend,
   body[data-mode=composite] #legend{bottom:20px}
 }
-/* 研究图层与三维柱按钮同行：select 占满剩余宽度，按钮窄列右置 */
+/* 研究图层标题行（问号与文字同排） */
 .layer-label-row{display:flex;align-items:center;gap:2px}
 .layer-label-row .qm{margin-left:2px}
-.layer-control-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
-.layer-control-row>select{flex:1;min-width:0}
-.column-control{display:flex;flex:none;flex-direction:column;align-items:stretch;gap:4px}
-.column-control button{padding:9px 10px;font-size:11px;white-space:nowrap}
-.column-control small{white-space:nowrap;text-align:center;letter-spacing:0}

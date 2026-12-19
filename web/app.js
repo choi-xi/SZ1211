@@ -94,8 +94,8 @@ let groupLegendTitle="",groupCatalogRequest=null,currentFrame=null;
 function legend(kind){
     const colors=kind==="group"?Object.fromEntries(groupLegend.map((v,i)=>[i,[v.label,v.color]])):kind==="change"?display.change_palette:{...display.land_palette,...(historyView==="trajectory"&&mode==="history"?{trajectory:["建设用地重心","#f0d4a0"]}:{})};
     const label=rentClusterView?.raw?"原始租金（元/㎡·月）":groupLegendTitle;
-    const title=kind==="group"&&label?`<strong class="legend-title">${esc(label)}</strong>`:"";
-    const sizes=kind==="group"&&rentClusterView&&!rentClusterView.raw?`<div class="rent-size-legend"><b>样本数量</b>${[5,25,100].map(n=>`<span><i style="--size:${rentDiameter(n)}px"></i>${n}</span>`).join("")}<button type="button" id="rent-labels-toggle" class="rent-labels-toggle" aria-pressed="${rentShowLabels}" title="显示/隐藏圆球上的样本数">数字 <i class="lamp" aria-hidden="true"></i></button></div>`:"";
+    const title=kind==="group"&&label?`<strong class="legend-title">${esc(label).replace(/（[^（）]*）$/,`<i class="legend-unit">$&</i>`)}</strong>`:"";
+    const sizes=kind==="group"&&rentClusterView&&!rentClusterView.raw?`<div class="rent-size-legend"><b class="size-label"><span>样本</span><span>数量</span></b>${[5,25,100].map(n=>`<span><i style="--size:${rentDiameter(n)}px"></i>${n}</span>`).join("")}<button type="button" id="rent-labels-toggle" class="rent-labels-toggle" aria-pressed="${rentShowLabels}" title="显示/隐藏圆球上的样本数">数字 <i class="lamp" aria-hidden="true"></i></button></div>`:"";
     $("legend").classList.toggle("rent-cluster-legend",!!sizes);
     $("legend").innerHTML=title+Object.values(colors).map(([label,col])=>`<div><span class="swatch" style="background:${esc(col)}"></span>${esc(label)}</div>`).join("")+sizes;
     $("legend").style.display=showLegend&&Object.keys(colors).length?"grid":"none";
@@ -254,6 +254,13 @@ function bindCommercialCesium(){
 }
 
 const hotspotFillOpacity={hot:.94,cold:.82,not_sig:.32,insufficient_n:.12};
+// 「不足3点」灰格：在深色底图上单独压低填充透明度，退回背景，不抢主色。
+// 只改灰格，其它颜色沿用各渲染路径原默认值（Cesium .88 / SVG .28）。
+const rentInsufficientColors=new Set(["#C3CAD1","#8A9BAD","#858E9C"]);
+function rentGridFillOpacity(col,opacity,fallback){
+    if(opacity!==undefined)return opacity; // hotspot 专用透明度优先，不覆盖
+    return rentInsufficientColors.has(String(col||"").toUpperCase())?.35:fallback;
+}
 function makeSvgVectors(fc,kind,groupResult=false){
     const group=addSvg(null,"g",{"data-kind":kind});
     for(const f of fc?.features||[]){
@@ -266,7 +273,7 @@ function makeSvgVectors(fc,kind,groupResult=false){
         }
         if(g.type==="Polygon"||g.type==="MultiPolygon")for(const poly of g.type==="Polygon"?[g.coordinates]:g.coordinates){
             const opacity=groupResult?hotspotFillOpacity[props.hotspot_class]:undefined;
-            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":opacity??.28,"fill-rule":"evenodd",stroke:col,"stroke-opacity":opacity??.85,"stroke-width":opacity===undefined?1.3:1,"vector-effect":"non-scaling-stroke"});
+            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":rentGridFillOpacity(col,opacity,.28),"fill-rule":"evenodd",stroke:col,"stroke-opacity":opacity??.85,"stroke-width":opacity===undefined?1.3:1,"vector-effect":"non-scaling-stroke"});
         }
         if(g.type==="Point"||g.type==="MultiPoint")for(const pt of g.type==="Point"?[g.coordinates]:g.coordinates){
             const commercial=groupResult&&["commercial","office","residential"].includes(props.kind)&&Number.isFinite(props.value);
@@ -460,22 +467,15 @@ function applyBoundary(){
 }
 function setDistrictsForMode(on){if(showDistricts!==on){showDistricts=on;applyBoundary()}else syncBoundaryUI()}
 function syncCommercialColumns(){
-    const button=$("commercial-columns");
-    if(!button)return;
-    const pointUrl=$("group-layer").selectedOptions[0]?.dataset.commercialPoints;
-    button.hidden=!pointUrl;
-    button.disabled=!cesiumReady||pointUrl!==committedCentroid||!commercialPointLayers.has(activeLayers[0]);
-    button.title=cesiumReady?"":"三维租金柱需要 Cesium/WebGL";
-    const showing=!!commercialColumnLayer&&!button.disabled;
-    button.setAttribute("aria-pressed",String(showing));
-    button.textContent=showing?"返回租金点位":"显示三维租金柱";
-    $("commercial-column-scale").hidden=!showing;
+    // 三维拉伸已并入“研究图层”下拉选项，按钮不再渲染；保留此函数供地图提交回调调用。
 }
-function toggleCommercialColumns(){
+// 由研究图层下拉框的“三维拉伸”选项驱动：show=true 拉伸为租金柱，false 还原为点位。
+// 配色沿用点位图层自带的 color 属性（material:point.color），不改现有分级配色。
+function setColumns(show){
     const layer=activeLayers[0];
-    if(!cesiumReady||!commercialPointLayers.has(layer))return;
+    if(!layer||!cesiumReady||!commercialPointLayers.has(layer))return;
+    if(show===!!commercialColumnLayer)return;
     closeCommercialPoint();
-    const show=!commercialColumnLayer;
     for(const entity of layer.entities.values){
         const point=commercialPoints.get(entity);
         if(!point)continue;
@@ -497,7 +497,6 @@ function toggleCommercialColumns(){
         cameraInitialized=false;
         flyToTopView(1.1);
     }
-    syncCommercialColumns();
 }
 async function cesiumLayer(fc,kind,groupResult=false){
     const ds=await Cesium.GeoJsonDataSource.load(fc,{clampToGround:true,stroke:Cesium.Color.WHITE,strokeWidth:1,fill:Cesium.Color.WHITE});
@@ -509,7 +508,7 @@ async function cesiumLayer(fc,kind,groupResult=false){
         if(e.polygon){
             const category=e.properties?.hotspot_class?.getValue(time);
             const opacity=groupResult?hotspotFillOpacity[category]:undefined;
-            e.polygon.material=color.withAlpha(opacity??.28);
+            e.polygon.material=color.withAlpha(rentGridFillOpacity(raw,opacity,.88));
             e.polygon.outline=opacity===undefined;
             e.polygon.outlineColor=color;
         }
@@ -1007,14 +1006,14 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
                 <h3>全部有效样本</h3><div class="metric-grid"><div class="metric">有效样本<strong id="rent-total"></strong></div><div class="metric">中位租金<strong id="rent-median"></strong><em>元/㎡·月</em></div></div>
                 <h3>当前地图视图</h3><div class="metric-grid"><div class="metric">聚类<strong id="rent-visible-clusters"></strong></div><div class="metric">未聚类单点<strong id="rent-visible-points"></strong></div><div class="metric">最高租金档聚类<strong id="rent-visible-high"></strong></div></div>
             </div>`:"";
-            const columnControl=commercialPointsUrl?`<div class="column-control"><button id="commercial-columns" type="button" aria-pressed="false" disabled>显示三维租金柱</button><small id="commercial-column-scale" hidden>每 100 元/㎡·月对应 ${commercialColumnHeightFactor*100} 米柱高。</small></div>`:"";
-            $("panel-content").innerHTML=groupTabs(id)+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层${qmText("研究期间："+meta.period+"\n研究范围："+meta.region,"研究期间与研究范围")}</span><span class="layer-control-row"><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select>${columnControl}</span></label></div>`:""}${liveMetrics}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
+            $("panel-content").innerHTML=groupTabs(id)+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层${qmText("研究期间："+meta.period+"\n研究范围："+meta.region,"研究期间与研究范围")}</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}${liveMetrics}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
             mapTitle("小组研究成果",d.name,meta.period);
             let selection=0;
             async function selectMap(value){
-                const request=++selection,cluster=value==="cluster",density=value==="kde";
-                const a=cluster?points:density?kde:maps[Number(value)];if(!a)return;
-                stopRentClusters();syncCommercialColumns();
+                const request=++selection,columns=value==="columns",cluster=value==="cluster",density=value==="kde";
+                const a=columns?points:cluster?points:density?kde:maps[Number(value)];if(!a)return;
+                if(commercialColumnLayer)setColumns(false); // 离开拉伸时还原点位
+                stopRentClusters();
                 const metrics=$("rent-cluster-metrics");
                 if(metrics)metrics.hidden=!cluster;
                 $("rent-original-metrics").hidden=cluster;
@@ -1032,6 +1031,10 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
                     showRentClusters(fc,thresholds,pointColors);
                     $("legend").title=meta.rent_threshold_source||"";
                     legend("group");
+                }else if(columns){
+                    $("legend").removeAttribute("title");
+                    if(!cesiumReady)toast("三维拉伸需要 Cesium/WebGL，当前为二维备用底图");
+                    else setColumns(true);
                 }else{
                     $("legend").removeAttribute("title");
                     if(density){
@@ -1040,7 +1043,6 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
                     }
                 }
             }
-            if(commercialPointsUrl)$("commercial-columns").onclick=toggleCommercialColumns;
             if(maps.length){
                 const selector=$("group-layer");
                 selector.onchange=()=>selectMap(selector.value).catch(e=>toast(e.message));

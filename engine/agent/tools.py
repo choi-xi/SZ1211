@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 import bridge
+import rent_tools
 from contract import fail, guard, ok
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -323,6 +324,132 @@ TOOLS = [
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "rent_inspect",
+            "description": "检查内置租金热点工作流数据集（commercial=商铺 / office=办公 / residential=住宅）的元信息、坐标系、单位与质量状态。做租金热点分析前先调这个；不要用于原始 CSV/XLSX 路径探查（那是 inspect_table）或历史/宏观数据。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "dataset": {
+                        "type": "string",
+                        "enum": ["commercial", "office", "residential"],
+                        "description": "内置租金数据集标识：commercial / office / residential",
+                    },
+                },
+                "required": ["dataset"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rent_plan",
+            "description": "生成租金热点分析（Workflow B）执行计划，只出计划不执行，需经人工确认后由 rent_submit 提交。长度/尺度参数单位均为米（bandwidth_m、radius_m、scale_m）。不要用于历史土地变化分析。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "datasets": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": ["commercial", "office", "residential", "all"]},
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "uniqueItems": True,
+                        "description": "要分析的数据集列表：commercial / office / residential 的子集（1–3 个不重复），或 [\"all\"] 表示全部三类",
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "description": "模型参数（均带默认值，距离与格网单位为米）",
+                        "properties": {
+                            "min_n": {"type": "integer", "minimum": 1, "maximum": 100, "default": 3, "description": "格网最少样本数"},
+                            "bandwidth_m": {"type": "integer", "minimum": 250, "maximum": 10000, "default": 1000, "description": "KDE 高斯核带宽（米）"},
+                            "radius_m": {"type": "integer", "minimum": 250, "maximum": 10000, "default": 2000, "description": "Gi* 距离权重半径（米）"},
+                            "neighbors": {"type": "integer", "minimum": 1, "maximum": 32, "default": 8, "description": "Gi* knn 权重近邻数"},
+                            "permutations": {"type": "integer", "minimum": 99, "maximum": 9999, "default": 999, "description": "条件置换次数"},
+                            "alpha": {"type": "number", "minimum": 0.001, "maximum": 0.1, "default": 0.05, "description": "BH 校正显著性阈值"},
+                            "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295, "default": 2026, "description": "随机种子"},
+                            "scale_m": {"type": "integer", "enum": [250, 500, 1000], "default": 500, "description": "格网边长（米），仅支持 250 / 500 / 1000"},
+                            "region": {"type": "string", "enum": ["all", "west", "east"], "default": "all", "description": "研究区域：all / west / east"},
+                            "weights": {"type": "string", "enum": ["distance", "knn"], "default": "distance", "description": "空间权重类型：distance / knn"},
+                            "purpose": {"type": "string", "enum": ["exploratory", "formal"], "default": "exploratory", "description": "分析用途：exploratory / formal"},
+                        },
+                    },
+                },
+                "required": ["datasets"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rent_submit",
+            "description": "提交并执行已由 rent_plan 或 rent_migration 生成的租金分析计划。必须 confirmed=true（人工明确确认）才会执行，否则拒绝并返回失败。未先生成计划或用户未确认时不要调用。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "plan": {
+                        "description": "rent_plan/rent_migration 返回的 plan 对象或 32 位十六进制 plan_id",
+                    },
+                    "confirmed": {
+                        "type": "boolean",
+                        "description": "人工确认标志，必须为 true 才允许执行",
+                    },
+                },
+                "required": ["plan", "confirmed"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rent_result",
+            "description": "按 32 位十六进制 run_id 查询已完成租金分析运行的结果摘要（样本数、中位数、状态计数、校验结果）与产物绝对路径。不要用来查询尚未提交的计划。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "run_id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "description": "32 位十六进制运行 ID",
+                    },
+                },
+                "required": ["run_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "rent_migration",
+            "description": "基于已成功的单类租金基准运行，生成单参数迁移计划（只出计划不执行，需经 rent_submit 且 confirmed=true 提交）。kind 仅支持 dataset / region / scale；scale 目标单位为米（250/500/1000）。不要用于多类基准运行或历史土地演变迁移。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "source_run_id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "description": "已成功的单类租金基准运行 ID（32 位十六进制）",
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": ["dataset", "region", "scale"],
+                        "description": "迁移维度：dataset（换数据集）/ region（换样区）/ scale（换格网边长，单位米）",
+                    },
+                    "target": {
+                        "description": "迁移目标（须与基准不同）：dataset∈commercial|office|residential；region∈all|west|east；scale∈250|500|1000（米）",
+                    },
+                },
+                "required": ["source_run_id", "kind", "target"],
+            },
+        },
+    },
 ]
 
 _REGISTRY = {
@@ -338,6 +465,11 @@ _REGISTRY = {
     "transition_matrix": bridge.transition_matrix,
     "centroid_trajectory": bridge.centroid_trajectory,
     "land_market_stages": bridge.land_market_stages,
+    "rent_inspect": rent_tools.rent_inspect,
+    "rent_plan": rent_tools.rent_plan,
+    "rent_submit": rent_tools.rent_submit,
+    "rent_result": rent_tools.rent_result,
+    "rent_migration": rent_tools.rent_migration,
 }
 
 

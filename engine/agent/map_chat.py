@@ -80,6 +80,34 @@ def evidence(job, ev):
         data=ar.centroid_trajectory(); geo(data['geojson'],'12期建设用地几何重心','vector',[{'label':'建设用地几何重心及轨迹','color':'#f0d4a0'}]); metric('首尾位移',data.get('net_km'),'km'); metric('累计路径',data.get('path_km'),'km')
     elif name=='transition_matrix':
         for k,label in [('gain_km2','新增'),('loss_km2','转出'),('net_km2','净增')]: metric(label,d.get(k),'km²')
+    elif name in ('rent_submit','rent_result'):
+        # 租金工作流：把摘要指标和关键产物（Gi*/格网/图件）适配进对话结果，供前端出指标卡、地图与下载链接。
+        keep={'gi_star.geojson':'Gi* 热点图层 GeoJSON','grid.csv':'格网统计 CSV','districts.csv':'分区统计 CSV',
+              'coverage.csv':'覆盖评估 CSV','gi_map.png':'Gi* 热点图 PNG','grid_map.png':'格网中位租金图 PNG',
+              'distribution.png':'租金分布直方图 PNG'}
+        meta=d.get('datasets') or {}
+        for key,ds in meta.items():
+            if not isinstance(ds,dict): continue
+            lab=ds.get('label') or key; unit=ds.get('unit') or ''
+            for k,title,u in (('valid_count',f'{lab}有效样本','条'),('median',f'{lab}中位数',unit),('mean',f'{lab}均值',unit)):
+                metric(title,ds.get(k),u)
+            sc=ds.get('status_counts') or {}
+            if isinstance(sc.get('hot'),int): metric(f'{lab}显著高值格',sc['hot'],'个')
+            if isinstance(sc.get('testable'),int): metric(f'{lab}可检验格',sc['testable'],'个')
+        runs_root=r.RUNS.resolve()
+        for raw in ev.get('artifacts') or []:
+            try: src=Path(raw).resolve()
+            except (TypeError,ValueError): continue
+            if not src.is_file() or src.name not in keep or not src.is_relative_to(runs_root): continue
+            key=src.parent.name; ds=meta.get(key) or {}; lab=ds.get('label') or key
+            dst=out/f'{stem}_{key}_{src.name}'; shutil.copyfile(src,dst)
+            url=artifact(dst,f'{lab} · {keep[src.name]}')
+            if src.name=='gi_star.geojson' and not result.get('map'):
+                legend=ds.get('gi_legend') or []
+                if not legend:
+                    try: legend=json.loads((src.parent/'summary.json').read_text(encoding='utf-8')).get('gi_legend') or []
+                    except Exception: legend=[]
+                result['map']={'url':url,'kind':'vector','label':f'{lab} · Gi* 热点格','legend':legend}
     # Raw local result is available as a structured file, not an invented chart.
     p=out/(stem+'_data.json'); r.dump(p,clean(d)); artifact(p,'结构化工具结果 JSON')
     return clean(result)

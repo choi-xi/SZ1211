@@ -8,7 +8,7 @@ let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],bo
 const initialForm={start:2000,end:2023,region:"west",question:"分析深圳西部样区2000—2023年建设用地变化，计算重心及转移矩阵。",mode:"local"};
 let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
-function toast(s){clearTimeout(toastTimer);$("toast").textContent=s;$("toast").hidden=false;toastTimer=setTimeout(()=>$("toast").hidden=true,4500)}
+function toast(s,top){clearTimeout(toastTimer);const el=$("toast");el.textContent=s;el.classList.toggle("top",!!top);el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,4500)}
 function link(url,label){return /^https?:\/\//i.test(url??"")?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:""}
 function metric(label,value,unit="",extra=""){return `<div class="metric"><small>${esc(label)}${extra}</small><strong>${esc(value)}</strong><em>${esc(unit)}</em></div>`}
 function note(text){return `<div class="note">${esc(text)}</div>`}
@@ -69,6 +69,7 @@ async function geo(url){
 }
 function bbox(fc){const b=[Infinity,Infinity,-Infinity,-Infinity];function walk(c){if(typeof c[0]==="number"){b[0]=Math.min(b[0],c[0]);b[1]=Math.min(b[1],c[1]);b[2]=Math.max(b[2],c[0]);b[3]=Math.max(b[3],c[1])}else for(const x of c)walk(x)}for(const f of fc.features)if(f.geometry)walk(f.geometry.coordinates);return b}
 let researchSummary=null,historyView="overview",matrixStart=1980,matrixEnd=2023,groupMode="commercial",groupLegend=[],groupGeneration=0,matrixGeneration=0;
+let rentPublications=null,rentPublicationRequest=null,rentSource={},rentKdeLayer=null,rentLayerPick={};
 let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgView=null,cesiumReady=false;
 let committedKey=null,committedCentroid=null,playGeneration=0;
 let cameraInitialized=false,playing=false,tickerEventSig=null,tickerOpen=true,studyBounds=null,marketYear=null;
@@ -808,6 +809,7 @@ function setMode(m){
     const enteringRent=m==="rent"&&mode!=="rent";
     mode=m;document.body.dataset.mode=m;
     stopRentClusters();groupLegendTitle="";
+    if(m!=="rent")removeRentKde();
     // 切换模块时先恢复标题区（租金三模块会再自行隐藏）。
     const _heading=$("panel-title")?.closest?.(".panel-heading");if(_heading)_heading.hidden=false;
     // 区级边界仅租金格局默认开启，其它模块关闭（用户仍可用左侧开关手动改）。
@@ -826,7 +828,9 @@ function setMode(m){
 }
 function regionOpts(sel,except){return catalog.regions.filter(r=>r.id!==except).map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.label)}</option>`).join("")}
 function stepsView(job){const events=job?.events||[];return `<div class="steps">${catalog.steps.map((s,i)=>{const ev=events.filter(e=>e.step===s).at(-1);const state=ev?.state||"pending";return `<div class="step ${state}"><span>${state==="success"?"✓":state==="error"?"!":state==="running"?"◌":String(i+1).padStart(2,"0")}</span><span>${esc(labels[s]||s)}</span><span class="state">${state==="success"?num(ev.elapsed_ms,2)+" ms":state==="error"?"失败":state==="running"?"执行中":"待执行"}</span></div>`}).join("")}</div>`}
-function resultLinks(job){if(!job?.result)return "";const prefix=`/runs/${job.run_id}/`;return `<div class="links">${Object.entries(job.result.artifacts).map(([k,v])=>`<a href="${prefix+encodeURIComponent(v)}" download>${esc(v)}</a>`).join("")}<a href="${prefix}plan.json" download>plan.json</a></div>`}
+/* 土地利用工作流产物下载链接：显示文件内容简写，download 属性保留英文文件名 */
+const WORKFLOW_FILE_HINT={"change.geojson":"土地利用变化矢量","change.tif":"土地利用变化栅格","centroids.geojson":"中心迁移点位","transitions.csv":"土地利用转移矩阵","plan.json":"分析计划"};
+function resultLinks(job){if(!job?.result)return "";const prefix=`/runs/${job.run_id}/`;return `<div class="links">${Object.entries(job.result.artifacts).map(([k,v])=>{const name=v.split("/").at(-1);return `<a href="${prefix+encodeURIComponent(v)}" download="${esc(name)}">${esc(WORKFLOW_FILE_HINT[name]??name)}</a>`}).join("")}<a href="${prefix}plan.json" download="plan.json">分析计划</a></div>`}
 function resultSummary(job){if(!job?.result)return "";const s=job.result.stats;return `<div class="metric-grid">${metric("期初建设用地",num(s.start_km2),"km²")}${metric("期末建设用地",num(s.end_km2),"km²")}${metric("建设用地净增",num(s.net_km2),"km²")}${metric("重心迁移距离",num(job.result.centroids.shift_km,2),"km")}</div><p class="checks">质量校验 ${Object.values(job.result.checks).filter(Boolean).length}/${Object.keys(job.result.checks).length} 通过 · ${esc(job.result.valid_cells)} 个有效网格</p>${resultLinks(job)}<details><summary class="muted">数据口径与研究局限</summary>${(job.result.warnings||[]).map(note).join("")}</details>`}
 function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("建设用地变化 · 运行结果",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
 function saveForm(){if(!$('start-year'))return;form={start:Number($('start-year').value),end:Number($('end-year').value),region:$('region').value,question:$('question').value,mode:$('plan-mode').value}}
@@ -835,9 +839,10 @@ function workflowControls(lock){['plan-mode','question','start-year','end-year',
 function syncAIStatus(){const sel=$('plan-mode');if(!sel)return;const ai=sel.querySelector('option[value="ai"]');ai.disabled=!catalog.ai_available;if(!catalog.ai_available&&sel.value==='ai'){sel.value='local';saveForm();invalidatePlan()}}
 function invalidatePlan(){saveForm();if(plan){plan=null;$('plan-slot').innerHTML=note("任务参数已修改，请重新制定并确认方案。")}}
 function showWorkflow(){
+    if(workflowKind==="rent-hotspots-v1"){showRentFlow(false);return}
     renderAIStatus();if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
     $('panel-content').innerHTML=`<div class="form"><label>计划来源<select id="plan-mode"><option value="local" ${form.mode==="local"?"selected":""}>本地参数化流程（免 Key）</option><option value="ai" ${form.mode==="ai"?"selected":""} ${!catalog.ai_available?"disabled":""}>DeepSeek AI 参数规划</option></select></label><label>研究任务（AI 从文字提取；本地按表单执行）<textarea id="question">${esc(form.question)}</textarea></label><button id="demo-task" type="button" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><button class="primary" id="make-plan" ${busy?"disabled":""}>1 / 制定并检查方案</button><p class="muted">AI 仅理解任务并提取年份、区域；两种模式都使用同一确定性计算流程，必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
-    syncAIStatus();$('make-plan').onclick=makePlan;
+    workflowSelector();syncAIStatus();$('make-plan').onclick=makePlan;
     ['plan-mode','question','start-year','end-year','region'].forEach(id=>$(id).addEventListener(id==='question'||id.endsWith('-year')?'input':'change',invalidatePlan));
     $('demo-task').onclick=()=>{$('question').value='分析2011—2023年深圳西部样区建设用地变化，计算重心迁移和地类转移，并校验输出。';$('start-year').value=2011;$('end-year').value=2023;$('region').value='west';invalidatePlan()};
     if(plan)renderPlan();
@@ -858,11 +863,12 @@ async function runSource(){
     catch(e){$('run-slot').innerHTML=note(errorHint(e));if(sourceJob){renderJob(sourceJob,'run-slot');$('run-slot').insertAdjacentHTML('afterbegin',note('本次请求异常：'+errorHint(e)+'；下方为上次取得的运行状态。'))}toast(errorHint(e))}finally{busy=false;workflowControls(false)}
 }
 function showTransfer(){
+    if(workflowKind==="rent-hotspots-v1"){showRentFlow(true);return}
     renderAIStatus();
-    if(!sourceJob?.result||sourceJob.state!=='success'){$('panel-content').innerHTML=`<p>请先在本大屏完成一次成功的连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；请保留当前大屏标签页，不要刷新或重启后端。')}`;$('go-run').onclick=()=>setMode('workflow');return}
+    if(!sourceJob?.result||sourceJob.state!=='success'){$('panel-content').innerHTML=`<p>请先在本大屏完成一次成功的连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；请保留当前大屏标签页，不要刷新或重启后端。')}`;workflowSelector();$('go-run').onclick=()=>setMode('workflow');return}
     const s=sourceJob.result;const defaultTarget=s.region.id==='east'?'west':'east';
     $('panel-content').innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p>分析引擎：${esc(s.engine_signature)}</p><p class="muted">基准运行ID：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><button id="transfer-run" class="primary">确认迁移并重新执行</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。本地执行不需要 Key。')}<div id="transfer-result" aria-live="polite"></div>`;
-    $('transfer-run').onclick=runTransfer;displayResult(targetJob?.result?targetJob:sourceJob);renderTransfer()
+    workflowSelector();$('transfer-run').onclick=runTransfer;displayResult(targetJob?.result?targetJob:sourceJob);renderTransfer()
 }
 function renderTransfer(){
     const el=$('transfer-result');if(!el)return;
@@ -1043,7 +1049,7 @@ async function renderComposite(d,gen,refresh){
     const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup("composite",{refresh:true});
 }
 async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
-    stopRentClusters();groupLegendTitle="";
+    stopRentClusters();groupLegendTitle="";removeRentKde();removeRentLightbox();rentClusterStrip(false);
     groupMode=id;const gen=++groupGeneration;groupLegend=[];
     // 租金格局三个模块隐藏面板大标题（tab 已标明模块名）；综合分析保留。
     title("");
@@ -1057,14 +1063,32 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             groupCatalogRequest=request;
             request.catch(()=>{if(groupCatalogRequest===request)groupCatalogRequest=null});
         }
-        const [ready,list]=await Promise.all([blank,groupCatalogRequest]),d=list.find(x=>x.id===id);
+        if(id!=="composite"&&(refreshCatalog||!rentPublicationRequest)){
+            const request=api("/api/rent/publications");
+            rentPublicationRequest=request;
+            request.catch(()=>{if(rentPublicationRequest===request)rentPublicationRequest=null});
+        }
+        const requests=[blank,groupCatalogRequest];
+        if(id!=="composite")requests.push(rentPublicationRequest||Promise.resolve([]));
+        const [ready,list,publications]=await Promise.all(requests),d=list.find(x=>x.id===id);
         if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
         if(!ready){$("panel-content").innerHTML=groupTabs(id)+note("基础地图未完成切换，请重新进入该模块。上一幅地图不代表本模块成果。");bindGroupTabs();return}
         if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
+        // 统一成果发布：仅采信 state==="valid" 的发布，且取最近一次；无有效发布时回退原始专题成果。
+        let pub=null;
+        if(id!=="composite"){
+            const valid=(Array.isArray(publications)?publications:[]).filter(p=>p.state==="valid")
+                .sort((a,b)=>String(a.published_at).localeCompare(String(b.published_at)));
+            pub=valid.at(-1)||null;
+            if(!pub)rentSource[id]="member";
+        }
+        if(pub&&rentSource[id]!=="member")return renderUnifiedGroup(id,pub,{gen,fit});
         const refresh=`<button id="group-refresh" class="primary full">重新检查成果目录</button>`;
+        const sourceSel=rentSourceSelector(pub,id),noPub=pub?"":note("当前没有有效的统一工作流发布成果；下面展示原始专题成果。完成三类批量运行并发布后，可切换统一成果。不加载伪造数据。");
         if(d.state!=="ready"){
-            $("panel-content").innerHTML=groupTabs(id)+`<div class="group-empty"><small>成员 ${d.owner} · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
+            $("panel-content").innerHTML=groupTabs(id)+sourceSel+`<div class="group-empty"><small>成员 ${d.owner} · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
             mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
+            bindRentSource(pub,id);
         }else{
             const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
             if(id==="composite"&&meta.composite_ui){await renderComposite(d,gen,refresh);return}
@@ -1075,21 +1099,17 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             // 三维租金柱对三类租金模块统一开放：点位图层均已注册到 commercialPoints/commercialPointLayers。
             const commercialPointsUrl=id!=="composite"?(points?.url||null):null;
             const kde=d.artifacts.find(a=>a.type==="image"&&/kde/i.test(a.path));
-            const liveMetrics=clusterReady?`<div id="rent-cluster-metrics" hidden>
-                <h3>全部有效样本</h3><div class="metric-grid"><div class="metric">有效样本<strong id="rent-total"></strong></div><div class="metric">中位租金<strong id="rent-median"></strong><em>元/㎡·月</em></div></div>
-                <h3>当前地图视图</h3><div class="metric-grid"><div class="metric">聚类<strong id="rent-visible-clusters"></strong></div><div class="metric">未聚类单点<strong id="rent-visible-points"></strong></div><div class="metric">最高租金档聚类<strong id="rent-visible-high"></strong></div></div>
-            </div>`:"";
-            $("panel-content").innerHTML=groupTabs(id)+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层${qmText("研究期间："+meta.period+"\n研究范围："+meta.region,"研究期间与研究范围")}</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}${liveMetrics}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
-            mapTitle("小组研究成果",d.name,meta.period);
+            $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,`研究期间：${meta.period}\n研究范围：${meta.region}（原始专题成果）`)+noPub+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="rent-finding"><p>${esc(f)}</p></div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
+            mapTitle("小组研究成果",d.name,rentPeriodTitle(meta.period));
+            bindRentSource(pub,id);
             let selection=0;
             async function selectMap(value){
                 const request=++selection,columns=value==="columns",cluster=value==="cluster",density=value==="kde";
                 const a=columns?points:cluster?points:density?kde:maps[Number(value)];if(!a)return;
                 if(commercialColumnLayer)setColumns(false); // 离开拉伸时还原点位
                 stopRentClusters();
-                const metrics=$("rent-cluster-metrics");
-                if(metrics)metrics.hidden=!cluster;
-                $("rent-original-metrics").hidden=cluster;
+                rentClusterStrip(cluster); // 聚类状态条仅在聚类点图层显示
+                const originalMetrics=$("rent-original-metrics");if(originalMetrics)originalMetrics.hidden=cluster;
                 groupLegend=density?[]:a.legend.length?a.legend:[{label:a.label,color:"#f1d7a5"}];
                 if(cluster){
                     groupLegend=pointColors.map((color,i)=>({color,label:i===0?"<"+thresholds[0]:i===thresholds.length?"≥"+thresholds.at(-1):thresholds[i-1]+"–<"+thresholds[i]}));
@@ -1118,12 +1138,330 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             }
             if(maps.length){
                 const selector=$("group-layer");
-                selector.onchange=()=>selectMap(selector.value).catch(e=>toast(e.message));
+                // 成果来源切换时保留研究图层意图：cluster/raw/columns/kde/grid/gi 双向映射
+                const gridA=maps.find(a=>/grid/i.test(a.path)&&!/hotspot/i.test(a.path)),giA=maps.find(a=>/hotspot/i.test(a.path));
+                const saved=rentLayerPick[id];
+                const initial=saved==="cluster"&&clusterReady?"cluster"
+                    :saved==="columns"&&commercialPointsUrl?"columns"
+                    :saved==="kde"&&kde?"kde"
+                    :saved==="raw"&&points?String(maps.indexOf(points))
+                    :saved==="grid"&&gridA?String(maps.indexOf(gridA))
+                    :saved==="gi"&&giA?String(maps.indexOf(giA)):null;
+                if(initial&&[...selector.options].some(o=>o.value===initial))selector.value=initial;
+                selector.onchange=()=>{const v=selector.value,c=v==="cluster"||v==="columns"||v==="kde"?v:maps[+v]===points?"raw":maps[+v]===gridA?"grid":maps[+v]===giA?"gi":null;
+                    if(c)rentLayerPick[id]=c;else delete rentLayerPick[id];
+                    selectMap(v).catch(e=>toast(e.message))};
                 await selectMap(selector.value);
             }
         }
         if(gen===groupGeneration){bindGroupTabs();bindQm($("panel-content"));const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup(id,{refresh:true})}
     }catch(e){if(gen===groupGeneration)$("panel-content").innerHTML=groupTabs(id)+note(e.message)}
+}
+
+// ===== 统一工作流成果（发布机制）接入租金格局 =====
+const RENT_IMAGE_TITLES={distribution:"租金频率分布",point_map:"租金点位",grid_map:"格网中位租金",
+    kde_map:"样本点核密度",gi_map:"Gi* 热点与冷点",district_chart:"分区租金中位数",
+    kde_overlay:"KDE 地理配准叠加（栅格图层用）"};
+/* 大标题用：去掉成员 period 末尾的（月份未提供）等括注；详情文本保留完整 period */
+function rentPeriodTitle(p){return String(p||"").replace(/（[^）]*）\s*$/,"")}
+function removeRentKde(){
+    if(rentKdeLayer&&viewer&&!viewer.isDestroyed()&&viewer.imageryLayers.contains(rentKdeLayer))viewer.imageryLayers.remove(rentKdeLayer,true);
+    rentKdeLayer=null;
+}
+async function showRentKde(overlayUrl,metaUrl){
+    removeRentKde();
+    if(!cesiumReady){toast("KDE 栅格叠加需要 Cesium/WebGL，当前为二维备用底图");return false}
+    const meta=await geo(metaUrl);
+    const provider=await Cesium.SingleTileImageryProvider.fromUrl(overlayUrl,
+        {rectangle:Cesium.Rectangle.fromDegrees(...meta.bounds_wgs84)});
+    rentKdeLayer=viewer.imageryLayers.addImageryProvider(provider);
+    viewer.scene.requestRender();
+    return true;
+}
+// ===== 租金格局研究面板：共享小工具 =====
+function rentClusterStrip(show){const el=$("rent-cluster-strip");if(el)el.hidden=!show}
+function rentPct(part,whole){return whole>0?num(part/whole*100,1)+"%":"—"}
+const RENT_PUB_POINTS={}; // 发布点位缓存：键 publication_id/dataset，避免重复加载同一份 GeoJSON
+async function rentPointsFc(pub,id,d){
+    const key=pub.publication_id+"/"+id;
+    if(!RENT_PUB_POINTS[key])RENT_PUB_POINTS[key]=await geo(d.points_url);
+    return RENT_PUB_POINTS[key];
+}
+function rentDashSelect(name){
+    const tabs=$("rent-dash-tabs");if(!tabs||!name)return;
+    const btn=tabs.querySelector(`[data-dash="${name}"]`);
+    if(btn&&!btn.classList.contains("active"))btn.click();
+}
+function rentGiCounts(counts){
+    const hot=counts.hot||0,cold=counts.cold||0,ns=counts.not_significant||0;
+    return {hot,cold,ns,testable:hot+cold+ns};
+}
+// ===== 租金格局研究面板：仪表盘图形（纯 SVG，不引第三方库） =====
+function rentDonutHTML(counts){
+    const {hot,cold,ns,testable}=rentGiCounts(counts);
+    if(!testable)return `<div class="rent-dash-empty">当前数据不满足检验条件（可检验格网为 0），不展示显著性构成。</div>`;
+    const segs=[["显著热点",hot,"#E97891"],["显著冷点",cold,"#78B3EF"],["不显著",ns,"#627B91"]];
+    const R=50,C=2*Math.PI*R;let acc=0,arcs="";
+    for(const [label,v,color] of segs){
+        if(v<=0)continue;
+        const len=v/testable*C,gap=Math.min(1.6,Math.max(len-1,.4));
+        arcs+=`<circle r="${R}" cx="66" cy="66" fill="none" stroke="${color}" stroke-width="21" stroke-linecap="butt" stroke-dasharray="${(len-gap).toFixed(2)} ${(C-len+gap).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 66 66)"><title>${label}：${num(v)} 格（${rentPct(v,testable)}）· 点击切换到 Gi* 图层</title></circle>`;
+        acc+=len;
+    }
+    const list=segs.map(([label,v,color])=>`<button type="button" class="rent-donut-row" data-gi-switch="1"><span class="sw" style="background:${color}"></span><span>${esc(label)}</span><b>${num(v)}</b><em>${rentPct(v,testable)}</em></button>`).join("");
+    return `<div class="rent-donut"><svg viewBox="0 0 132 132" class="rent-svg rent-donut-svg">${arcs}<text x="66" y="62" text-anchor="middle" font-size="21" fill="#E6EFF7" font-weight="600" font-family="Arial,sans-serif">${num(testable)}</text><text x="66" y="78" text-anchor="middle" font-size="9.5" fill="#92ABBF">可检验格网</text></svg><div class="rent-donut-list">${list}</div></div><p class="rent-dash-note">占比分母为可检验格网数（${num(testable)}）；不可检验与样本不足格网不计入。点击类别切换到 Gi* 图层查看空间分布。</p>`;
+}
+function rentHistSVG(values,median){
+    if(!values||!values.length)return `<div class="rent-dash-empty">暂无样本数据，无法绘制频率分布。</div>`;
+    const bins=18,min=values[0],max=values.at(-1),span=max-min||1;
+    const counts=new Array(bins).fill(0);
+    for(const v of values)counts[Math.min(bins-1,Math.floor((v-min)/span*bins))]++;
+    const peak=Math.max(...counts),W=340,H=136,bw=W/bins;
+    const bars=counts.map((c,i)=>{
+        if(!c)return "";
+        const h=Math.max(c/peak*94,1.5),x=i*bw,y=112-h;
+        return `<rect x="${(x+.6).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-1.2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="#4f93ad" opacity=".8"><title>${(min+i/bins*span).toFixed(1)}–${(min+(i+1)/bins*span).toFixed(1)} 元/㎡·月 · ${num(c)} 条</title></rect>`;
+    }).join("");
+    const showM=median!=null&&median>=min&&median<=max,mx=showM?((median-min)/span*W):null;
+    /* 中位数标注避让：左上角固定有「记录数 · 峰值」标签（y=14），虚线靠左时标注下移一行；靠右放不下时锚定到虚线左侧 */
+    const mLabel=showM?(()=>{
+        const label=`中位数 ${num(median,1)}`;
+        let x,y,anchor;
+        if(mx<118){x=Math.min(mx+5,W-60);y=30;anchor="start"}
+        else if(mx+5+58<W){x=mx+5;y=18;anchor="start"}
+        else{x=mx-5;y=18;anchor="end"}
+        return `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor}" font-size="10" fill="#E8C766" font-family="Arial,sans-serif">${label}</text>`;
+    })():"";
+    return `<svg viewBox="0 0 ${W} ${H}" class="rent-svg" role="img" aria-label="租金频率分布直方图">${bars}
+        ${showM?`<line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="10" y2="112" stroke="#E8C766" stroke-dasharray="4 3" stroke-width="1.3"/>${mLabel}`:""}
+        <line x1="0" x2="${W}" y1="112.5" y2="112.5" stroke="#385469" stroke-width="1"/>
+        <text x="1" y="127" font-size="9.5" fill="#92ABBF" font-family="Arial,sans-serif">${num(min,1)}</text>
+        <text x="${W-1}" y="127" font-size="9.5" fill="#92ABBF" text-anchor="end" font-family="Arial,sans-serif">${num(max,1)} 元/㎡·月</text>
+        <text x="1" y="14" font-size="9.5" fill="#92ABBF">记录数 · 峰值 ${num(peak)} 条</text></svg>
+    <p class="rent-dash-note">基于当前发布成果的 ${num(values.length)} 条真实样本；虚线为点位租金中位数。悬停查看分组范围与样本数量。</p>`;
+}
+function rentDistrictSVG(rows){
+    if(!rows||!rows.length)return "";
+    const MINN=30,ok=rows.filter(r=>r.n>=MINN).sort((a,b)=>b.median-a.median),low=rows.filter(r=>r.n<MINN).sort((a,b)=>b.median-a.median);
+    const ordered=[...ok,...low],maxM=Math.max(...rows.map(r=>r.median),1),H=ordered.length*21+6;
+    const bars=ordered.map((r,i)=>{
+        const w=Math.max(2,r.median/maxM*225),y=i*21+3,lowN=r.n<MINN;
+        return `<text x="60" y="${y+12}" font-size="10.5" fill="${lowN?"#7d94a5":"#cfe3ea"}" text-anchor="end">${esc(r.district)}${lowN?"*":""}</text>
+        <rect x="66" y="${y+3}" width="${w.toFixed(1)}" height="12" rx="2" fill="${lowN?"#54707f":"#4f93ad"}" opacity="${lowN?".7":".9"}"><title>${esc(r.district)}：中位数 ${num(r.median,1)} 元/㎡·月 · n=${num(r.n)}${lowN?"（样本有限，不参与排名）":""}</title></rect>
+        <text x="${(72+w).toFixed(1)}" y="${y+12}" font-size="10" fill="#a9c3d1" font-family="Arial,sans-serif">${num(r.median,1)}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 340 ${H}" class="rent-svg" role="img" aria-label="分区租金中位数对比">${bars}</svg>
+    <p class="rent-dash-note">按点位租金中位数排序（样本数 ≥ ${MINN} 条的区域）；* 样本有限，仅供参考，不参与排名。</p>`;
+}
+function rentCoverageHTML(cov,counts,parameters){
+    const {hot,cold}=rentGiCounts(counts);
+    const rows=[["非空格网",cov.occupied],[`达到最低样本数（≥${parameters.min_n} 条）`,cov.eligible],["可检验格网",cov.testable],["显著集聚（热点 + 冷点）",hot+cold]];
+    const max=Math.max(cov.occupied,1);
+    const bars=rows.map(([label,v])=>`<div class="rent-cov-row"><span>${esc(label)}</span><div class="rent-cov-bar"><i style="width:${Math.min(100,v/max*100).toFixed(1)}%"></i></div><b>${num(v)}</b></div>`).join("");
+    const breakdown=[["无样本",counts.no_samples||0],["样本不足",counts.insufficient||0],["不可检验",counts.untestable||0],["不显著",counts.not_significant||0]];
+    return `<div>${bars}
+    <div class="rent-cov-rate"><span>格网可检验率（可检验 / 非空格网）</span><div class="rent-progress"><i style="width:${cov.occupied>0?(cov.testable/cov.occupied*100).toFixed(1):"0"}%"></i></div><b>${cov.occupied>0?rentPct(cov.testable,cov.occupied):"不可计算"}</b></div>
+    <div class="rent-cov-break">${breakdown.map(([l,v])=>`<span>${esc(l)} ${num(v)}</span>`).join("")}</div>
+    <p class="rent-dash-note">该比率表示格网可检验比例，不是全市地理面积覆盖率，也不是模型准确率。零显著热点说明当前样本口径下未检出显著集聚，不等于模型失效。</p></div>`;
+}
+function rentGalleryHTML(pub,s){
+    const pngs=s.images.filter(n=>n.endsWith(".png")&&!n.includes("kde_overlay"));
+    if(!pngs.length)return `<div class="rent-dash-empty">当前发布版本没有图件。</div>`;
+    return `<div class="rent-gallery">${pngs.map(n=>{
+        const name=n.split("/").at(-1),key=Object.keys(RENT_IMAGE_TITLES).find(k=>name.startsWith(k+"."));
+        const svgN=n.replace(".png",".svg"),svg=s.images.includes(svgN)?publishedUrl(pub,svgN):null;
+        return `<figure class="rent-thumb" data-full="${esc(publishedUrl(pub,n))}" data-title="${esc(key||name)}" data-png="${esc(publishedUrl(pub,n))}" data-svg="${esc(svg||"")}"><img loading="lazy" src="${esc(publishedUrl(pub,n))}" alt="${esc(key||name)}"><figcaption>${esc(key||name)}</figcaption></figure>`;
+    }).join("")}</div><p class="rent-dash-note">图件均来自当前选定发布版本；点击缩略图放大预览，可下载 PNG / SVG。</p>`;
+}
+function rentLightbox(figure){
+    removeRentLightbox();
+    const el=document.createElement("div");el.id="rent-lightbox";
+    el.innerHTML=`<div class="rent-lightbox-card"><header><strong>${esc(figure.dataset.title)}</strong><button type="button" id="rent-lightbox-close" aria-label="关闭预览">×</button></header><img src="${esc(figure.dataset.full)}" alt="${esc(figure.dataset.title)}"><div class="links"><a href="${esc(figure.dataset.png)}" download>PNG 下载</a>${figure.dataset.svg?`<a href="${esc(figure.dataset.svg)}" download>SVG 矢量下载</a>`:""}</div></div>`;
+    el.onclick=e=>{if(e.target===el||e.target.id==="rent-lightbox-close")removeRentLightbox()};
+    document.body.appendChild(el);rentLightboxEl=el;
+    const onKey=e=>{if(e.key==="Escape"){removeRentLightbox();document.removeEventListener("keydown",onKey)}};
+    document.addEventListener("keydown",onKey);
+}
+function removeRentLightbox(){if(rentLightboxEl){rentLightboxEl.remove();rentLightboxEl=null}}
+let rentLightboxEl=null;
+function rentFindingsHTML(s,cov,counts){
+    const {hot,cold,testable}=rentGiCounts(counts),items=[];
+    if(testable>0){
+        items.push([hot===0&&cold===0?"未检出显著集聚（如实显示）":"存在显著的局部租金集聚",
+            hot===0&&cold===0?`${num(testable)} 个可检验格网中未检出显著热点或冷点（BH 校正 α=${s.parameters.alpha}）。`
+                :`${num(testable)} 个可检验格网中检出 ${num(hot)} 个热点、${num(cold)} 个冷点（BH 校正 α=${s.parameters.alpha}）。`]);
+    }else items.push(["当前数据不满足检验条件","可检验格网为 0，无法进行 Gi* 显著性判断。"]);
+    if(cov.occupied>0)items.push(["样本覆盖存在局限",`${num(cov.occupied)} 个非空格网中 ${num(cov.testable)} 个可检验，占 ${rentPct(cov.testable,cov.occupied)}；结果仅代表有样本覆盖的区域。`]);
+    items.push(["点位租金水平",`${num(s.n)} 条${esc(s.metadata.sample_definition)}，点位租金中位数 ${num(s.median,2)} 元/㎡·月。`]);
+    return items.map(([t,e])=>`<div class="rent-finding"><strong>${esc(t)}</strong><p>${esc(e)}</p></div>`).join("");
+}
+function rentSourceSelector(pub,id,tip){
+    if(id==="composite")return "";
+    return `<div class="form"><label><span class="layer-label-row">成果来源${tip?qmText(tip,"成果来源说明"):""}</span><select id="rent-source">
+        ${pub?`<option value="unified" ${rentSource[id]!=="member"?"selected":""}>统一工作流成果（${pub.parameters.scale_m} m · ${esc(String(pub.published_at).slice(0,10))} 发布）</option>`:""}
+        <option value="member" ${!pub||rentSource[id]==="member"?"selected":""}>原始专题成果</option>
+    </select></label></div>`;
+}
+function bindRentSource(pub,id){
+    const sel=$("rent-source");
+    if(sel)sel.onchange=e=>{rentSource[id]=e.target.value;showGroup(id)};
+}
+function unifiedParamsText(p){
+    return `${p.scale_m} m 格网 · 中位数聚合 · 每格最少 ${p.min_n} 条 · ${p.weights==="distance"?"固定距离 "+p.radius_m+" m":"最近邻 "+p.neighbors+" 格"} · BH 校正 α=${p.alpha} · ${p.permutations} 次置换 · seed ${p.seed}`;
+}
+function publishedUrl(pub,name){
+    return "/published-rent/"+pub.publication_id+"/"+name.split("/").map(encodeURIComponent).join("/");
+}
+async function renderUnifiedGroup(id,pub,{gen,fit=false}={}){
+    const d=pub.datasets[id],s=d?.summary;
+    mapTitle("统一租金成果",groupLabels[id],s?s.scale_m+" m · "+(pub.scale_status==="formal"?"正式":"探索性 · 候选尺度"):"发布");
+    // ① 成果信息：收进「成果来源」旁的问号提示，不再单独占一行
+    const metaTip=s?`观测期 ${rentPeriodTitle(s.metadata.period)} · ${pub.scale_status==="formal"?"正式成果":"探索性成果（候选尺度，未作最终参数确认）"} · 发布 ${pub.publication_id.slice(0,8)}（${String(pub.published_at).slice(0,10)}）\n分析尺度 ${s.parameters.scale_m} m 格网 · 中位数聚合 · ${pub.grid_reference.crs} · 成果来源 统一工作流`:"";
+    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,metaTip)+(s?"<p>正在加载统一成果…</p>":note("该发布缺少"+groupLabels[id]+"成果，请检查发布完整性或重新发布。"));
+    bindRentSource(pub,id);bindGroupTabs();
+    if(!s)return;
+    removeRentLightbox();
+    const breaks=pub.unified_grid_legend.breaks,cov=s.coverage.find(c=>c.scale_m===s.scale_m)||s.coverage.at(-1),counts=s.status_counts;
+    const paramsText=unifiedParamsText(s.parameters);
+    const layers=[["cluster","聚类点"],["raw","原始点位"],["columns","三维柱"],["grid","格网中位数"],["kde","KDE 核密度"],["gi","Gi* 显著热点"],["charts","统计图"]];
+    const rentPick=layers.some(l=>l[0]===rentLayerPick[id])?rentLayerPick[id]:"cluster";
+    // ①（已并入成果来源问号提示）
+    // ② 核心指标：中位数第一重点，样本次之；细分隔线代替两张大卡片，全面板只出现一次
+    const hero=`<div class="rent-hero">
+        <div class="rent-hero-main"><small>点位租金中位数</small><strong>${num(s.median,2)}</strong><em>元/㎡·月 · 点位口径</em></div>
+        <div class="rent-hero-sub"><small>有效样本</small><strong>${num(s.n)}</strong><em>条 · ${esc(s.metadata.sample_definition)}</em></div>
+    </div>`;
+    // ③ 研究图层
+    const layerSel=`<div class="form rent-layer-form"><label>研究图层<select id="group-layer">${layers.map(([v,t])=>`<option value="${v}"${v===rentPick?" selected":""}>${t}</option>`).join("")}</select></label></div>`;
+    // ④ 核心研究仪表盘（二级标签，默认空间集聚）
+    const dash=`<div class="rent-dash-tabs" id="rent-dash-tabs" role="tablist">
+        <button type="button" class="active" data-dash="spatial">空间集聚</button>
+        <button type="button" data-dash="dist">租金分布</button>
+        <button type="button" data-dash="cov">覆盖质量</button>
+        <button type="button" data-dash="gal">研究图件</button></div>
+    <div id="rent-dash">
+        <div class="rent-dash-pane" data-pane="spatial">${rentDonutHTML(counts)}</div>
+        <div class="rent-dash-pane" data-pane="dist" hidden><div id="rent-dist-pane"><p class="muted">正在读取样本分布…</p></div></div>
+        <div class="rent-dash-pane" data-pane="cov" hidden>${rentCoverageHTML(cov,counts,s.parameters)}</div>
+        <div class="rent-dash-pane" data-pane="gal" hidden>${rentGalleryHTML(pub,s)}</div>
+    </div>`;
+    // ⑩ 模型参数与数据质量（折叠，默认收起；保留全部质量警告）
+    const paramRows=[
+        ["数据集版本",`${esc(d.data_version)}（元数据 ${esc(d.metadata_version)}）`],
+        ["实际观测时间",`${esc(s.metadata.observation_date)}（${esc(s.metadata.period)}）`],
+        ["样本定义",esc(s.metadata.sample_definition)],
+        ["坐标基准",`WGS84 · 状态 ${esc(d.coordinate_status)}`],
+        ["分析投影",esc(pub.grid_reference.crs)],
+        ["格网尺度与原点",`${s.parameters.scale_m} m · 原点 (${esc(pub.grid_reference.origin_m.join(", "))}) m`],
+        ["最低样本数",`每格 ≥ ${s.parameters.min_n} 条`],
+        ["KDE 带宽",`${s.parameters.bandwidth_m} m`],
+        ["Gi* 空间权重",s.parameters.weights==="distance"?`固定距离带 ${s.parameters.radius_m} m`:`最近邻 ${s.parameters.neighbors} 格`],
+        ["置换次数",`${s.parameters.permutations} 次`],
+        ["显著性水平与校正",`α = ${s.parameters.alpha} · BH 校正`],
+        ["随机种子",`seed ${s.parameters.seed}`],
+        ["研究范围",s.parameters.region==="all"?"全市（all）":esc(s.parameters.region)],
+        ["发布 / 运行编号",`${esc(pub.publication_id)} / ${esc(pub.run_id)}`],
+    ];
+    const paramsDetails=`<details><summary>模型参数与数据质量（完整参数与研究限制）</summary>
+        <dl class="rent-param-list">${paramRows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+        <p>分析口径：rent-hotspots-v1 · ${esc(paramsText)} · 三类租金完全一致。</p>
+        ${pub.warnings.map(w=>note(w)).join("")}${d.pending.map(p=>note(p)).join("")}${note(pub.candidate_note)}${note("已发布成果与 data/rent_results、data/group_results 原始成果相互独立；后续运行、迁移与尺度实验不会覆盖本发布。")}
+    </details>`;
+    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,metaTip)+hero+layerSel+dash
+        +`<h3>研究发现</h3>`+rentFindingsHTML(s,cov,counts)+paramsDetails;
+    bindQm($("panel-content"));bindGroupTabs();
+    bindRentSource(pub,id); // 完整面板重建了选择器，必须重新绑定成果来源切换
+    // 仪表盘二级标签切换（面板内容预构建，切换不重新请求）
+    const dashTabs=$("rent-dash-tabs");
+    dashTabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+        dashTabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));
+        document.querySelectorAll("#rent-dash .rent-dash-pane").forEach(p=>p.hidden=p.dataset.pane!==b.dataset.dash);
+    });
+    // Gi* 环形图类别点击 → 切换地图到 Gi* 图层
+    document.querySelectorAll("[data-gi-switch]").forEach(el=>el.onclick=()=>{
+        const sel=$("group-layer");
+        if(sel&&sel.value!=="gi"){sel.value="gi";rentLayerPick[id]="gi";sel.dispatchEvent(new Event("change"))}
+    });
+    // 图件缩略图 → 灯箱预览（PNG / SVG 下载）
+    document.querySelectorAll(".rent-thumb").forEach(t=>t.onclick=()=>rentLightbox(t));
+    // 租金分布 pane：基于发布点位真实值计算直方图与分区中位数（缓存复用，不重复请求）
+    rentPointsFc(pub,id,d).then(fc=>{
+        const pane=$("rent-dist-pane");if(!pane)return;
+        const values=fc.features.map(f=>f?.properties?.value).filter(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0).sort((a,b)=>a-b);
+        const med=v=>{const a=v.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+        const byDistrict=new Map();
+        for(const f of fc.features){
+            const p=f?.properties;if(!p||typeof p.value!=="number"||!Number.isFinite(p.value)||p.value<0)continue;
+            const key=p.district||"未分区",r=byDistrict.get(key)||{district:key,values:[]};
+            r.values.push(p.value);byDistrict.set(key,r);
+        }
+        const rows=[...byDistrict.values()].map(r=>({district:r.district,n:r.values.length,median:med(r.values)}));
+        pane.innerHTML=`<h4 class="rent-dash-title">租金频率分布</h4>${rentHistSVG(values,s.median)}
+            <h4 class="rent-dash-title">分区租金对比（点位中位数）</h4>${rentDistrictSVG(rows)||`<div class="rent-dash-empty">暂无分区统计。</div>`}`;
+    }).catch(()=>{const pane=$("rent-dist-pane");if(pane)pane.innerHTML=`<div class="rent-dash-empty">样本数据加载失败，暂无分布图。</div>`});
+    let selection=0;
+    async function selectUnified(value){
+        const request=++selection;
+        removeRentKde();
+        if(commercialColumnLayer)setColumns(false);
+        stopRentClusters();
+        rentClusterStrip(value==="cluster");
+        if(value==="gi")rentDashSelect("spatial");
+        if(value==="charts")rentDashSelect("gal");
+        const loadBase=async()=>renderMap("maps/boundary.geojson","group",null,value==="cluster"&&fit);
+        let ok;
+        if(value==="cluster"){
+            groupLegend=pub.unified_grid_legend.legend;groupLegendTitle="绝对租金 · 统一分级（元/㎡·月）";
+            $("legend").removeAttribute("title");
+            ok=await loadBase();
+            if(gen!==groupGeneration||request!==selection)return;
+            if(!ok){toast("基础地图未完成切换，保留上一幅地图");return}
+            const fc=await rentPointsFc(pub,id,d);
+            if(gen!==groupGeneration||request!==selection)return;
+            showRentClusters(fc,breaks,rentColors);
+            legend("group");
+        }else if(value==="raw"){
+            groupLegend=pub.unified_grid_legend.legend;groupLegendTitle="原始租金点位 · 绝对租金统一分级（元/㎡·月）";
+            $("legend").removeAttribute("title");
+            ok=await renderMap("maps/boundary.geojson","group",d.points_url,value&&fit);
+        }else if(value==="columns"){
+            groupLegend=pub.unified_grid_legend.legend;groupLegendTitle="三维租金柱 · 点位租金统一分级（元/㎡·月）";
+            $("legend").removeAttribute("title");
+            ok=await renderMap("maps/boundary.geojson","group",d.points_url,false);
+            if(gen!==groupGeneration||request!==selection)return;
+            if(!ok){toast("研究图层未加载完成，保留上次地图");return}
+            if(!cesiumReady)toast("三维拉伸需要 Cesium/WebGL，当前为二维备用底图");
+            else setColumns(true);
+            return;
+        }else if(value==="grid"){
+            groupLegend=pub.unified_grid_legend.legend;groupLegendTitle=pub.unified_grid_legend.title;
+            $("legend").removeAttribute("title");
+            ok=await renderMap("maps/boundary.geojson","group",d.grid_url,false);
+        }else if(value==="kde"){
+            groupLegend=[];groupLegendTitle="KDE 样本核密度 · 深色高密度（kde.tif 地理配准叠加）";
+            $("legend").removeAttribute("title");
+            ok=await loadBase();
+            if(gen!==groupGeneration||request!==selection)return;
+            if(!ok){toast("基础地图未完成切换，保留上一幅地图");return}
+            legend("group");
+            await showRentKde(d.kde_overlay_url,d.kde_overlay_meta_url);
+            return;
+        }else if(value==="gi"){
+            groupLegend=s.gi_legend;groupLegendTitle="Gi* · BH 校正（统一热点/冷点/不显著/不可检验/样本不足）";
+            $("legend").removeAttribute("title");
+            ok=await renderMap("maps/boundary.geojson","group",d.gi_star_url,false);
+        }else{
+            groupLegend=[];groupLegendTitle="";
+            ok=await loadBase();
+            if(gen!==groupGeneration||request!==selection)return;
+            return;
+        }
+        if(gen!==groupGeneration||request!==selection)return;
+        if(!ok)toast("研究图层未加载完成，保留上次地图");
+    }
+    const selector=$("group-layer");
+    selector.onchange=()=>{rentLayerPick[id]=selector.value;selectUnified(selector.value).catch(e=>toast(e.message))};
+    await selectUnified(selector.value);
 }
 
 init();

@@ -33,8 +33,18 @@ outputs/
 
 # 本地虚拟环境
 .venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 data/rent_results
 
 # 运行时产物：验收测试截图等，不入库
 docs/acceptance
+
+data/published_rent
+
+docs/reference
+# Local user-imported research datasets
+data/imported_rent/

@@ -102,8 +102,8 @@
       },
       {
         "label": "手机信令 7 天",
-        "value": "4.18 天 · 38.6%",
-        "sub": "用户平均活跃天数 · 7 天全出现占比；周末 2 天"
+        "value": "147.5 万点/日",
+        "sub": "去重日均 · 18 时峰 10.97 万 · 用户均活跃 4.18 天（38.6% 全 7 天）"
       }
     ],
     "links": [
@@ -205,6 +205,156 @@
         "tone": "support"
       }
     ],
+    "finding_groups": [
+      {
+        "id": "pattern",
+        "title": "空间格局：三类均显著，办公 > 住宅 > 商业",
+        "sub": "先看全局 Moran 与 KDE 带宽",
+        "indices": [
+          0,
+          1,
+          3
+        ],
+        "stats": [
+          {
+            "value": "0.540 / 0.527 / 0.196",
+            "label": "500 m Moran（办 / 住 / 商）"
+          },
+          {
+            "value": "1,020 / 1,020 / 800 m",
+            "label": "KDE 带宽（商 / 办 / 住）"
+          }
+        ],
+        "images": [
+          "figs/moran_scale.png",
+          "figs/kde_bandwidth_cv.png"
+        ]
+      },
+      {
+        "id": "hotspot",
+        "title": "格级热点：先格网、后热点，H2 不支持",
+        "sub": "办公—住宅重叠最高，商办并非最高",
+        "indices": [
+          2
+        ],
+        "stats": [
+          {
+            "value": "61 / 110 / 308",
+            "label": "格级热点格（商 / 办 / 住）"
+          },
+          {
+            "value": ".133 / .075 / .070",
+            "label": "Jaccard（办住 / 商办 / 商住）"
+          }
+        ],
+        "images": [
+          "figs/hotspot_overlap.png",
+          "figs/activity_hotspot.png"
+        ]
+      },
+      {
+        "id": "signal",
+        "title": "手机信令 × 三类租金 × 1 km 土地",
+        "sub": "7 天 × 24 小时：价值与活动并不完全重合",
+        "indices": [
+          4,
+          5,
+          6
+        ],
+        "stats": [
+          {
+            "value": "147.5 万/日",
+            "label": "7 天去重日均活动点"
+          },
+          {
+            "value": "18 时",
+            "label": "工作日 / 周末峰值"
+          },
+          {
+            "value": "4.18 天 · 38.6%",
+            "label": "用户均活跃 / 全 7 天"
+          },
+          {
+            "value": ".343 / .312 / −.127",
+            "label": "办公 10 时 / 商业 15 时 / 住宅 1 时"
+          }
+        ],
+        "images": [
+          "figs/signal_hour_rho.png",
+          "figs/signal_land_rho.png"
+        ]
+      },
+      {
+        "id": "built",
+        "title": "建成环境与土地：弱背景 + 条件调节",
+        "sub": "办公最依赖地铁与路网；土地状态调节活动—租金",
+        "indices": [
+          7,
+          8
+        ],
+        "stats": [
+          {
+            "value": ".60 / .47",
+            "label": "办公—地铁 1500m / 路网"
+          },
+          {
+            "value": ".447 / −.153",
+            "label": "新增建设办公 / 非建设住宅"
+          }
+        ],
+        "images": [
+          "figs/built_metro_gradient.png",
+          "figs/land_change.png"
+        ]
+      },
+      {
+        "id": "method",
+        "title": "方法与稳健性",
+        "sub": "n 门槛、邻域与两套支撑的边界",
+        "indices": [
+          9
+        ],
+        "stats": [],
+        "images": []
+      }
+    ],
+    "signal_tab": {
+      "title": "手机信令 7 天：24 小时节律、用户留存与三类租金",
+      "lead": "2024-06-14—20 · 1/512 抽样 · 去重后 10,327,936 点。工作日/周末均 18 时峰值，周末明显更低；办公上午、商业下午的活动—租金相关最强，住宅夜间为负；1 km 上活动—租金还受建设状态调节。",
+      "stats": [
+        {
+          "value": "147.5 万/日",
+          "label": "7 天去重日均活动点"
+        },
+        {
+          "value": "18 时",
+          "label": "工作日 / 周末峰值"
+        },
+        {
+          "value": "4.18 天 · 38.6%",
+          "label": "用户均活跃 / 全 7 天"
+        },
+        {
+          "value": ".343 / .312 / −.127",
+          "label": "办公 10 时 / 商业 15 时 / 住宅 1 时"
+        }
+      ],
+      "images": [
+        "figs/signal_hour_rho.png",
+        "figs/signal_hourly.png",
+        "figs/signal_day_rho.png",
+        "figs/signal_daily.png",
+        "figs/signal_rhythm_map.png",
+        "figs/signal_rhythm_profiles.png",
+        "figs/signal_land_activity.png",
+        "figs/signal_land_rho.png"
+      ],
+      "finding_indices": [
+        4,
+        5,
+        6
+      ]
+    },
     "featured_images": [
       {
         "path": "figs/moran_scale.png",
@@ -317,5 +467,5 @@
     "tables": "tables/",
     "figs": "figs/"
   },
-  "generated_at": "2026-12-20 22:20:37"
+  "generated_at": "2026-12-20 22:26:52"
 }

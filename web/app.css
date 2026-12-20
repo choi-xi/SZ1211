@@ -420,3 +420,31 @@ header .identity h1{padding-top:3px}
 .cq-method-block{margin:7px 0}
 .cq-method-block b{font-size:10.8px;color:#e4c494}
 .cq-method-block p{font-size:10.3px;line-height:1.6;color:#c0d2cd;margin:3px 0 0}
+
+/* 综合分析 v3.1：重点数字先行、主题分组、手机信令独立专题 */
+.cq-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 10px}
+.cq-highlight{border:1px solid #7e9a9060;border-radius:9px;background:linear-gradient(145deg,#25423f7a,#172c3960);padding:8px 9px;min-width:0}
+.cq-highlight small{display:block;font-size:9.5px;color:#d9b985;letter-spacing:.5px;margin-bottom:2px}
+.cq-highlight strong{display:block;font-family:Arial,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.25;color:#f5faf7}
+.cq-highlight span{display:block;font-size:9px;line-height:1.4;color:#a8c0ba;margin-top:2px}
+.cq-themes{display:grid;gap:9px}
+.cq-theme{border:1px solid #6d888045;border-radius:9px;background:#1b333d55;padding:8px 9px}
+.cq-theme-signal{border-color:#d0a06e80;background:linear-gradient(145deg,#28423c80,#1b333d66)}
+.cq-theme-head{display:flex;gap:7px;align-items:flex-start;margin-bottom:6px}
+.cq-theme-num{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:11px;color:#d0a06e;line-height:1.5;flex:none}
+.cq-theme-head>div{flex:1;min-width:0}
+.cq-theme-head h4{font-size:11.5px;line-height:1.45;color:#f1f6f3;margin:0;font-weight:650}
+.cq-theme-head p{font-size:9.5px;line-height:1.45;color:#9fb8b2;margin:2px 0 0}
+.cq-theme-head em{font-style:normal;font-size:9px;color:#91aaa4;flex:none;white-space:nowrap;padding-top:2px}
+.cq-theme-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 0 7px}
+.cq-stat{border:1px solid #6d88804a;border-radius:6px;background:#132a3566;padding:5px 7px;min-width:0}
+.cq-stat strong{display:block;font-family:Arial,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;font-size:13px;line-height:1.3;color:#ffe6c4}
+.cq-stat small{display:block;font-size:8.8px;line-height:1.35;color:#9fb8b2;margin-top:1px;letter-spacing:0}
+.cq-theme-figs{display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 6px}
+.cq-theme-body{display:grid;gap:5px}
+.cq-theme-finding{font-size:10.2px;line-height:1.65;color:#cfddd8;padding:0 0 0 7px;border-left:2px solid #5f7c75}
+.cq-theme-finding strong{color:#ffe1af}
+.cq-theme-foot{margin-top:6px;display:flex;justify-content:flex-end}
+.cq-signal-hero{border:1px solid #d0a06e80;border-radius:9px;padding:10px;background:linear-gradient(145deg,#28423c80,#1b333d66);margin:0 0 9px}
+.cq-signal-hero h3{font-size:13px;line-height:1.45;color:#ffe1af;margin:0 0 5px}
+.cq-signal-hero p{font-size:10.2px;line-height:1.65;color:#c5d6d0;margin:0 0 8px}

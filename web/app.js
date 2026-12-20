@@ -1022,6 +1022,22 @@ async function renderComposite(d,gen,refresh){
     const flow=(ui.data_flow||[]).map(x=>`<div class="cq-flow-step"><b>${esc(x.step)}</b><div><strong>${esc(x.title)}</strong><span>${esc(x.desc)}</span></div></div>`).join("");
     const moduleNotes=(ui.module_notes||[]).map(x=>`<div class="cq-module-note"><strong>${esc(x.title)}</strong><p>${esc(x.text)}</p></div>`).join("");
     const hiddenNote=hidden.size?`<p class="muted">另有 ${hidden.size} 个交互辅助文件（${[...hidden].map(esc).join("、")}）已并入上方 n 控件，不重复列出。</p>`:"";
+    const groupCfg=ui.finding_groups||[{id:"all",title:"核心发现",sub:"",indices:d.findings.map((_,i)=>i),stats:[],images:[]}];
+    const hiNames={pattern:"空间格局",hotspot:"格级热点",signal:"手机信令 7 天",built:"建成环境与土地"};
+    const highlights=groupCfg.filter(g=>g.stats&&g.stats.length).slice(0,4).map(g=>`<div class="cq-highlight"><small>${esc(hiNames[g.id]||g.id)}</small><strong>${esc(g.stats[0].value)}</strong><span>${esc(g.stats[0].label)}</span></div>`).join("");
+    const groupPics=g=>(g.images||[]).map(p=>imgCard(allUi.find(x=>x.path===p)||{path:p,note:""})).join("");
+    const themeHTML=groupCfg.map((g,gi)=>{
+        const stats=(g.stats||[]).map(s=>`<div class="cq-stat"><strong>${esc(s.value)}</strong><small>${esc(s.label)}</small></div>`).join("");
+        const texts=(g.indices||[]).map(i=>d.findings[i]).filter(Boolean).map(f=>`<div class="cq-theme-finding">${compositeMd(f)}</div>`).join("");
+        const pics=groupPics(g);
+        const signalBtn=g.id==="signal"?`<div class="cq-theme-foot"><button type="button" class="cq-link" data-cq-jump="signal">打开手机信令专题（8 幅）→</button></div>`:"";
+        return `<section class="cq-theme ${g.id==="signal"?"cq-theme-signal":""}" data-theme="${esc(g.id)}"><div class="cq-theme-head"><span class="cq-theme-num">${String(gi+1).padStart(2,"0")}</span><div><h4>${esc(g.title)}</h4><p>${esc(g.sub||"")}</p></div><em>${(g.indices||[]).length} 条</em></div>${stats?`<div class="cq-theme-stats">${stats}</div>`:""}${pics?`<div class="cq-theme-figs">${pics}</div>`:""}<div class="cq-theme-body">${texts}</div>${signalBtn}</section>`;
+    }).join("");
+    const st=ui.signal_tab||null;
+    const signalStats=st?((st.stats||[]).map(s=>`<div class="cq-stat"><strong>${esc(s.value)}</strong><small>${esc(s.label)}</small></div>`).join("")):"";
+    const signalPics=st?((st.images||[]).map(p=>imgCard(allUi.find(x=>x.path===p)||{path:p,note:""})).join("")):"";
+    const signalTexts=st?((st.finding_indices||[]).map(i=>d.findings[i]).filter(Boolean).map(f=>`<div class="cq-theme-finding">${compositeMd(f)}</div>`).join("")):"";
+    const signalHTML=st?`<div class="cq-signal-hero"><div class="cq-kicker">手机信令 · 7 天 × 24 小时</div><h3>${esc(st.title)}</h3><p>${esc(st.lead||"")}</p>${signalStats?`<div class="cq-theme-stats">${signalStats}</div>`:""}</div><div class="cq-evidence">${signalPics}</div><div class="cq-theme-body">${signalTexts}</div><div class="cq-theme-foot"><button type="button" class="cq-link" data-cq-jump="evidence">查看全部 ${images.length} 幅图件 →</button></div>`:"";
     $("panel-content").innerHTML=`
         ${groupTabs("composite")}
         <div class="cq-thesis"><div class="cq-kicker">综合分析 · 统一 500 m 格网 · 先格网后热点</div><div class="cq-thesis-text">${esc(ui.thesis||"")}</div></div>
@@ -1033,14 +1049,17 @@ async function renderComposite(d,gen,refresh){
         <div class="cq-verdicts">${(ui.verdicts||[]).map(v=>`<div class="cq-verdict ${v.tone==="support"?"support":v.tone==="against"?"against":"partial"}"><div><b>${esc(v.id)}</b> ${esc(v.label)}</div><strong>${esc(v.verdict)}</strong></div>`).join("")}</div>
         <div class="cq-tabs" id="cq-tabs" role="tablist" aria-label="综合分析内容">
             <button type="button" role="tab" aria-selected="true" class="active" data-cq-tab="findings">核心发现<em>${d.findings.length}</em></button>
+            <button type="button" role="tab" aria-selected="false" data-cq-tab="signal">手机信令<em>${st?(st.images||[]).length:0}</em></button>
             <button type="button" role="tab" aria-selected="false" data-cq-tab="evidence">证据图件<em>${images.length}</em></button>
             <button type="button" role="tab" aria-selected="false" data-cq-tab="files">成果下载<em>${visible.length}</em></button>
             <button type="button" role="tab" aria-selected="false" data-cq-tab="method">方法与来源</button>
         </div>
         <div class="cq-tab-pane" role="tabpanel" data-cq-pane="findings">
-            <p class="cq-tab-lead">十条发现按“样本与 Moran → 格级热点 → 活动 → 7 天 → 土地”组织。每条结论可在“证据图件”找到对应图、在“成果下载”取得原始表；核心判断口径是格级 Gi*，点级 Gi* 只作位置层敏感性。</p>
-            <div class="cq-findings">${d.findings.map(f=>`<div class="cq-finding">${compositeMd(f)}</div>`).join("")}</div>
+            <div class="cq-highlights">${highlights}</div>
+            <p class="cq-tab-lead">十条发现已归并为五组主题，重点数字先行；手机信令单独成页。每条结论可在“证据图件”找到对应图、在“成果下载”取得原始表；核心判断口径是格级 Gi*，点级 Gi* 只作位置层敏感性。</p>
+            <div class="cq-themes">${themeHTML}</div>
         </div>
+        <div class="cq-tab-pane" role="tabpanel" data-cq-pane="signal" hidden>${signalHTML}</div>
         <div class="cq-tab-pane" role="tabpanel" data-cq-pane="evidence" hidden>
             <div class="cq-subtabs" id="cq-ev-tabs" role="tablist" aria-label="证据图件">
                 <button type="button" class="active" data-cq-ev="featured">核心证据（${(ui.featured_images||[]).length}）</button>
@@ -1072,6 +1091,7 @@ async function renderComposite(d,gen,refresh){
         document.querySelectorAll("[data-cq-pane]").forEach(p=>{p.hidden=p.dataset.cqPane!==name});
     }
     cqTabs.querySelectorAll("[data-cq-tab]").forEach(b=>b.onclick=()=>activateCqTab(b.dataset.cqTab));
+    document.querySelectorAll("[data-cq-jump]").forEach(b=>b.onclick=()=>activateCqTab(b.dataset.cqJump));
     function activateCqEv(name){
         cqEvTabs.querySelectorAll("[data-cq-ev]").forEach(b=>{const on=b.dataset.cqEv===name;b.classList.toggle("active",on);b.setAttribute("aria-selected",String(on))});
         document.querySelectorAll("[data-cq-ev-pane]").forEach(p=>{p.hidden=p.dataset.cqEvPane!==name});

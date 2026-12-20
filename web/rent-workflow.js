@@ -20,7 +20,7 @@ async function showRentFlow(transfer){
     workflowSelector();
     const current=()=>mode===expected&&workflowKind==="rent-hotspots-v1";
     try{
-        rentConfig??=await api("/api/rent/catalog");
+        rentConfig=await api("/api/rent/catalog");
         if(!current())return;
         if(transfer){
             const baselines=await api("/api/rent/baselines");
@@ -29,11 +29,12 @@ async function showRentFlow(transfer){
     }catch(error){if(current()){root.innerHTML=note(error.message);workflowSelector()}}
 }
 function rentDatasetOptions(){
-    return Object.entries(rentConfig.datasets).map(([id,d])=>[id,d.label+" · "+d.year]);
+    return Object.entries(rentConfig.datasets).map(([id,d])=>[id,d.label+" · "+(d.period??d.year??"")+(d.imported?" · 已导入":"")]);
 }
 function rentLayout(form){
     $("panel-content").innerHTML=`<form id="rent-form" class="form">${form}</form><div id="rent-plan" aria-live="polite"></div><div id="rent-run" aria-live="polite"></div>`;
     workflowSelector();
+    if(typeof mountAgentSubnav==="function")mountAgentSubnav(mode); // 租金表单覆盖了 AI 子导航，渲染后恢复
     const element=$("rent-form");
     element.oninput=()=>{rentPlan=null;$("rent-plan").replaceChildren()};
     return element;
@@ -42,7 +43,7 @@ function rentAnalysisForm(){
     const d=rentConfig.defaults;
     const field=(id,label)=>`<label>${label}<input required name="${id}" type="number" step="${id==="alpha"?"0.001":"1"}" value="${d[id]}"></label>`;
     const form=rentLayout(`
-        <label>租金数据<select name="dataset">${rentOptions([...rentDatasetOptions(),["all","三类批量执行"]])}</select></label>
+        <label>租金数据<select name="dataset" multiple size="4" required>${rentOptions([...rentDatasetOptions(),["all","三类批量执行"]])}</select></label>
         <label>用途<select name="purpose">${rentOptions([["exploratory","探索性"],["formal","正式"]],d.purpose)}</select></label>
         <label>研究区域<select name="region">${rentOptions(Object.entries(rentConfig.regions),d.region)}</select></label>
         <div class="two"><label>格网尺度<select name="scale_m">${rentOptions(rentConfig.scales_m.map(s=>[s,s+" 米"]),d.scale_m)}</select></label>${field("min_n","格网最低样本数")}</div>
@@ -52,10 +53,14 @@ function rentAnalysisForm(){
         <button type="submit" class="primary">生成租金分析计划</button>`);
     form.onsubmit=event=>{
         event.preventDefault();
-        const {dataset,purpose,region,weights,...numbers}=Object.fromEntries(new FormData(form));
+        const fd=new FormData(form);
+        const selected=fd.getAll("dataset");
+        if(selected.includes("all")&&selected.length>1){$("rent-plan").textContent="三类全部不能与其他数据同时选择";return;}
+        const {dataset,purpose,region,weights,...numbers}=Object.fromEntries(fd);
         const parameters={purpose,region,weights,...Object.fromEntries(Object.entries(numbers).map(([k,v])=>[k,Number(v)]))};
-        prepareRentPlan("/api/rent/plan",{datasets:[dataset],parameters},false);
+        prepareRentPlan("/api/rent/plan",{datasets:selected,parameters},false);
     };
+    mountRentImport(form,false);
     if(rentJob)renderRentJob(rentJob,false);
 }
 function rentTransferForm(baselines){
@@ -84,6 +89,7 @@ function rentTransferForm(baselines){
         prepareRentPlan("/api/rent/migration-plan",body,true);
     };
     targets();
+    mountRentImport(form,true,targets);
     if(rentTarget)renderRentJob(rentTarget,true);
 }
 function lockRentForm(locked){
@@ -128,7 +134,7 @@ function rentArtifact(run,relative){
     return "/runs/"+run+"/"+relative.split("/").map(encodeURIComponent).join("/");
 }
 function rentDatasetBar(job,dataset,latest){
-    const steps=job.plan.steps,label=rentConfig.datasets[dataset].label;
+    const steps=job.plan.steps,label=job.plan.sources.find(s=>s.metadata.dataset===dataset)?.metadata.label||dataset;
     const get=name=>latest.get(dataset+"/"+name);
     const failed=steps.find(n=>get(n)&&get(n).state==="error");
     const running=steps.find(n=>get(n)&&get(n).state==="running");
@@ -169,7 +175,7 @@ function renderRentJob(job,transfer){
         });
     }
     bindQm(slot);
-    if(!transfer&&job.state==="success"&&job.plan.datasets.length===3){
+    if(!transfer&&job.state==="success"&&JSON.stringify(job.plan.datasets)===JSON.stringify(["commercial","office","residential"])){
         slot.insertAdjacentHTML("beforeend",`<section class="plan"><div id="rent-publish" aria-live="polite"></div></section>`);
         renderRentPublish(job);
     }

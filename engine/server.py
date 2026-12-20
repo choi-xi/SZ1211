@@ -237,9 +237,14 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/research/centroids":
                 return self.respond(ar.centroid_trajectory()["geojson"])
             if path=="/api/group-results":return self.respond(gr.catalog())
+            if path=="/api/rent/datasets":
+                from rent.import_http import catalog as rent_catalog, check_origin
+                check_origin(self)
+                return self.respond(rent_catalog())
             if path=="/api/rent/catalog":
                 from rent.workflow import CONFIG, STEPS, ENGINE_VERSION
-                return self.respond({"datasets":CONFIG["datasets"],"defaults":CONFIG["defaults"],
+                from rent.import_http import catalog as rent_catalog
+                return self.respond({"datasets":rent_catalog(),"defaults":CONFIG["defaults"],
                                      "scales_m":CONFIG["scales_m"],"regions":CONFIG["regions"],
                                      "steps":STEPS,"engine_signature":ENGINE_VERSION})
             if path=="/api/rent/inspect":
@@ -297,9 +302,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path=urlparse(self.path).path
         try:
+            if path.startswith("/api/rent/import/"):
+                from rent import import_http
+                import_http.check_origin(self)
+                if path=="/api/rent/import/inspect":return self.respond(import_http.inspect_upload(self))
             length=int(self.headers.get("Content-Length",0))
             if length>100000:raise ValueError("输入过长")
             b=json.loads(self.rfile.read(length))
+            if path in ("/api/rent/import/register","/api/rent/import/preview"):
+                return self.respond(import_http.staged(b,path.endswith("/register")))
             if path in ("/api/rent/plan","/api/rent/migration-plan"):
                 from rent import workflow
                 p=(workflow.make_plan(b) if path=="/api/rent/plan" else

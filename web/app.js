@@ -974,47 +974,119 @@ function marketResearchPanel(y){
     return `<h3>土地市场阶段分析${qm("L05;L08")}</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 研究整理值口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均市场金额 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地市场金额三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地市场金额指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>`;
 }
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
-function groupTabs(id){return id==="composite"?"":`<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
-function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>showGroup(b.dataset.group))}
+function groupTabs(id){return `<div class="research-tabs cq-module-tabs">${["composite","commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
+function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.group;
+    if(v==="composite"){if(mode!=="composite")setMode("composite");return}
+    if(mode==="composite"){groupMode=v;setMode("rent");return}
+    groupMode=v;showGroup(v);
+})}
 function compositeMd(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
 async function renderComposite(d,gen,refresh){
     const meta=d.metadata,ui=meta.composite_ui||{},images=d.artifacts.filter(a=>a.type==="image");
     const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path)));
+    const hidden=new Set(ui.hide_artifacts||[]);
+    const visible=d.artifacts.filter(a=>!hidden.has(a.path));
+    const allUi=[...(ui.featured_images||[]),...(ui.more_images||[])];
     const imgCard=(item,cls="")=>{
         const a=images.find(x=>x.path===item.path);if(!a)return "";
         return `<figure class="cq-fig ${cls}"><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label||item.note||"")}" loading="lazy"><figcaption>${esc(item.note||a.label||"")}</figcaption></figure>`;
     };
     const featured=(ui.featured_images||[]).map(x=>imgCard(x)).join("");
-    const more=(ui.more_images||[]).map(x=>imgCard(x)).join("");
-    const hidden=new Set(ui.hide_artifacts||[]);
-    const visible=d.artifacts.filter(a=>!hidden.has(a.path));
+    const evGroups=[
+        ["7 天信令 × 三类租金 × 土地",p=>p.startsWith("figs/signal_")],
+        ["格局、热点与 KDE",p=>!p.startsWith("figs/signal_")&&!p.startsWith("figs/land_")&&!p.startsWith("figs/built_")],
+        ["建成环境",p=>p.startsWith("figs/built_")],
+        ["土地背景",p=>p.startsWith("figs/land_")],
+    ];
+    const seenEv=new Set();
+    const allEvidence=evGroups.map(([title,pred])=>{
+        const items=images.filter(a=>!seenEv.has(a.path)&&pred(a.path)).map(a=>{
+            seenEv.add(a.path);
+            return imgCard(allUi.find(x=>x.path===a.path)||{path:a.path,note:a.label});
+        }).join("");
+        return items?`<div class="cq-ev-group"><h4>${esc(title)}</h4><div class="cq-evidence">${items}</div></div>`:"";
+    }).join("");
+    const fileGroups=[["geojson","研究图层"],["image","图件 / 图表"],["csv","数据表"],["json","摘要与交互数据"]].map(([t,lab])=>{
+        const xs=visible.filter(a=>a.type===t);
+        return `<details class="cq-file-group"><summary>${esc(lab)}（${xs.length} 项）</summary><div class="cq-links">${xs.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div></details>`;
+    }).join("");
     const g1=maps.filter(a=>/^layers\/(grid500_|hotspots_)/.test(a.path));
     const g2=maps.filter(a=>a.path.startsWith("layers/hotspot_points_"));
     const g3=maps.filter(a=>!g1.includes(a)&&!g2.includes(a));
     const opts=arr=>arr.map(a=>`<option value="${maps.indexOf(a)}">${esc(a.label)}</option>`).join("");
-    const layerSelect=`<div class="form cq-control"><label><span class="layer-label-row">研究图层${qmText("格网与热点格网图随 n 过滤（保留格内位置数≥n 的格）；点级 Gi*、中心、类型学与叠合图不随 n 过滤。","图层与 n")}</span><select id="group-layer"><optgroup label="格网与热点（随 n 过滤）">${opts(g1)}</optgroup>${g2.length?`<optgroup label="点级 Gi*（不随 n 过滤）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层（不随 n 过滤）">${opts(g3)}</optgroup>`:""}</select></label></div>`;
+    const layerSelect=`<div class="form cq-control"><label><span class="layer-label-row">研究图层${qmText("格网与热点图层随 n 过滤显示（保留格内位置数≥n 的格；热点图层显示 n=1 主口径热点在当前样本内的子集，不重算格级 Gi*）。点级 Gi* 仅作位置层敏感性、不随 n 过滤，也不与格级热点混算。","图层与 n")}</span><select id="group-layer"><optgroup label="格网与格级热点（主口径 · 随 n 过滤）">${opts(g1)}</optgroup>${g2.length?`<optgroup label="点级 Gi*（位置层敏感性 · 不随 n 过滤）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层（不随 n 过滤）">${opts(g3)}</optgroup>`:""}</select></label></div>`;
     const nOptions=(ui.n_options||[1,2,3,4,5]).map(v=>`<option value="${v}"${v===Number(ui.n_default||1)?" selected":""}>n = ${v}${v===1?"（默认 · 全部有样本格）":v===3?"（原 n≥3 口径，仅对照）":""}</option>`).join("");
     const nSelect=`<div class="form cq-control"><label><span class="layer-label-row">样本门槛 n${qmText(ui.n_note||"","样本门槛 n")}</span><select id="composite-n">${nOptions}</select></label></div>`;
+    const linkbar=(ui.links||[]).map(x=>`<button type="button" class="cq-link" data-cq-go="${esc(x.action)}" title="${esc(x.note||"")}">${esc(x.label)}${String(x.action).startsWith("workflow:")?" ↗":""}</button>`).join("");
+    const flow=(ui.data_flow||[]).map(x=>`<div class="cq-flow-step"><b>${esc(x.step)}</b><div><strong>${esc(x.title)}</strong><span>${esc(x.desc)}</span></div></div>`).join("");
+    const moduleNotes=(ui.module_notes||[]).map(x=>`<div class="cq-module-note"><strong>${esc(x.title)}</strong><p>${esc(x.text)}</p></div>`).join("");
+    const hiddenNote=hidden.size?`<p class="muted">另有 ${hidden.size} 个交互辅助文件（${[...hidden].map(esc).join("、")}）已并入上方 n 控件，不重复列出。</p>`:"";
     $("panel-content").innerHTML=`
-        <div class="cq-thesis"><div class="cq-kicker">综合分析 · 统一 500 m 格网</div><div class="cq-thesis-text">${esc(ui.thesis||"")}</div></div>
+        ${groupTabs("composite")}
+        <div class="cq-thesis"><div class="cq-kicker">综合分析 · 统一 500 m 格网 · 先格网后热点</div><div class="cq-thesis-text">${esc(ui.thesis||"")}</div></div>
         <div class="cq-hero">${(ui.hero_stats||[]).map(s=>`<div class="cq-hero-card"><small>${esc(s.label)}</small><strong>${esc(s.value)}</strong><span>${esc(s.sub||"")}</span></div>`).join("")}</div>
         <div class="cq-controls">${layerSelect}${nSelect}</div>
         <div id="composite-n-stats" class="cq-nstats"><small>正在读取 n 阈值数据…</small></div>
+        ${linkbar?`<div class="cq-linkbar"><small>关联入口</small>${linkbar}</div>`:""}
         <div class="cq-section-head"><h3>四条判断</h3><small>先看结论，再看证据</small></div>
         <div class="cq-verdicts">${(ui.verdicts||[]).map(v=>`<div class="cq-verdict ${v.tone==="support"?"support":v.tone==="against"?"against":"partial"}"><div><b>${esc(v.id)}</b> ${esc(v.label)}</div><strong>${esc(v.verdict)}</strong></div>`).join("")}</div>
-        <div class="cq-section-head"><h3>核心发现</h3><small>主口径 n=1 · 全部有样本格</small></div>
-        <div class="cq-findings">${d.findings.map(f=>`<div class="cq-finding">${compositeMd(f)}</div>`).join("")}</div>
-        <div class="cq-section-head"><h3>关键证据</h3><small>格局 → 热点 → 带宽 → 活动</small></div>
-        <div class="cq-evidence">${featured}</div>
-        <details class="cq-more"><summary>更多图表（${(ui.more_images||[]).length} 幅）</summary><div class="cq-evidence cq-more-grid">${more}</div></details>
-        <details class="cq-more"><summary>全部成果文件（${visible.length} 项；含图层、表格、图与摘要）</summary><div class="cq-links">${visible.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div></details>
-        <details class="cq-more"><summary>数据来源、方法与局限</summary><p><b>来源：</b>${esc(meta.source)}</p><p><b>方法：</b>${esc(meta.method)}</p><p><b>单位与坐标：</b>${esc(meta.unit)} · ${esc(meta.crs)}</p>${note(meta.limitations)}</details>
+        <div class="cq-tabs" id="cq-tabs" role="tablist" aria-label="综合分析内容">
+            <button type="button" role="tab" aria-selected="true" class="active" data-cq-tab="findings">核心发现<em>${d.findings.length}</em></button>
+            <button type="button" role="tab" aria-selected="false" data-cq-tab="evidence">证据图件<em>${images.length}</em></button>
+            <button type="button" role="tab" aria-selected="false" data-cq-tab="files">成果下载<em>${visible.length}</em></button>
+            <button type="button" role="tab" aria-selected="false" data-cq-tab="method">方法与来源</button>
+        </div>
+        <div class="cq-tab-pane" role="tabpanel" data-cq-pane="findings">
+            <p class="cq-tab-lead">十条发现按“样本与 Moran → 格级热点 → 活动 → 7 天 → 土地”组织。每条结论可在“证据图件”找到对应图、在“成果下载”取得原始表；核心判断口径是格级 Gi*，点级 Gi* 只作位置层敏感性。</p>
+            <div class="cq-findings">${d.findings.map(f=>`<div class="cq-finding">${compositeMd(f)}</div>`).join("")}</div>
+        </div>
+        <div class="cq-tab-pane" role="tabpanel" data-cq-pane="evidence" hidden>
+            <div class="cq-subtabs" id="cq-ev-tabs" role="tablist" aria-label="证据图件">
+                <button type="button" class="active" data-cq-ev="featured">核心证据（${(ui.featured_images||[]).length}）</button>
+                <button type="button" data-cq-ev="all">全部图件（${images.length}）</button>
+            </div>
+            <div data-cq-ev-pane="featured" class="cq-evidence">${featured}</div>
+            <div data-cq-ev-pane="all" hidden>${allEvidence}</div>
+        </div>
+        <div class="cq-tab-pane" role="tabpanel" data-cq-pane="files" hidden>
+            <p class="cq-tab-lead">共 ${visible.length} 项可用成果：研究图层、图件、数据表与摘要。图件与表格可直接下载；地图图层在上方“研究图层”中切换，并在右侧地图显示、加载图例。</p>
+            ${fileGroups}
+            ${hiddenNote}
+        </div>
+        <div class="cq-tab-pane" role="tabpanel" data-cq-pane="method" hidden>
+            <p class="cq-tab-lead">本页把“点位 → 格网 → 格级热点 → 三类比较 → 活动/土地”连成一条可追溯链路。核心方法与边界如下。</p>
+            <div class="cq-flow">${flow}</div>
+            ${moduleNotes}
+            <div class="cq-method-block"><b>数据来源</b><p>${esc(meta.source)}</p></div>
+            <div class="cq-method-block"><b>分析方法</b><p>${esc(meta.method)}</p></div>
+            <div class="cq-method-block"><b>单位与坐标</b><p>${esc(meta.unit)} · ${esc(meta.crs)}</p></div>
+            ${note(meta.limitations)}
+        </div>
         ${refresh}`;
     mapTitle("综合分析",d.name,meta.period);
-    bindQm($("panel-content"));
+    bindGroupTabs();bindQm($("panel-content"));
+    const cqTabs=$("cq-tabs"),cqEvTabs=$("cq-ev-tabs");
+    function activateCqTab(name){
+        cqTabs.querySelectorAll("[data-cq-tab]").forEach(b=>{const on=b.dataset.cqTab===name;b.classList.toggle("active",on);b.setAttribute("aria-selected",String(on))});
+        document.querySelectorAll("[data-cq-pane]").forEach(p=>{p.hidden=p.dataset.cqPane!==name});
+    }
+    cqTabs.querySelectorAll("[data-cq-tab]").forEach(b=>b.onclick=()=>activateCqTab(b.dataset.cqTab));
+    function activateCqEv(name){
+        cqEvTabs.querySelectorAll("[data-cq-ev]").forEach(b=>{const on=b.dataset.cqEv===name;b.classList.toggle("active",on);b.setAttribute("aria-selected",String(on))});
+        document.querySelectorAll("[data-cq-ev-pane]").forEach(p=>{p.hidden=p.dataset.cqEvPane!==name});
+    }
+    cqEvTabs.querySelectorAll("[data-cq-ev]").forEach(b=>b.onclick=()=>activateCqEv(b.dataset.cqEv));
+    document.querySelectorAll("[data-cq-go]").forEach(b=>b.onclick=()=>{
+        const act=b.dataset.cqGo||"";
+        try{
+            if(act.startsWith("rent:")){groupMode=act.split(":")[1];setMode("rent")}
+            else if(act==="workflow:rent"){if(typeof workflowKind!=="undefined")workflowKind="rent-hotspots-v1";setMode("workflow")}
+            else if(act==="agent"){setMode("agent")}
+        }catch(e){toast(errorHint(e))}
+    });
     const nsel=$("composite-n"),nbox=$("composite-n-stats"),layerSel=$("group-layer");
     let currentN=Number(ui.n_default||1),selection=0,sweep=null;
-    const kLabel={commercial:"商铺",office:"办公",residential:"住宅"};
     function showN(rec){
         if(!rec)return;
         const m=rec.moran||{};
@@ -1048,6 +1120,7 @@ async function renderComposite(d,gen,refresh){
     await selectMap(layerSel.value);
     const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup("composite",{refresh:true});
 }
+
 async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
     stopRentClusters();groupLegendTitle="";removeRentKde();removeRentLightbox();rentClusterStrip(false);
     groupMode=id;const gen=++groupGeneration;groupLegend=[];

@@ -386,3 +386,37 @@ header .identity h1{padding-top:3px}
 .rent-param-list dd{margin:0;color:#b7cbd6;font-family:Arial,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;word-break:break-all}
 #rent-cluster-strip{position:absolute;right:14px;bottom:28px;z-index:5;font-size:12px;color:#a9c3d1;background:#0c2332de;border:1px solid #3b6774;border-radius:8px;padding:6px 11px;pointer-events:auto}
 #rent-cluster-strip b{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;color:#73C9D8}
+
+/* 综合分析 v3：模块连接、证据 tabs、全量图件与成果分组 */
+.cq-module-tabs{position:sticky;top:0;z-index:7}
+.cq-linkbar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 10px}
+.cq-linkbar>small{width:100%;color:#98b1ac;font-size:10px;margin-bottom:1px;letter-spacing:.6px}
+.cq-link{font-size:10.5px;padding:4px 9px;border-radius:999px;background:#1b343e;border:1px solid #6d8880;color:#bfe3da;line-height:1.35;white-space:nowrap}
+.cq-link:hover{border-color:#d7b38a;color:#fff}
+.cq-tabs{display:flex;gap:2px;border-bottom:1px solid #6e898145;margin:12px 0 10px;overflow-x:auto;position:sticky;top:39px;z-index:5;background:#0b1c2b}
+.cq-tabs button{flex:1;border:0;border-bottom:2px solid transparent;background:transparent;color:#a9c1bb;font-size:11px;padding:8px 4px;border-radius:0;white-space:nowrap}
+.cq-tabs button em{font-style:normal;font-size:9px;color:#8fa9a2;margin-left:2px}
+.cq-tabs button.active{color:#ffe1af;border-bottom-color:#d0a06e;background:#1b333d66}
+.cq-tab-pane{padding:0 0 4px}
+.cq-tab-lead{font-size:10.5px;line-height:1.65;color:#b9cec8;margin:0 0 8px}
+.cq-subtabs{display:flex;gap:6px;margin:0 0 8px}
+.cq-subtabs button{font-size:10.5px;padding:5px 10px;border-radius:999px;background:#1b333d;border:1px solid #5d7973;color:#b6cbc5}
+.cq-subtabs button.active{background:#3b5a5c;color:#fff;border-color:#8db1a8}
+.cq-ev-group{margin:0 0 12px}
+.cq-ev-group h4{margin:8px 0 5px;font-size:11px;color:#d0a06e;font-weight:600;letter-spacing:.3px}
+.cq-file-group{margin:0 0 4px;border:1px solid #6d888040;border-radius:7px;background:#1b333d44;padding:0 8px}
+.cq-file-group>summary{cursor:pointer;font-size:11px;color:#c4d8d2;padding:8px 0}
+.cq-file-group[open]{padding-bottom:4px}
+.cq-file-group .cq-links{padding:4px 0 4px}
+.cq-file-group .cq-links a{font-size:10px;line-height:1.7}
+.cq-flow{display:grid;gap:4px;margin:0 0 10px}
+.cq-flow-step{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:start;border:1px solid #6d888045;background:#1b333d55;border-radius:7px;padding:6px 8px}
+.cq-flow-step b{color:#d0a06e;font-size:11px}
+.cq-flow-step strong{display:block;font-size:11px;color:#eef4f1}
+.cq-flow-step span{display:block;font-size:9.8px;line-height:1.5;color:#acc2bc}
+.cq-module-note{border-left:2px solid #d0a06e;background:#1b333d66;padding:7px 9px;margin:7px 0;border-radius:0 7px 7px 0}
+.cq-module-note strong{font-size:10.8px;color:#ffe1af}
+.cq-module-note p{font-size:10.2px;line-height:1.6;color:#bed1cc;margin:3px 0 0}
+.cq-method-block{margin:7px 0}
+.cq-method-block b{font-size:10.8px;color:#e4c494}
+.cq-method-block p{font-size:10.3px;line-height:1.6;color:#c0d2cd;margin:3px 0 0}

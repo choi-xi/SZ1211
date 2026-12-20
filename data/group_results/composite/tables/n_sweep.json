@@ -7,7 +7,7 @@
     4,
     5
   ],
-  "note": "n=1 为全部有样本格，也是主口径；n=3 仅作可选的高门槛对照。主口径先 500m 格网再格级 Gi*（k=15）；格级 Moran 亦为 KNN k=15。点级 Gi* 为位置层敏感性，不随 n 改变。",
+  "note": "n=1 为全部有样本格，也是格级 Gi* 主口径；n=2–5 仅作样本门槛/显示过滤：格级 Moran 按筛选样本重算（KNN k=15），热点图层按 n=1 主口径热点格随 n_points 过滤显示，不重算 Gi*。点级 Gi* 为位置层敏感性，不随 n 改变。",
   "sweep": [
     {
       "n": 1,
@@ -76,14 +76,14 @@
         }
       },
       "hot_cells": {
-        "commercial": 10,
+        "commercial": 27,
         "office": 42,
-        "residential": 170
+        "residential": 178
       },
       "cold_cells": {
-        "commercial": 12,
-        "office": 38,
-        "residential": 178
+        "commercial": 8,
+        "office": 31,
+        "residential": 148
       },
       "cell_median": {
         "commercial": 192.5,
@@ -117,14 +117,14 @@
         }
       },
       "hot_cells": {
-        "commercial": 0,
-        "office": 16,
-        "residential": 96
+        "commercial": 10,
+        "office": 22,
+        "residential": 101
       },
       "cold_cells": {
-        "commercial": 0,
-        "office": 1,
-        "residential": 72
+        "commercial": 2,
+        "office": 8,
+        "residential": 47
       },
       "cell_median": {
         "commercial": 210.34,
@@ -158,14 +158,14 @@
         }
       },
       "hot_cells": {
-        "commercial": 0,
-        "office": 0,
-        "residential": 46
+        "commercial": 4,
+        "office": 13,
+        "residential": 60
       },
       "cold_cells": {
         "commercial": 0,
-        "office": 0,
-        "residential": 44
+        "office": 4,
+        "residential": 14
       },
       "cell_median": {
         "commercial": 230.88,
@@ -199,14 +199,14 @@
         }
       },
       "hot_cells": {
-        "commercial": 0,
-        "office": 0,
-        "residential": 28
+        "commercial": 3,
+        "office": 8,
+        "residential": 31
       },
       "cold_cells": {
         "commercial": 0,
-        "office": 0,
-        "residential": 16
+        "office": 3,
+        "residential": 4
       },
       "cell_median": {
         "commercial": 256.76,

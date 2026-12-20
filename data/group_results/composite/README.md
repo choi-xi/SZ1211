@@ -115,10 +115,13 @@ member1_composite_handoff/
 
 汇报版本说明：**v7_先格网后热点 为最新**（16:9，23 页；主口径先 500 m 格网、再格级 Gi*；点级 Gi* 仅位置层敏感性；H2 不支持；报告 53 页）。`v6_统一k15`（23 页）、`v5_手机信令7天`（23 页）、`v4_全样本n1`（20 页）、`v3_带宽优选`（20 页）、`v2_统一KDE`（20 页）与原始 19 页 `...汇报.pptx` 均保留；更新时旧版曾被 PowerPoint 打开，故新版本另存新名、未覆盖任何历史版本；`src/16_build_ppt.py` 默认输出 v7。
 
-**平台“综合分析”UI（2026-12-19 改版）**：`sz1211/web/app.js::renderComposite` + `app.css` 的 `.cq-*`。页面按
-“一句话结论 → 4 个核心数字 → 研究图层/样本门槛 n → 四条判断 → 核心发现 → 5 幅关键证据 → 折叠明细”组织，
-默认折叠更多图表、全部成果文件、数据来源/方法/局限；`n` 下拉默认 1，切换后实时更新三类型格数、共同格数、500m Moran，
-并按 `n` 过滤 500m 格网/热点格网地图（点级 Gi* 图层不随 n 过滤）。数据来自 `tables/n_sweep.json`（n=1–5）。
+**平台“综合分析”UI（2026-12-20 v3，并入 2026-12-20 远端新源后）**：`sz1211/web/app.js::renderComposite` + `app.css` 的 `.cq-*`。
+- 顶部 **模块 tabs**：综合分析 / 商铺租金 / 办公租金 / 住宅租金，可在综合分析、三个租金专题与统一发布成果之间直接切换；另设“关联入口”直达 3 个租金模块和 **AI 租金热点分析（工作流B）**。
+- 页面结构：“一句话结论 → **5 个核心数字**（含格级热点 61/110/308）→ 研究图层（格级主口径 vs 点级敏感性分组）+ 样本门槛 n → n 统计卡 → 四条判断 → **4 个内容 tab：核心发现（10）/ 证据图件（19）/ 成果下载（74）/ 方法与来源**”。
+- 证据图件：核心证据 5 幅 + **全部 19 幅**（按“7天信令”“格局/热点/KDE”“建成环境”“土地背景”分组），每幅都能在成果下载中找到同名文件；
+- 成果下载：按 **研究图层 13 / 图件 19 / 数据表 40 / 摘要与交互 3** 分组列出全部 75 个 artifacts；其中 `n_sweep.json` 作为 n 控件交互数据使用、不重复列出；
+- 方法与来源：5 步数据链路、与“租金格局 / 统一发布成果 / AI 租金热点分析”的口径边界说明、来源/方法/单位/局限；
+- `n` 下拉默认 1，切换后实时更新三类型格数、共同格数、500m Moran，并按 `n` 过滤 500m 格网与格级 Gi* 热点图层（显示 n=1 主口径热点在当前样本内的子集，不重算 Gi*；点级 Gi* 图层不随 n 过滤）。
 
 平台接入副本：`sz1211/data/group_results/composite/`（同一内容：manifest.json、metadata.json、metrics.csv、
 centers.geojson、hotspots.geojson、overlap.geojson、summary.json、composite_tools.py、layers/、tables/、figs/、
@@ -227,7 +230,7 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
 - 平台：`engine/group_results.py::load('composite')` 返回 `state=ready`，**75 个 artifacts、186 条 metrics、10 条 findings** 全部通过 schema/坐标/图例校验；
   `tables/n_sweep.json` 已注册，`metadata.composite_ui` 提供 n 默认值/选项与精选图表；`tests/test_composite_results.py` 全过。
 - 报告：`docx_cn.py verify` 退出码 0（OMML 3 个；无字面星号/项目符号/页眉页脚/页码；全部图溯源）。
-- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 90/90**（含先格网后热点主口径、k=15 统一邻域、KDE 按类型选带、CV/bootstrap、n=1–5 sweep、7 天时序×土地、平台 UI 与 v3–v7 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
+- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 91/91**（含先格网后热点主口径、k=15 统一邻域、KDE 按类型选带、CV/bootstrap、n=1–5 sweep、7 天时序×土地、平台 UI 与 v3–v7 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
 - 汇报：23 页 16:9 最新版 `_v7_先格网后热点`（v6/v5/v4/v3/v2 存档、原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）与修复；`report/ppt_preview/` 为 23 页 PNG + contact_sheet。
 
 ## 7. 已知限制（要点）

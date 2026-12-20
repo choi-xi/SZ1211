@@ -22,6 +22,13 @@ PORT = 8022
 BASE = f"http://127.0.0.1:{PORT}"
 FAILED: list[str] = []
 
+# Windows 控制台默认 GBK，打印 summary 里的 ㎡ / ² 会 UnicodeEncodeError；改用替换符，保住中文可读
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")
+    except Exception:  # noqa: BLE001 - 老 Python / 被重定向的流拿不到 reconfigure
+        pass
+
 
 def call(path: str, payload: dict | None = None, timeout: float = 30) -> dict:
     data = json.dumps(payload).encode() if payload is not None else None

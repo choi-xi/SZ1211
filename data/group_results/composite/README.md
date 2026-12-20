@@ -123,6 +123,8 @@ member1_composite_handoff/
 - 方法与来源：5 步数据链路、与“租金格局 / 统一发布成果 / AI 租金热点分析”的口径边界说明、来源/方法/单位/局限；
 - `n` 下拉默认 1，切换后实时更新三类型格数、共同格数、500m Moran，并按 `n` 过滤 500m 格网与格级 Gi* 热点图层（显示 n=1 主口径热点在当前样本内的子集，不重算 Gi*；点级 Gi* 图层不随 n 过滤）。
 
+**2026-12-20 远端新源合并**：已把 `origin/main`（`cf10127`，含 PR #9–#11：租金工作流B、连续执行/迁移更新、6 号租金工具与界面样式）合并入 `feature/member1-composite`（merge `7e41004`）；v1–v7 与 composite 数据不变。合并后 `tests/test_map_agent.py` 全过；`tests/test_rent_workflow.py` 6 项中 5 项通过，唯一一项需本地 `data/rent_results/{member3,4,5}_handoff` 的清洗数据（Git 不携带、当前工作区未解压），不影响综合分析模块。综合分析与新租金模块之间已通过顶部模块 tabs、关联入口和口径说明打通。
+
 平台接入副本：`sz1211/data/group_results/composite/`（同一内容：manifest.json、metadata.json、metrics.csv、
 centers.geojson、hotspots.geojson、overlap.geojson、summary.json、composite_tools.py、layers/、tables/、figs/、
 config/、README.md、example_call.py）。

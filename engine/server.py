@@ -379,6 +379,11 @@ def serve(port=8011):
     signal.signal(signal.SIGINT, _signal_handler)
     signal.signal(signal.SIGTERM, _signal_handler)
     print(f"Urban Spatial Lab: http://127.0.0.1:{port}",flush=True)
+    # 预热 group_results 校验缓存（含 7 个逐日信令图层），避免首屏 /api/group-results 和首张地图排队过久。
+    try:
+        gr.catalog()
+    except Exception:
+        pass
     try:
         _SERVER.serve_forever()
     finally:

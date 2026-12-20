@@ -448,3 +448,46 @@ header .identity h1{padding-top:3px}
 .cq-signal-hero{border:1px solid #d0a06e80;border-radius:9px;padding:10px;background:linear-gradient(145deg,#28423c80,#1b333d66);margin:0 0 9px}
 .cq-signal-hero h3{font-size:13px;line-height:1.45;color:#ffe1af;margin:0 0 5px}
 .cq-signal-hero p{font-size:10.2px;line-height:1.65;color:#c5d6d0;margin:0 0 8px}
+.cq-layerlinks{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 8px}
+.cq-layerlinks>span{font-size:9.2px;color:#98b1ac;margin-right:1px}
+.cq-mig{border:1px solid #6d888045;border-radius:9px;background:#132a3566;padding:8px 9px;margin:0 0 9px}
+.cq-mig-head{display:flex;justify-content:space-between;gap:6px;align-items:baseline;margin-bottom:4px}
+.cq-mig-head strong{font-size:10.8px;color:#ffe1af}
+.cq-mig-head span{font-size:8.8px;color:#9fb8b2}
+.cq-mig svg{display:block;width:100%;height:auto;max-height:180px;background:#0f222d66;border-radius:5px}
+.cq-mig-list{display:flex;flex-wrap:wrap;gap:3px;margin:5px 0 0}
+.cq-mig-list button{display:flex;gap:3px;align-items:baseline;padding:3px 6px;border-radius:5px;border:1px solid #6d88804a;background:#152d3866;color:#a9c1bb;font-size:8.6px}
+.cq-mig-list button b{color:#e6c494;font-weight:600;font-size:9px}
+.cq-mig-list button em{font-style:normal;color:#8fa9a2}
+.cq-mig-list button.on{background:#3b5a5c;border-color:#d0a06e;color:#fff}
+.cq-mig-note{font-size:8.8px;line-height:1.5;color:#8fa9a2;margin:4px 0 0}
+
+/* 手机信令 7 天：底部实际观测时间条（复用底部时间轴位置，不替代历史年份轴） */
+#signal-timeline{display:contents}
+#signal-timeline[hidden]{display:none}
+body[data-mode="composite"].signal-timeline #timeline{width:calc(100% - var(--panel-w) - 54px);height:68px;min-height:0;padding:7px 12px 5px;border-radius:13px;bottom:23px;opacity:1;pointer-events:auto;overflow:visible}
+body[data-mode="composite"].signal-timeline #timeline *{opacity:1;pointer-events:auto}
+body[data-mode="composite"].signal-timeline #timeline::after{display:none}
+body[data-mode="composite"].signal-timeline #timeline>.timeline-top:not(.signal-top),
+body[data-mode="composite"].signal-timeline #ht-dots,
+body[data-mode="composite"].signal-timeline #slider-ht{display:none}
+body[data-mode="composite"].signal-timeline #signal-timeline{display:contents}
+body[data-mode="composite"].signal-timeline #timeline{border-color:#c6a36d70;background:#1b3237d9}
+#sig-dots{grid-column:2;grid-row:1;min-width:0;margin:0;gap:0;overflow:visible;align-items:center;justify-content:space-between}
+#sig-dots::before{top:6px;left:13px;right:13px;background:#69828a7d}
+#sig-dots button{min-width:0;flex:1;font-size:9px;gap:4px;padding:0 1px;color:#b3c4c9;white-space:nowrap;background:transparent;border:0;cursor:pointer}
+#sig-dots button::before{width:8px;height:8px;background:#607a83;border-color:#99b4b9;box-shadow:none}
+#sig-dots button.active{color:#ffe6c4;font-weight:700}
+#sig-dots button.active::before{background:#e6bd83;border-color:#ffecce;box-shadow:0 0 7px #d9a96d99}
+#sig-slider{grid-column:2;grid-row:2;width:100%;min-width:0;accent-color:#e6bd83;height:6px;margin:0;cursor:pointer}
+.signal-top .year-row{flex-wrap:wrap;gap:4px;align-items:baseline}
+#sig-date{font-size:21px;color:#ffe6c4}
+#sig-weekday,#sig-shift{font-size:9px;color:#b8cbc9;font-weight:500;letter-spacing:.2px}
+#sig-shift{color:#e5c38f}
+#sig-speed{width:46px;min-width:0;padding:2px 1px;font-size:10px;border-radius:7px;background:#324d58aa;border-color:#69818b67;color:#cfe3e3;cursor:pointer}
+body[data-mode="composite"].signal-timeline .panel-scroll{padding-bottom:86px}
+body[data-mode="composite"].signal-timeline #legend{bottom:100px}
+@media(max-width:720px){
+  body[data-mode="composite"].signal-timeline #timeline{width:calc(100% - 24px);left:12px;right:12px;bottom:12px;height:70px}
+  #sig-date{font-size:17px}
+}

@@ -86,7 +86,7 @@
         {
           "step": "05",
           "title": "平台与复现",
-          "desc": "图层 / 表格 / 图件 / 摘要 / README；脚本 01–20 与发布清单"
+          "desc": "图层 24（含 11 个信令层）/ 表格 / 图件 / 摘要 / README；脚本 01–21 与发布清单"
         }
       ],
       "module_notes": [
@@ -382,8 +382,146 @@
         "layers/hotspot_overlap.geojson",
         "layers/typology.geojson",
         "layers/centers.geojson",
-        "layers/sde_ellipses.geojson"
+        "layers/sde_ellipses.geojson",
+        "layers/signal_daily_20240614.geojson",
+        "layers/signal_daily_20240615.geojson",
+        "layers/signal_daily_20240616.geojson",
+        "layers/signal_daily_20240617.geojson",
+        "layers/signal_daily_20240618.geojson",
+        "layers/signal_daily_20240619.geojson",
+        "layers/signal_daily_20240620.geojson",
+        "layers/signal_rhythm_types.geojson",
+        "layers/signal_7day_activity.geojson",
+        "layers/signal_migration_centroids.geojson",
+        "layers/signal_land_1km.geojson"
       ],
+      "signal_layers": {
+        "dates": [
+          {
+            "date": "2024-06-14",
+            "weekday": "周五",
+            "points": 1605124,
+            "cells": 2568,
+            "layer": "layers/signal_daily_20240614.geojson",
+            "centroid": [
+              114.03086,
+              22.66533
+            ],
+            "shift_km": 0.0
+          },
+          {
+            "date": "2024-06-15",
+            "weekday": "周六",
+            "points": 1316338,
+            "cells": 2540,
+            "layer": "layers/signal_daily_20240615.geojson",
+            "centroid": [
+              114.03438,
+              22.66958
+            ],
+            "shift_km": 0.59
+          },
+          {
+            "date": "2024-06-16",
+            "weekday": "周日",
+            "points": 1222205,
+            "cells": 2369,
+            "layer": "layers/signal_daily_20240616.geojson",
+            "centroid": [
+              114.03404,
+              22.6648
+            ],
+            "shift_km": 0.53
+          },
+          {
+            "date": "2024-06-17",
+            "weekday": "周一",
+            "points": 1419120,
+            "cells": 2379,
+            "layer": "layers/signal_daily_20240617.geojson",
+            "centroid": [
+              114.02741,
+              22.66359
+            ],
+            "shift_km": 0.69
+          },
+          {
+            "date": "2024-06-18",
+            "weekday": "周二",
+            "points": 1595751,
+            "cells": 2569,
+            "layer": "layers/signal_daily_20240618.geojson",
+            "centroid": [
+              114.02858,
+              22.6658
+            ],
+            "shift_km": 0.27
+          },
+          {
+            "date": "2024-06-19",
+            "weekday": "周三",
+            "points": 1594838,
+            "cells": 2600,
+            "layer": "layers/signal_daily_20240619.geojson",
+            "centroid": [
+              114.02854,
+              22.66664
+            ],
+            "shift_km": 0.09
+          },
+          {
+            "date": "2024-06-20",
+            "weekday": "周四",
+            "points": 1574560,
+            "cells": 2569,
+            "layer": "layers/signal_daily_20240620.geojson",
+            "centroid": [
+              114.02766,
+              22.6675
+            ],
+            "shift_km": 0.13
+          }
+        ],
+        "centroid_path_total_km": 2.32,
+        "activity_legend": [
+          {
+            "label": "＜250",
+            "color": "#DDEBE4"
+          },
+          {
+            "label": "250–749",
+            "color": "#A8D1C3"
+          },
+          {
+            "label": "750–1499",
+            "color": "#69B3A2"
+          },
+          {
+            "label": "1500–2999",
+            "color": "#2C8F8A"
+          },
+          {
+            "label": "≥3000",
+            "color": "#0C5E6E"
+          }
+        ],
+        "layers": {
+          "daily": [
+            "layers/signal_daily_20240614.geojson",
+            "layers/signal_daily_20240615.geojson",
+            "layers/signal_daily_20240616.geojson",
+            "layers/signal_daily_20240617.geojson",
+            "layers/signal_daily_20240618.geojson",
+            "layers/signal_daily_20240619.geojson",
+            "layers/signal_daily_20240620.geojson"
+          ],
+          "rhythm": "layers/signal_rhythm_types.geojson",
+          "activity": "layers/signal_7day_activity.geojson",
+          "migration": "layers/signal_migration_centroids.geojson",
+          "land": "layers/signal_land_1km.geojson"
+        },
+        "notes": "逐日层为 2024-06-14—20 去重实际活动点按 1 km 聚合展示的当日热力（500 m 原表去重 10,327,936 点；颜色=当日活动点分级）；分析层为 7 天汇总：500 m 24h 份额 KMeans 四类节律、500 m 7 天活动强度、逐日加权活动重心迁移路径（2.3 km）、1 km 活动×建设变化。"
+      },
       "hide_artifacts": [
         "tables/n_sweep.json"
       ]
@@ -930,6 +1068,279 @@
         {
           "label": "住宅 1σ 椭圆",
           "color": "#2E8B67"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240614.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-14（周五，1km 聚合，160.5 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240615.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-15（周六，1km 聚合，131.6 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240616.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-16（周日，1km 聚合，122.2 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240617.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-17（周一，1km 聚合，141.9 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240618.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-18（周二，1km 聚合，159.6 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240619.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-19（周三，1km 聚合，159.5 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_daily_20240620.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 实际观测 2024-06-20（周四，1km 聚合，157.5 万点）",
+      "legend": [
+        {
+          "label": "＜250",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "250–749",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "750–1499",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "1500–2999",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥3000",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_rhythm_types.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 7天活动节律类型（KMeans k=4，分析图层）",
+      "legend": [
+        {
+          "label": "工作日日间型（343 格）",
+          "color": "#C2685F"
+        },
+        {
+          "label": "傍晚混合型（703 格）",
+          "color": "#D9B56A"
+        },
+        {
+          "label": "晚间—居住型（645 格）",
+          "color": "#5D7FA3"
+        },
+        {
+          "label": "低活动边缘型（17 格）",
+          "color": "#B9C2C9"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_7day_activity.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 7天活动强度（500 m，去重，分析图层）",
+      "legend": [
+        {
+          "label": "≤828",
+          "color": "#DDEBE4"
+        },
+        {
+          "label": "829–1833",
+          "color": "#A8D1C3"
+        },
+        {
+          "label": "1834–3168",
+          "color": "#69B3A2"
+        },
+        {
+          "label": "3169–5308",
+          "color": "#2C8F8A"
+        },
+        {
+          "label": "≥5309",
+          "color": "#0C5E6E"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_migration_centroids.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 7天活动重心迁移（分析图层；路径 2.3 km）",
+      "legend": [
+        {
+          "label": "逐日活动重心",
+          "color": "#FFE0A3"
+        },
+        {
+          "label": "迁移路径",
+          "color": "#F2C078"
+        }
+      ]
+    },
+    {
+      "path": "layers/signal_land_1km.geojson",
+      "type": "geojson",
+      "label": "手机信令 · 1 km 活动 × 建设变化（分析图层）",
+      "legend": [
+        {
+          "label": "持续建设用地",
+          "color": "#4C8C99"
+        },
+        {
+          "label": "新增建设用地",
+          "color": "#D98A4A"
+        },
+        {
+          "label": "持续非建设用地",
+          "color": "#B9C2C9"
         }
       ]
     },

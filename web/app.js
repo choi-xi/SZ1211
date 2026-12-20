@@ -5,6 +5,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const num=(n,d=0)=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0});
 const labels={inspect_data:"检查数据与区域",detect_change:"检测建设用地变化",calculate_centroids:"计算空间重心",calculate_transitions:"统计土地转移",validate_results:"校验面积与输出",export_report:"导出研究成果"};
 let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,districtLayer=null,showBoundary=true,showDistricts=false,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
+let signalTimer=null;
 const initialForm={start:2000,end:2023,region:"west",question:"分析深圳西部样区2000—2023年建设用地变化，计算重心及转移矩阵。",mode:"local"};
 let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
@@ -273,8 +274,9 @@ function makeSvgVectors(fc,kind,groupResult=false){
             addSvg(group,"path",{d:path(line),fill:"none",stroke:col,"stroke-width":kind==="boundary"?1.5:2.4,"vector-effect":"non-scaling-stroke","stroke-linejoin":"round","stroke-dasharray":kind==="boundary"?"":"5 3",opacity:kind==="boundary"?.83:1});
         }
         if(g.type==="Polygon"||g.type==="MultiPolygon")for(const poly of g.type==="Polygon"?[g.coordinates]:g.coordinates){
-            const opacity=groupResult?hotspotFillOpacity[props.hotspot_class]:undefined;
-            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":rentGridFillOpacity(col,opacity,.28),"fill-rule":"evenodd",stroke:col,"stroke-opacity":opacity??.85,"stroke-width":opacity===undefined?1.3:1,"vector-effect":"non-scaling-stroke"});
+            const customFill=groupResult&&props.fill_opacity!==undefined&&props.fill_opacity!==null?Number(props.fill_opacity):NaN;
+            const opacity=groupResult?(Number.isFinite(customFill)?customFill:hotspotFillOpacity[props.hotspot_class]):undefined;
+            addSvg(group,"path",{d:poly.map(r=>path(r)+" Z").join(" "),fill:col,"fill-opacity":Number.isFinite(customFill)?customFill:rentGridFillOpacity(col,opacity,.28),"fill-rule":"evenodd",stroke:col,"stroke-opacity":Number.isFinite(customFill)?0:(opacity??.85),"stroke-width":Number.isFinite(customFill)?0:(opacity===undefined?1.3:1),"vector-effect":"non-scaling-stroke"});
         }
         if(g.type==="Point"||g.type==="MultiPoint")for(const pt of g.type==="Point"?[g.coordinates]:g.coordinates){
             const commercial=groupResult&&["commercial","office","residential"].includes(props.kind)&&Number.isFinite(props.value);
@@ -395,6 +397,20 @@ function flyToTopView(duration=1.1){
     viewer.camera.flyTo({...view,duration,complete:()=>{viewer.scene.requestRender();scheduleRentClusters(true)}});
     cameraInitialized=true;tilted=false;
 }
+function flyToBounds(bounds,pad=2.2,duration=.9){
+    if(!viewer||!bounds)return;
+    const v=safeViewport(),[w,s,e,n]=bounds;
+    if(!(e>w)||!(n>s))return;
+    const lat=(s+n)/2,lon=(w+e)/2;
+    const perLat=111132,perLon=111320*Math.cos(Cesium.Math.toRadians(lat));
+    const width=Math.max((e-w)*perLon,1200)*pad,height=Math.max((n-s)*perLat,900)*pad;
+    const fovy=viewer.camera.frustum.fovy||Math.PI/3,tanY=Math.tan(fovy/2),tanX=tanY*v.W/v.H;
+    const altitude=1.08*Math.max(width/(2*tanX*(v.right-v.left)/v.W),height/(2*tanY*(v.bottom-v.top)/v.H));
+    const mpp=2*altitude*tanY/v.H;
+    const camLon=lon-(v.cx-v.W/2)*mpp/perLon,camLat=lat+(v.cy-v.H/2)*mpp/perLat;
+    viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(camLon,camLat,altitude),orientation:{heading:0,pitch:-Math.PI/2,roll:0},duration});
+    cameraInitialized=true;tilted=false;
+}
 function refit(){
     fitFallback();
     if(cesiumReady&&viewer){
@@ -508,9 +524,11 @@ async function cesiumLayer(fc,kind,groupResult=false){
         const label=year&&mode==="history"&&historyView==="trajectory"&&![1980,2023].includes(year)?"":e.properties?.label?.getValue(time)||"";
         if(e.polygon){
             const category=e.properties?.hotspot_class?.getValue(time);
-            const opacity=groupResult?hotspotFillOpacity[category]:undefined;
-            e.polygon.material=color.withAlpha(rentGridFillOpacity(raw,opacity,.88));
-            e.polygon.outline=opacity===undefined;
+            const rawFill=e.properties?.fill_opacity?.getValue(time);
+            const customFill=groupResult&&rawFill!==undefined&&rawFill!==null?Number(rawFill):NaN;
+            const opacity=groupResult?(Number.isFinite(customFill)?customFill:hotspotFillOpacity[category]):undefined;
+            e.polygon.material=color.withAlpha(Number.isFinite(customFill)?customFill:rentGridFillOpacity(raw,opacity,.88));
+            e.polygon.outline=Number.isFinite(customFill)?false:opacity===undefined;
             e.polygon.outlineColor=color;
         }
         if(e.polyline){e.polyline.material=color;e.polyline.width=kind==="boundary"?1.6:kind==="district"?1.2:3}
@@ -791,6 +809,9 @@ function syncTickerToggle(){const t=$("ticker-toggle");if(!t)return;t.setAttribu
 function closeTicker(){tickerOpen=false;tickerEventSig=null;$("history-ticker").hidden=true;syncTickerToggle()}
 function openTicker(){tickerOpen=true;tickerEventSig=null;updateTicker(catalog.years[idx]);syncTickerToggle()}
 function setTicker(open){open?openTicker():closeTicker()}
+function setSignalPlayButton(on){const b=$("sig-auto");if(b){b.textContent=on?"Ⅱ":"▶";b.setAttribute("aria-label",on?"暂停手机信令播放":"自动播放手机信令")}}
+function stopSignalPlay(){if(signalTimer){clearTimeout(signalTimer);signalTimer=null}setSignalPlayButton(false)}
+function hideSignalTimeline(){stopSignalPlay();document.body.classList.remove("signal-timeline");const t=$("signal-timeline");if(t)t.hidden=true}
 function updateTimeline(selected){
     $("ht-year-num").textContent=catalog.years[selected];$("slider-ht").value=selected;
     [...$("ht-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===selected);b.setAttribute("aria-current",i===selected?"true":"false")})
@@ -803,6 +824,7 @@ function setYear(i){
 }
 function setMode(m){
     if(busy){toast("运行期间请等待本次任务结束");return}
+    hideSignalTimeline();
     if(mode==="workflow" && m!==mode)saveForm();
     if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
@@ -817,7 +839,7 @@ function setMode(m){
     closeCommercialPoint();
     const locked=["rent","composite","agent","workflow","transfer"].includes(m);
     if(locked)$("history-ticker").hidden=true;
-    document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>el.disabled=locked);
+    document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>{if(!el.closest("#signal-timeline"))el.disabled=locked});
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===(["workflow","transfer"].includes(m)?"agent":m)));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
     if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode,{fit:enteringRent})}
@@ -984,7 +1006,9 @@ function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.
 function compositeMd(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
 async function renderComposite(d,gen,refresh){
     const meta=d.metadata,ui=meta.composite_ui||{},images=d.artifacts.filter(a=>a.type==="image");
-    const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path)));
+    const signalRows=((ui.signal_layers&&ui.signal_layers.dates)||[]).map(x=>({...x,art:d.artifacts.find(a=>a.path===x.layer)})).filter(x=>x.art);
+    const signalDaily=signalRows.map(x=>x.art),signalDailyPaths=new Set(signalDaily.map(a=>a.path));
+    const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path))&&!signalDailyPaths.has(a.path));
     const hidden=new Set(ui.hide_artifacts||[]);
     const visible=d.artifacts.filter(a=>!hidden.has(a.path));
     const allUi=[...(ui.featured_images||[]),...(ui.more_images||[])];
@@ -1013,9 +1037,11 @@ async function renderComposite(d,gen,refresh){
     }).join("");
     const g1=maps.filter(a=>/^layers\/(grid500_|hotspots_)/.test(a.path));
     const g2=maps.filter(a=>a.path.startsWith("layers/hotspot_points_"));
-    const g3=maps.filter(a=>!g1.includes(a)&&!g2.includes(a));
-    const opts=arr=>arr.map(a=>`<option value="${maps.indexOf(a)}">${esc(a.label)}</option>`).join("");
-    const layerSelect=`<div class="form cq-control"><label><span class="layer-label-row">研究图层${qmText("格网与热点图层随 n 过滤显示（保留格内位置数≥n 的格；热点图层显示 n=1 主口径热点在当前样本内的子集，不重算格级 Gi*）。点级 Gi* 仅作位置层敏感性、不随 n 过滤，也不与格级热点混算。","图层与 n")}</span><select id="group-layer"><optgroup label="格网与格级热点（主口径 · 随 n 过滤）">${opts(g1)}</optgroup>${g2.length?`<optgroup label="点级 Gi*（位置层敏感性 · 不随 n 过滤）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层（不随 n 过滤）">${opts(g3)}</optgroup>`:""}</select></label></div>`;
+    const gSig=maps.filter(a=>a.path.startsWith("layers/signal_"));
+    const g3=maps.filter(a=>!g1.includes(a)&&!g2.includes(a)&&!gSig.includes(a));
+    const opts=(arr,sel=-1)=>arr.map(a=>`<option value="${maps.indexOf(a)}"${maps.indexOf(a)===sel?" selected":""}>${esc(a.label)}</option>`).join("");
+    const sigOpts=gSig.map(a=>`<option value="${maps.indexOf(a)}">${esc(a.label)}</option>`).join("");
+    const layerSelect=`<div class="form cq-control"><label><span class="layer-label-row">研究图层${qmText("手机信令实际观测切到后，底部出现 7 天时间条，可拖动/播放逐日实际活动（500 m 原表聚合到 1 km 展示）；手机信令分析图层为 7 天汇总（500 m 节律类型/活动强度、重心迁移、1 km 活动×土地）。租金格网/热点随 n 过滤；点级 Gi* 仅位置层敏感性。","图层、手机信令与 n")}</span><select id="group-layer">${signalRows.length?`<optgroup label="手机信令 · 实际观测（7 天，底部时间条）"><option value="signal-time">手机信令 7 天实际观测 · 按日切换（1 km 聚合，去重）</option></optgroup>`:""}${sigOpts?`<optgroup label="手机信令 · 分析图层（7 天汇总）">${sigOpts}</optgroup>`:""}<optgroup label="租金格网与格级热点（主口径 · 随 n 过滤）">${opts(g1,maps.indexOf(g1[0]))}</optgroup>${g2.length?`<optgroup label="点级 Gi*（位置层敏感性 · 不随 n 过滤）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层（不随 n 过滤）">${opts(g3)}</optgroup>`:""}</select></label></div>`;
     const nOptions=(ui.n_options||[1,2,3,4,5]).map(v=>`<option value="${v}"${v===Number(ui.n_default||1)?" selected":""}>n = ${v}${v===1?"（默认 · 全部有样本格）":v===3?"（原 n≥3 口径，仅对照）":""}</option>`).join("");
     const nSelect=`<div class="form cq-control"><label><span class="layer-label-row">样本门槛 n${qmText(ui.n_note||"","样本门槛 n")}</span><select id="composite-n">${nOptions}</select></label></div>`;
     const linkbar=(ui.links||[]).map(x=>`<button type="button" class="cq-link" data-cq-go="${esc(x.action)}" title="${esc(x.note||"")}">${esc(x.label)}${String(x.action).startsWith("workflow:")?" ↗":""}</button>`).join("");
@@ -1033,11 +1059,30 @@ async function renderComposite(d,gen,refresh){
         const signalBtn=g.id==="signal"?`<div class="cq-theme-foot"><button type="button" class="cq-link" data-cq-jump="signal">打开手机信令专题（8 幅）→</button></div>`:"";
         return `<section class="cq-theme ${g.id==="signal"?"cq-theme-signal":""}" data-theme="${esc(g.id)}"><div class="cq-theme-head"><span class="cq-theme-num">${String(gi+1).padStart(2,"0")}</span><div><h4>${esc(g.title)}</h4><p>${esc(g.sub||"")}</p></div><em>${(g.indices||[]).length} 条</em></div>${stats?`<div class="cq-theme-stats">${stats}</div>`:""}${pics?`<div class="cq-theme-figs">${pics}</div>`:""}<div class="cq-theme-body">${texts}</div>${signalBtn}</section>`;
     }).join("");
+    function buildMigrationInset(rows,totalKm){
+        if(!rows||!rows.length)return "";
+        const W=300,H=132,L=24,R=14,T=14,B=18;
+        const geo=rows.map(s=>({...s,lon:s.centroid[0],lat:s.centroid[1]}));
+        const lon0=Math.min(...geo.map(p=>p.lon)),lon1=Math.max(...geo.map(p=>p.lon));
+        const lat0=Math.min(...geo.map(p=>p.lat)),lat1=Math.max(...geo.map(p=>p.lat));
+        const cos=Math.cos((lat0+lat1)/2*Math.PI/180);
+        const xkm=p=>(p.lon-lon0)*111.32*cos,ykm=p=>(p.lat-lat0)*110.57;
+        const spanX=Math.max(...geo.map(xkm),1e-6),spanY=Math.max(...geo.map(ykm),1e-6);
+        const k=Math.min((W-L-R)/spanX,(H-T-B)/spanY);
+        const cx=L+(W-L-R-spanX*k)/2,cy=T+(H-T-B-spanY*k)/2;
+        const X=p=>cx+xkm(p)*k,Y=p=>H-B-(cy+ykm(p)*k);
+        const poly=geo.map(p=>`${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(" ");
+        const lab=(i,txt)=>`<text x="${X(geo[i]).toFixed(1)}" y="${(Y(geo[i])+(i===0?-8:14)).toFixed(1)}" text-anchor="middle" font-size="9" fill="#e8c999">${txt}</text>`;
+        return `<div class="cq-mig"><div class="cq-mig-head"><strong>7 天活动重心迁移（放大轨迹）</strong><span>累计 ${Number(totalKm).toFixed(2)} km · 活动点加权</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="逐日活动重心迁移轨迹"><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#58747a" stroke-width=".6"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="#58747a" stroke-width=".6"/><polyline points="${poly}" fill="none" stroke="#F2C078" stroke-width="2" stroke-linejoin="round"/>${geo.map((p,i)=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="${i===geo.length-1||i===0?4:3.2}" fill="#FFE0A3" stroke="#10242d" stroke-width="1.2"/>`).join("")}${lab(0,"06-14 起")}${lab(geo.length-1,"06-20 终")}</svg><div class="cq-mig-list">${geo.map((p,i)=>`<button type="button" data-cq-sigday="${i}" class="${i===0?"on":""}"><b>${p.date.slice(5)}</b><span>${p.weekday}</span><em>${i?`+${Number(p.shift_km).toFixed(2)} km`:"起点"}</em></button>`).join("")}</div><p class="cq-mig-note">重心为 500 m 格活动点加权；累计 ${Number(totalKm).toFixed(2)} km 为逐日位移之和，非首尾直线距离。点击日期可切到该日实际观测热力图。</p></div>`;
+    }
+    const slp=(ui.signal_layers&&ui.signal_layers.layers)||{};
+    const sigLayerLinks=`<div class="cq-layerlinks"><span>在图上查看</span><button type="button" class="cq-link" data-cq-pick-layer="signal-time">实际观测 7 天</button><button type="button" class="cq-link" data-cq-pick-layer="${esc(slp.rhythm||"layers/signal_rhythm_types.geojson")}">节律类型</button><button type="button" class="cq-link" data-cq-pick-layer="${esc(slp.activity||"layers/signal_7day_activity.geojson")}">活动强度</button><button type="button" class="cq-link" data-cq-pick-layer="${esc(slp.migration||"layers/signal_migration_centroids.geojson")}">重心迁移</button><button type="button" class="cq-link" data-cq-pick-layer="${esc(slp.land||"layers/signal_land_1km.geojson")}">1 km 活动×土地</button></div>`;
+    const migHTML=buildMigrationInset(signalRows,ui.signal_layers&&ui.signal_layers.centroid_path_total_km||0);
     const st=ui.signal_tab||null;
     const signalStats=st?((st.stats||[]).map(s=>`<div class="cq-stat"><strong>${esc(s.value)}</strong><small>${esc(s.label)}</small></div>`).join("")):"";
     const signalPics=st?((st.images||[]).map(p=>imgCard(allUi.find(x=>x.path===p)||{path:p,note:""})).join("")):"";
     const signalTexts=st?((st.finding_indices||[]).map(i=>d.findings[i]).filter(Boolean).map(f=>`<div class="cq-theme-finding">${compositeMd(f)}</div>`).join("")):"";
-    const signalHTML=st?`<div class="cq-signal-hero"><div class="cq-kicker">手机信令 · 7 天 × 24 小时</div><h3>${esc(st.title)}</h3><p>${esc(st.lead||"")}</p>${signalStats?`<div class="cq-theme-stats">${signalStats}</div>`:""}</div><div class="cq-evidence">${signalPics}</div><div class="cq-theme-body">${signalTexts}</div><div class="cq-theme-foot"><button type="button" class="cq-link" data-cq-jump="evidence">查看全部 ${images.length} 幅图件 →</button></div>`:"";
+    const signalHTML=st?`<div class="cq-signal-hero"><div class="cq-kicker">手机信令 · 7 天 × 24 小时</div><h3>${esc(st.title)}</h3><p>${esc(st.lead||"")}</p>${signalStats?`<div class="cq-theme-stats">${signalStats}</div>`:""}</div>${sigLayerLinks}${migHTML}<div class="cq-evidence">${signalPics}</div><div class="cq-theme-body">${signalTexts}</div><div class="cq-theme-foot"><button type="button" class="cq-link" data-cq-jump="evidence">查看全部 ${images.length} 幅图件 →</button></div>`:"";
     $("panel-content").innerHTML=`
         ${groupTabs("composite")}
         <div class="cq-thesis"><div class="cq-kicker">综合分析 · 统一 500 m 格网 · 先格网后热点</div><div class="cq-thesis-text">${esc(ui.thesis||"")}</div></div>
@@ -1106,7 +1151,7 @@ async function renderComposite(d,gen,refresh){
         }catch(e){toast(errorHint(e))}
     });
     const nsel=$("composite-n"),nbox=$("composite-n-stats"),layerSel=$("group-layer");
-    let currentN=Number(ui.n_default||1),selection=0,sweep=null;
+    let currentN=Number(ui.n_default||1),selection=0,sweep=null,sigDay=0,sigBound=false,migrationZoom=false;
     function showN(rec){
         if(!rec)return;
         const m=rec.moran||{};
@@ -1117,18 +1162,77 @@ async function renderComposite(d,gen,refresh){
             +`<div class="cq-ncard cq-ncommon"><small>三类共同 · n≥${rec.n}</small><strong>${rec.common} 格</strong><span>${rec.n===1?"主口径：所有有样本格":rec.n===3?"原 n≥3 高门槛对照":"仅保留位置较多的格"}</span></div>`;
     }
     async function selectMap(value){
-        const request=++selection,a=maps[Number(value)];if(!a)return;
+        const request=++selection,isSignal=value==="signal-time";
+        const a=isSignal?signalDaily[sigDay]:maps[Number(value)];if(!a)return;
         const fc=await geo(a.url);if(gen!==groupGeneration||request!==selection)return;
         const pick=[];let hasN=false;
-        for(const f of fc.features||[]){const p=f.properties||{};const v=Number.isFinite(Number(p.n))?Number(p.n):Number.isFinite(Number(p.n_points))?Number(p.n_points):null;if(v!==null){hasN=true;if(v<currentN)continue}pick.push(f)}
+        if(!isSignal)for(const f of fc.features||[]){const p=f.properties||{};const v=Number.isFinite(Number(p.n))?Number(p.n):Number.isFinite(Number(p.n_points))?Number(p.n_points):null;if(v!==null){hasN=true;if(v<currentN)continue}pick.push(f)}
         const key="__composite_n"+currentN+"__:"+a.url;
         if(hasN)geoCache.set(key,Promise.resolve({...fc,features:pick}));
-        groupLegend=(a.legend&&a.legend.length)?a.legend:[{label:a.label,color:"#f1d7a5"}];
-        groupLegendTitle=a.label+(hasN?`（当前 n≥${currentN}，${pick.length} 格）`:"");
+        if(isSignal){
+            const sd=signalRows[sigDay];
+            groupLegend=(a.legend&&a.legend.length)?a.legend:((ui.signal_layers&&ui.signal_layers.activity_legend)||[{label:a.label,color:"#f1d7a5"}]);
+            groupLegendTitle=`手机信令 7 天实际观测 · ${sd.date} ${sd.weekday}（1 km 聚合 · ${(sd.points/10000).toFixed(1)} 万点 · 去重）`;
+        }else{
+            groupLegend=(a.legend&&a.legend.length)?a.legend:[{label:a.label,color:"#f1d7a5"}];
+            groupLegendTitle=a.label+(hasN?`（当前 n≥${currentN}，${pick.length} 格）`:"");
+        }
         const ok=await renderMap("maps/boundary.geojson","group",hasN?key:a.url,false);
         if(gen!==groupGeneration||request!==selection)return;
-        if(!ok)toast("研究图层未加载完成，保留上次地图");
+        if(!ok){toast("研究图层未加载完成，保留上次地图");return}
+        const isMig=!isSignal&&a.path.includes("signal_migration_centroids");
+        if(isMig){
+            const pts=(fc.features||[]).filter(f=>f.geometry&&f.geometry.type==="Point").map(f=>f.geometry.coordinates);
+            if(pts.length){
+                const bb=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];
+                flyToBounds(bb,2.8,.9);
+            }
+            migrationZoom=true;
+            toast("已放大到 7 天活动重心范围；逐日数值可看“手机信令”专题的放大轨迹");
+        }else if(migrationZoom){flyToTopView(.8);migrationZoom=false}
+        if(isSignal)activateSignalTimeline();else hideSignalTimeline();
     }
+    function updateSigUi(){
+        const sd=signalRows[sigDay];if(!sd)return;
+        $("sig-date").textContent=sd.date;
+        $("sig-weekday").textContent=`${sd.weekday} · ${(sd.points/10000).toFixed(1)} 万点`;
+        $("sig-shift").textContent=sigDay?`重心较前日 +${Number(sd.shift_km).toFixed(2)} km`:"迁移起点";
+        $("sig-slider").value=sigDay;
+        [...$("sig-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===sigDay);b.setAttribute("aria-current",i===sigDay?"true":"false")});
+        document.querySelectorAll("[data-cq-sigday]").forEach(b=>b.classList.toggle("on",Number(b.dataset.cqSigday)===sigDay));
+    }
+    function bindSignalControls(){
+        if(sigBound||!signalRows.length)return;sigBound=true;
+        $("sig-dots").innerHTML=signalRows.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.date} ${s.weekday}">${s.date.slice(5)}</button>`).join("");
+        $("sig-dots").onclick=e=>{const b=e.target.closest("button");if(b){stopSignalPlay();showSigDay(Number(b.dataset.i))}};
+        $("sig-slider").max=signalRows.length-1;
+        $("sig-slider").oninput=e=>{stopSignalPlay();showSigDay(Number(e.target.value))};
+        $("sig-prev").onclick=()=>{stopSignalPlay();showSigDay((sigDay-1+signalRows.length)%signalRows.length)};
+        $("sig-next").onclick=()=>{stopSignalPlay();showSigDay((sigDay+1)%signalRows.length)};
+        $("sig-auto").onclick=()=>{
+            if(signalTimer){stopSignalPlay();return}
+            setSignalPlayButton(true);
+            const tick=async()=>{signalTimer=null;if(!document.body.classList.contains("signal-timeline"))return;await showSigDay((sigDay+1)%signalRows.length);if(!document.body.classList.contains("signal-timeline"))return;signalTimer=setTimeout(tick,Number($("sig-speed").value)||800)};
+            signalTimer=setTimeout(tick,Number($("sig-speed").value)||800);
+        };
+        $("sig-speed").onchange=()=>{if(signalTimer){clearTimeout(signalTimer);signalTimer=null;$("sig-auto").onclick()}};
+    }
+    function activateSignalTimeline(){
+        bindSignalControls();
+        document.querySelectorAll("#signal-timeline button,#signal-timeline input,#signal-timeline select").forEach(el=>el.disabled=false);
+        document.body.classList.add("signal-timeline");$("signal-timeline").hidden=false;updateSigUi();
+    }
+    async function showSigDay(i){
+        sigDay=Math.max(0,Math.min(signalRows.length-1,i));
+        updateSigUi();
+        await selectMap("signal-time");
+    }
+    document.querySelectorAll("[data-cq-pick-layer]").forEach(b=>b.onclick=()=>{
+        const v=b.dataset.cqPickLayer;
+        if(v==="signal-time"){layerSel.value="signal-time";showSigDay(sigDay).catch(e=>toast(e.message));return}
+        const a=maps.find(x=>x.path===v);if(a){layerSel.value=String(maps.indexOf(a));selectMap(layerSel.value).catch(e=>toast(e.message))}
+    });
+    document.querySelectorAll("[data-cq-sigday]").forEach(b=>b.onclick=()=>{layerSel.value="signal-time";showSigDay(Number(b.dataset.cqSigday)).catch(e=>toast(e.message))});
     layerSel.onchange=()=>selectMap(layerSel.value).catch(e=>toast(e.message));
     nsel.onchange=async()=>{
         currentN=Number(nsel.value);

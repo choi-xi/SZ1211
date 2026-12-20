@@ -6,6 +6,7 @@ ROOT=r.DATA/"group_results"
 MODULES={"commercial":("商铺租金",3),"office":("办公租金",4),"residential":("住宅租金",5),"composite":("综合分析",1)}
 TYPES={"geojson":{".geojson"},"csv":{".csv"},"json":{".json"},"image":{".png",".jpg",".jpeg",".webp"}}
 HEX=re.compile(r"^#[0-9a-fA-F]{6}$")
+_LOAD_CACHE={}
 def _file(module,path):
     if module not in MODULES or not isinstance(path,str) or not path or "\\" in path:
         raise ValueError("无效成果路径")
@@ -51,6 +52,18 @@ def load(module):
         if meta.get("crs")!="EPSG:4326":raise ValueError("展示坐标系应声明为 EPSG:4326；需实际转换")
         metrics=d["metrics"];findings=d["findings"];arts=d["artifacts"]
         if not isinstance(metrics,list) or not metrics or not isinstance(findings,list) or not findings or not isinstance(arts,list) or not arts:raise ValueError("必须提供真实指标、结论和成果文件")
+        # Cache the validated payload by manifest + artifact stat fingerprint.  Large GeoJSON
+        # layers (daily signal snapshots) are expensive to re-validate on every API/file request;
+        # mtimes make the cache self-invalidating whenever 17/builder or a manual edit changes a file.
+        fp=[module,manifest.stat().st_mtime_ns,manifest.stat().st_size]
+        for art in arts:
+            try:
+                ff=_file(module,art.get("path"));fp.extend([art.get("path"),ff.stat().st_mtime_ns,ff.stat().st_size])
+            except Exception:
+                fp.extend([art.get("path") if isinstance(art,dict) else None,None,None])
+        key=tuple(fp)
+        hit=_LOAD_CACHE.get(module)
+        if hit and hit[0]==key:return hit[1]
         for metric in metrics:
             _text(metric.get("label"),"指标名称");_text(metric.get("unit"),"指标单位")
             if type(metric.get("value")) not in (int,float) or not math.isfinite(metric["value"]):raise ValueError("指标值必须为有限数值")
@@ -72,7 +85,9 @@ def load(module):
             version=hashlib.sha256(f.read_bytes()).hexdigest()[:12]
             checked.append({"type":typ,"label":label,"path":path,"legend":legend,
                             "url":"/group-results/"+module+"/"+quote(path,safe="/")+"?v="+version})
-        return {**basic,"state":"ready","metadata":meta,"metrics":metrics,"findings":findings,"artifacts":checked}
+        result={**basic,"state":"ready","metadata":meta,"metrics":metrics,"findings":findings,"artifacts":checked}
+        _LOAD_CACHE[module]=(key,result)
+        return result
     except Exception as e:return {**basic,"state":"invalid","message":str(e)}
 def catalog():
     return [load(k) for k in MODULES]

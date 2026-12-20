@@ -1,0 +1,167 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.03086,
+            22.66533
+          ],
+          [
+            114.03438,
+            22.66958
+          ],
+          [
+            114.03404,
+            22.6648
+          ],
+          [
+            114.02741,
+            22.66359
+          ],
+          [
+            114.02858,
+            22.6658
+          ],
+          [
+            114.02854,
+            22.66664
+          ],
+          [
+            114.02766,
+            22.6675
+          ]
+        ]
+      },
+      "properties": {
+        "color": "#F2C078",
+        "label": "7 天活动重心迁移路径",
+        "length_km": 2.32
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.03086,
+          22.66533
+        ]
+      },
+      "properties": {
+        "date": "2024-06-14",
+        "weekday": "周五",
+        "points": 1605124,
+        "shift_km": 0.0,
+        "color": "#FFE0A3",
+        "label": "06-14 起（160.5 万点）"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.03438,
+          22.66958
+        ]
+      },
+      "properties": {
+        "date": "2024-06-15",
+        "weekday": "周六",
+        "points": 1316338,
+        "shift_km": 0.59,
+        "color": "#FFE0A3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.03404,
+          22.6648
+        ]
+      },
+      "properties": {
+        "date": "2024-06-16",
+        "weekday": "周日",
+        "points": 1222205,
+        "shift_km": 0.53,
+        "color": "#FFE0A3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.02741,
+          22.66359
+        ]
+      },
+      "properties": {
+        "date": "2024-06-17",
+        "weekday": "周一",
+        "points": 1419120,
+        "shift_km": 0.69,
+        "color": "#FFE0A3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.02858,
+          22.6658
+        ]
+      },
+      "properties": {
+        "date": "2024-06-18",
+        "weekday": "周二",
+        "points": 1595751,
+        "shift_km": 0.27,
+        "color": "#FFE0A3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.02854,
+          22.66664
+        ]
+      },
+      "properties": {
+        "date": "2024-06-19",
+        "weekday": "周三",
+        "points": 1594838,
+        "shift_km": 0.09,
+        "color": "#FFE0A3"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.02766,
+          22.6675
+        ]
+      },
+      "properties": {
+        "date": "2024-06-20",
+        "weekday": "周四",
+        "points": 1574560,
+        "shift_km": 0.13,
+        "color": "#FFE0A3",
+        "label": "06-20 终（157.5 万点）"
+      }
+    }
+  ]
+}

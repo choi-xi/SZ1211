@@ -89,13 +89,16 @@ def main():
     cc = res["counts"]
     check(cc["commercial"]["hot_points"] == 101 and cc["office"]["hot_points"] == 151 and cc["residential"]["hot_points"] == 575,
           "recompute point hot counts 101/151/575")
-    check(cc["commercial"]["hot_cells"] == 47 and cc["office"]["hot_cells"] == 86 and cc["residential"]["hot_cells"] == 271,
-          "recompute hot cells 47/86/271")
+    check(cc["commercial"]["hot_cells"] == 61 and cc["office"]["hot_cells"] == 110 and cc["residential"]["hot_cells"] == 308,
+          "recompute grid-first hot cells 61/110/308")
+    check(cc["commercial"]["point_sensitivity_hot_cells"] == 47 and cc["office"]["point_sensitivity_hot_cells"] == 86
+          and cc["residential"]["point_sensitivity_hot_cells"] == 271,
+          "recompute point sensitivity hot cells 47/86/271")
     ov = {r["pair"]: r for r in res["overlap"]}
-    check(abs(ov["commercial-office"]["jaccard"] - 0.1176) < 1e-4 and
-          abs(ov["commercial-residential"]["jaccard"] - 0.0530) < 1e-4 and
-          abs(ov["office-residential"]["jaccard"] - 0.1262) < 1e-4,
-          "recompute Jaccard 0.118/0.053/0.126")
+    check(abs(ov["commercial-office"]["jaccard"] - 0.0755) < 1e-4 and
+          abs(ov["commercial-residential"]["jaccard"] - 0.0696) < 1e-4 and
+          abs(ov["office-residential"]["jaccard"] - 0.1328) < 1e-4,
+          "recompute grid Jaccard 0.075/0.070/0.133")
     print("ALL COMPOSITE CHECKS PASSED")
 
 

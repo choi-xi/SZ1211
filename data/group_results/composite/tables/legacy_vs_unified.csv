@@ -1,4 +1,4 @@
 ﻿rent_type,delivered_source,raw_records,cleaned_points,unique_locations,original_grid,original_cells_any,original_cells_eligible,original_hotspot,original_hot_count,original_cold_count,unified_unique_locations,unified_500_any,unified_500_eligible,unified_point_hot,unified_point_cold,unified_hot_cells,unified_cold_cells
-commercial,3号交付包,5803,779,779,500m 投影格网 (EPSG:32650),526,57,0 热点 / 0 冷点（格级 Gi*，2km 距离带，9999置换，BH q<0.05，45个可检验格）,0,0,779,526,57,101,17,47,13
-office,4号交付包,3623,3544,678,0.005° 经纬度格网（约513×552m）,414,246,50 热点 / 66 冷点（格级 Gi*，KNN k=8，p<0.05 未校正）,50,66,678,439,51,151,195,86,140
-residential,5号交付包,3733,3088,3082,1000m 投影格网 (EPSG:4547),680,364,509 热点 / 606 冷点（点级 Gi*，KNN k=15，阈值 z=±1.65/1.96/2.58，未作BH校正）,509,606,3082,1431,389,575,690,271,459
+commercial,3号交付包,5803,779,779,500m 投影格网 (EPSG:32650),526,57,0 热点 / 0 冷点（格级 Gi*，2km 距离带，9999置换，BH q<0.05，45个可检验格）,0,0,779,526,57,101,17,61,33
+office,4号交付包,3623,3544,678,0.005° 经纬度格网（约513×552m）,414,246,50 热点 / 66 冷点（格级 Gi*，KNN k=8，p<0.05 未校正）,50,66,678,439,51,151,195,110,129
+residential,5号交付包,3733,3088,3082,1000m 投影格网 (EPSG:4547),680,364,509 热点 / 606 冷点（点级 Gi*，KNN k=15，阈值 z=±1.65/1.96/2.58，未作BH校正）,509,606,3082,1431,389,575,690,308,412

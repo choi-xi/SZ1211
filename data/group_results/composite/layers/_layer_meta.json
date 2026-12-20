@@ -83,14 +83,14 @@
   {
     "path": "layers/hotspots_commercial.geojson",
     "type": "geojson",
-    "label": "热点/冷点格网（商铺，点级 Gi* 汇总）",
+    "label": "500m 格级热点/冷点格网（主口径；商铺，先格网后热点）",
     "legend": [
       {
-        "label": "热点格（≥1个显著热点）",
+        "label": "格级热点格（q<0.05, z>0）",
         "color": "#BD263C"
       },
       {
-        "label": "冷点格（≥1个显著冷点）",
+        "label": "格级冷点格（q<0.05, z<0）",
         "color": "#21599A"
       },
       {
@@ -102,14 +102,14 @@
   {
     "path": "layers/hotspots_office.geojson",
     "type": "geojson",
-    "label": "热点/冷点格网（办公，点级 Gi* 汇总）",
+    "label": "500m 格级热点/冷点格网（主口径；办公，先格网后热点）",
     "legend": [
       {
-        "label": "热点格（≥1个显著热点）",
+        "label": "格级热点格（q<0.05, z>0）",
         "color": "#BD263C"
       },
       {
-        "label": "冷点格（≥1个显著冷点）",
+        "label": "格级冷点格（q<0.05, z<0）",
         "color": "#21599A"
       },
       {
@@ -121,14 +121,14 @@
   {
     "path": "layers/hotspots_residential.geojson",
     "type": "geojson",
-    "label": "热点/冷点格网（住宅，点级 Gi* 汇总）",
+    "label": "500m 格级热点/冷点格网（主口径；住宅，先格网后热点）",
     "legend": [
       {
-        "label": "热点格（≥1个显著热点）",
+        "label": "格级热点格（q<0.05, z>0）",
         "color": "#BD263C"
       },
       {
-        "label": "冷点格（≥1个显著冷点）",
+        "label": "格级冷点格（q<0.05, z<0）",
         "color": "#21599A"
       },
       {
@@ -140,7 +140,7 @@
   {
     "path": "layers/hotspot_points_commercial.geojson",
     "type": "geojson",
-    "label": "点级 Gi* 热点/冷点（商铺，KNN k=15，BH）",
+    "label": "点级 Gi* 热点/冷点（位置层敏感性；商铺，KNN k=15，BH）",
     "legend": [
       {
         "label": "显著热点（q<0.05, z>0）",
@@ -159,7 +159,7 @@
   {
     "path": "layers/hotspot_points_office.geojson",
     "type": "geojson",
-    "label": "点级 Gi* 热点/冷点（办公，KNN k=15，BH）",
+    "label": "点级 Gi* 热点/冷点（位置层敏感性；办公，KNN k=15，BH）",
     "legend": [
       {
         "label": "显著热点（q<0.05, z>0）",
@@ -178,7 +178,7 @@
   {
     "path": "layers/hotspot_points_residential.geojson",
     "type": "geojson",
-    "label": "点级 Gi* 热点/冷点（住宅，KNN k=15，BH）",
+    "label": "点级 Gi* 热点/冷点（位置层敏感性；住宅，KNN k=15，BH）",
     "legend": [
       {
         "label": "显著热点（q<0.05, z>0）",
@@ -197,10 +197,10 @@
   {
     "path": "layers/hotspot_overlap.geojson",
     "type": "geojson",
-    "label": "三类热点格叠合（按热点组合着色）",
+    "label": "三类格级热点格叠合（主口径，按热点组合着色）",
     "legend": [
       {
-        "label": "三高（8格）",
+        "label": "三高（6格）",
         "color": "#8E2440"
       },
       {
@@ -208,23 +208,23 @@
         "color": "#7A5AA6"
       },
       {
-        "label": "商住双高（8格）",
+        "label": "商住双高（18格）",
         "color": "#C2685F"
       },
       {
-        "label": "仅商高（25格）",
+        "label": "仅商高（31格）",
         "color": "#D98A4A"
       },
       {
-        "label": "办住双高（32格）",
+        "label": "办住双高（43格）",
         "color": "#4C8C99"
       },
       {
-        "label": "仅办高（40格）",
+        "label": "仅办高（55格）",
         "color": "#4277B0"
       },
       {
-        "label": "仅住高（223格）",
+        "label": "仅住高（241格）",
         "color": "#4C9A73"
       }
     ]

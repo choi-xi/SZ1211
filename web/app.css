@@ -308,6 +308,7 @@ header .identity h1{padding-top:3px}
 .cq-verdict strong{flex:none;font-size:10px;padding:3px 6px;border-radius:999px;white-space:nowrap}
 .cq-verdict.partial strong{background:#65502e;color:#ffe1af;border:1px solid #b59a6070}
 .cq-verdict.support strong{background:#285150;color:#bff1e4;border:1px solid #70a8a070}
+.cq-verdict.against strong{background:#5c3030;color:#ffd2c8;border:1px solid #b56a5f70}
 .cq-findings{display:grid;grid-template-columns:1fr;gap:5px}
 .cq-finding{padding:6px 8px;border:1px solid #78918839;border-radius:8px;background:#1e363f62;font-size:10.5px;line-height:1.55;color:#d4e2dd}
 .cq-finding strong{color:#f2e1bb}

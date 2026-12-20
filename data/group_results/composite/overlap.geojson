@@ -327,14 +327,14 @@
       "properties": {
         "gid": "G500_364_4979",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 南山区"
       }
     },
     {
@@ -2595,14 +2595,14 @@
       "properties": {
         "gid": "G500_366_4985",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -3057,14 +3057,14 @@
       "properties": {
         "gid": "G500_365_4986",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -3099,14 +3099,14 @@
       "properties": {
         "gid": "G500_366_4986",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -3141,14 +3141,14 @@
       "properties": {
         "gid": "G500_367_4986",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -3284,6 +3284,48 @@
         "coordinates": [
           [
             [
+              114.040112,
+              22.516393
+            ],
+            [
+              114.044968,
+              22.516482
+            ],
+            [
+              114.044872,
+              22.520993
+            ],
+            [
+              114.040016,
+              22.520904
+            ],
+            [
+              114.040112,
+              22.516393
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_391_4986",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.044968,
               22.516482
             ],
@@ -3309,14 +3351,14 @@
       "properties": {
         "gid": "G500_392_4986",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -3443,6 +3485,48 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.894365,
+              22.518158
+            ],
+            [
+              113.89922,
+              22.518251
+            ],
+            [
+              113.899119,
+              22.522762
+            ],
+            [
+              113.894264,
+              22.522668
+            ],
+            [
+              113.894365,
+              22.518158
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_361_4987",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 南山区"
       }
     },
     {
@@ -3603,14 +3687,56 @@
       "properties": {
         "gid": "G500_365_4987",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.918638,
+              22.518624
+            ],
+            [
+              113.923493,
+              22.518717
+            ],
+            [
+              113.923393,
+              22.523228
+            ],
+            [
+              113.918538,
+              22.523135
+            ],
+            [
+              113.918638,
+              22.518624
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_366_4987",
+        "district": "南山区",
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -3645,14 +3771,14 @@
       "properties": {
         "gid": "G500_367_4987",
         "district": "南山区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
+        "hot_types": 3,
+        "pattern_bits": 7,
+        "pattern": "三类共同",
         "commercial_hot": true,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 南山区"
+        "color": "#8E2C45",
+        "label": "三类共同 · 南山区"
       }
     },
     {
@@ -3788,6 +3914,132 @@
         "coordinates": [
           [
             [
+              114.02545,
+              22.520635
+            ],
+            [
+              114.030305,
+              22.520725
+            ],
+            [
+              114.030209,
+              22.525236
+            ],
+            [
+              114.025353,
+              22.525146
+            ],
+            [
+              114.02545,
+              22.520635
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_388_4987",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.030305,
+              22.520725
+            ],
+            [
+              114.035161,
+              22.520814
+            ],
+            [
+              114.035064,
+              22.525325
+            ],
+            [
+              114.030209,
+              22.525236
+            ],
+            [
+              114.030305,
+              22.520725
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_389_4987",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.040016,
+              22.520904
+            ],
+            [
+              114.044872,
+              22.520993
+            ],
+            [
+              114.044776,
+              22.525504
+            ],
+            [
+              114.03992,
+              22.525415
+            ],
+            [
+              114.040016,
+              22.520904
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_391_4987",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.044872,
               22.520993
             ],
@@ -3813,14 +4065,14 @@
       "properties": {
         "gid": "G500_392_4987",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 3,
-        "pattern": "办公+住宅",
-        "commercial_hot": false,
+        "hot_types": 3,
+        "pattern_bits": 7,
+        "pattern": "三类共同",
+        "commercial_hot": true,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#5B8FA8",
-        "label": "办公+住宅 · 福田区"
+        "color": "#8E2C45",
+        "label": "三类共同 · 福田区"
       }
     },
     {
@@ -3855,14 +4107,14 @@
       "properties": {
         "gid": "G500_393_4987",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -4040,6 +4292,48 @@
         "coordinates": [
           [
             [
+              113.908829,
+              22.522949
+            ],
+            [
+              113.913683,
+              22.523042
+            ],
+            [
+              113.913583,
+              22.527552
+            ],
+            [
+              113.908728,
+              22.527459
+            ],
+            [
+              113.908829,
+              22.522949
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_364_4988",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.918538,
               22.523135
             ],
@@ -4065,14 +4359,14 @@
       "properties": {
         "gid": "G500_366_4988",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -4149,14 +4443,14 @@
       "properties": {
         "gid": "G500_368_4988",
         "district": "南山区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
         "commercial_hot": true,
-        "office_hot": true,
+        "office_hot": false,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -4418,6 +4712,48 @@
         "coordinates": [
           [
             [
+              114.015642,
+              22.524966
+            ],
+            [
+              114.020498,
+              22.525056
+            ],
+            [
+              114.020401,
+              22.529567
+            ],
+            [
+              114.015545,
+              22.529477
+            ],
+            [
+              114.015642,
+              22.524966
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_386_4988",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.025353,
               22.525146
             ],
@@ -4485,14 +4821,14 @@
       "properties": {
         "gid": "G500_389_4988",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
         "office_hot": true,
-        "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 福田区"
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -4527,14 +4863,14 @@
       "properties": {
         "gid": "G500_390_4988",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 3,
-        "pattern": "办公+住宅",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
         "commercial_hot": false,
         "office_hot": true,
-        "residential_hot": true,
-        "color": "#5B8FA8",
-        "label": "办公+住宅 · 福田区"
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -4611,14 +4947,14 @@
       "properties": {
         "gid": "G500_392_4988",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -4653,14 +4989,56 @@
       "properties": {
         "gid": "G500_393_4988",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 3,
-        "pattern": "办公+住宅",
-        "commercial_hot": false,
+        "hot_types": 3,
+        "pattern_bits": 7,
+        "pattern": "三类共同",
+        "commercial_hot": true,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#5B8FA8",
-        "label": "办公+住宅 · 福田区"
+        "color": "#8E2C45",
+        "label": "三类共同 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.054487,
+              22.525682
+            ],
+            [
+              114.059343,
+              22.525771
+            ],
+            [
+              114.059247,
+              22.530282
+            ],
+            [
+              114.054391,
+              22.530193
+            ],
+            [
+              114.054487,
+              22.525682
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_394_4988",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
       }
     },
     {
@@ -4778,6 +5156,48 @@
       },
       "properties": {
         "gid": "G500_397_4988",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.07391,
+              22.526037
+            ],
+            [
+              114.078765,
+              22.526125
+            ],
+            [
+              114.078671,
+              22.530636
+            ],
+            [
+              114.073815,
+              22.530548
+            ],
+            [
+              114.07391,
+              22.526037
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_398_4988",
         "district": "福田区",
         "hot_types": 1,
         "pattern_bits": 1,
@@ -4997,90 +5417,6 @@
         "residential_hot": false,
         "color": "#2F6DB3",
         "label": "仅办公 · 南山区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              113.913583,
-              22.527552
-            ],
-            [
-              113.918438,
-              22.527645
-            ],
-            [
-              113.918338,
-              22.532156
-            ],
-            [
-              113.913483,
-              22.532063
-            ],
-            [
-              113.913583,
-              22.527552
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_365_4989",
-        "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              113.918438,
-              22.527645
-            ],
-            [
-              113.923293,
-              22.527738
-            ],
-            [
-              113.923193,
-              22.532249
-            ],
-            [
-              113.918338,
-              22.532156
-            ],
-            [
-              113.918438,
-              22.527645
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_366_4989",
-        "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
       }
     },
     {
@@ -5342,6 +5678,48 @@
         "coordinates": [
           [
             [
+              113.962135,
+              22.528477
+            ],
+            [
+              113.966991,
+              22.528568
+            ],
+            [
+              113.966892,
+              22.533079
+            ],
+            [
+              113.962037,
+              22.532987
+            ],
+            [
+              113.962135,
+              22.528477
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_375_4989",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.966991,
               22.528568
             ],
@@ -5451,14 +5829,14 @@
       "properties": {
         "gid": "G500_386_4989",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
         "office_hot": true,
-        "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 福田区"
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -5492,6 +5870,48 @@
       },
       "properties": {
         "gid": "G500_387_4989",
+        "district": "福田区",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.025257,
+              22.529657
+            ],
+            [
+              114.030112,
+              22.529746
+            ],
+            [
+              114.030016,
+              22.534257
+            ],
+            [
+              114.02516,
+              22.534168
+            ],
+            [
+              114.025257,
+              22.529657
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_388_4989",
         "district": "福田区",
         "hot_types": 1,
         "pattern_bits": 2,
@@ -5661,14 +6081,14 @@
       "properties": {
         "gid": "G500_393_4989",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -5846,6 +6266,90 @@
         "coordinates": [
           [
             [
+              114.078671,
+              22.530636
+            ],
+            [
+              114.083526,
+              22.530724
+            ],
+            [
+              114.083432,
+              22.535235
+            ],
+            [
+              114.078576,
+              22.535147
+            ],
+            [
+              114.078671,
+              22.530636
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_399_4989",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.107807,
+              22.531163
+            ],
+            [
+              114.112663,
+              22.53125
+            ],
+            [
+              114.112569,
+              22.535761
+            ],
+            [
+              114.107713,
+              22.535674
+            ],
+            [
+              114.107807,
+              22.531163
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_405_4989",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.889207,
               22.531595
             ],
@@ -5972,6 +6476,90 @@
         "coordinates": [
           [
             [
+              113.903772,
+              22.531876
+            ],
+            [
+              113.908628,
+              22.531969
+            ],
+            [
+              113.908527,
+              22.53648
+            ],
+            [
+              113.903672,
+              22.536386
+            ],
+            [
+              113.903772,
+              22.531876
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_363_4990",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.923193,
+              22.532249
+            ],
+            [
+              113.928049,
+              22.532342
+            ],
+            [
+              113.927949,
+              22.536852
+            ],
+            [
+              113.923093,
+              22.536759
+            ],
+            [
+              113.923193,
+              22.532249
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_367_4990",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.932904,
               22.532434
             ],
@@ -6005,6 +6593,48 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.942615,
+              22.532619
+            ],
+            [
+              113.94747,
+              22.532711
+            ],
+            [
+              113.947371,
+              22.537222
+            ],
+            [
+              113.942515,
+              22.53713
+            ],
+            [
+              113.942615,
+              22.532619
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_371_4990",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
       }
     },
     {
@@ -6131,6 +6761,48 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.976603,
+              22.533262
+            ],
+            [
+              113.981459,
+              22.533353
+            ],
+            [
+              113.981361,
+              22.537864
+            ],
+            [
+              113.976505,
+              22.537773
+            ],
+            [
+              113.976603,
+              22.533262
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_378_4990",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 南山区"
       }
     },
     {
@@ -6417,14 +7089,56 @@
       "properties": {
         "gid": "G500_387_4990",
         "district": "福田区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
-        "commercial_hot": true,
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 福田区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.02516,
+              22.534168
+            ],
+            [
+              114.030016,
+              22.534257
+            ],
+            [
+              114.029919,
+              22.538768
+            ],
+            [
+              114.025063,
+              22.538678
+            ],
+            [
+              114.02516,
+              22.534168
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_388_4990",
+        "district": "福田区",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -6501,14 +7215,14 @@
       "properties": {
         "gid": "G500_392_4990",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 福田区"
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
       }
     },
     {
@@ -6543,14 +7257,14 @@
       "properties": {
         "gid": "G500_393_4990",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 6,
-        "pattern": "商业+办公",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#7B4C8C",
-        "label": "商业+办公 · 福田区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -6585,14 +7299,14 @@
       "properties": {
         "gid": "G500_394_4990",
         "district": "福田区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
-        "commercial_hot": true,
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 福田区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -6770,6 +7484,90 @@
         "coordinates": [
           [
             [
+              114.112569,
+              22.535761
+            ],
+            [
+              114.117425,
+              22.535848
+            ],
+            [
+              114.117331,
+              22.540359
+            ],
+            [
+              114.112475,
+              22.540272
+            ],
+            [
+              114.112569,
+              22.535761
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_406_4990",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.117425,
+              22.535848
+            ],
+            [
+              114.122281,
+              22.535935
+            ],
+            [
+              114.122188,
+              22.540446
+            ],
+            [
+              114.117331,
+              22.540359
+            ],
+            [
+              114.117425,
+              22.535848
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_407_4990",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.889106,
               22.536105
             ],
@@ -6854,6 +7652,216 @@
         "coordinates": [
           [
             [
+              113.903672,
+              22.536386
+            ],
+            [
+              113.908527,
+              22.53648
+            ],
+            [
+              113.908427,
+              22.54099
+            ],
+            [
+              113.903571,
+              22.540897
+            ],
+            [
+              113.903672,
+              22.536386
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_363_4991",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.932804,
+              22.536945
+            ],
+            [
+              113.93766,
+              22.537037
+            ],
+            [
+              113.93756,
+              22.541548
+            ],
+            [
+              113.932705,
+              22.541455
+            ],
+            [
+              113.932804,
+              22.536945
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_369_4991",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.942515,
+              22.53713
+            ],
+            [
+              113.947371,
+              22.537222
+            ],
+            [
+              113.947272,
+              22.541733
+            ],
+            [
+              113.942416,
+              22.54164
+            ],
+            [
+              113.942515,
+              22.53713
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_371_4991",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.961938,
+              22.537498
+            ],
+            [
+              113.966793,
+              22.53759
+            ],
+            [
+              113.966695,
+              22.5421
+            ],
+            [
+              113.961839,
+              22.542009
+            ],
+            [
+              113.961938,
+              22.537498
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_375_4991",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.966793,
+              22.53759
+            ],
+            [
+              113.971649,
+              22.537681
+            ],
+            [
+              113.971551,
+              22.542192
+            ],
+            [
+              113.966695,
+              22.5421
+            ],
+            [
+              113.966793,
+              22.53759
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_376_4991",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.971649,
               22.537681
             ],
@@ -6921,14 +7929,14 @@
       "properties": {
         "gid": "G500_378_4991",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 南山区"
       }
     },
     {
@@ -7316,6 +8324,48 @@
         "coordinates": [
           [
             [
+              114.025063,
+              22.538678
+            ],
+            [
+              114.029919,
+              22.538768
+            ],
+            [
+              114.029823,
+              22.543279
+            ],
+            [
+              114.024967,
+              22.543189
+            ],
+            [
+              114.025063,
+              22.538678
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_388_4991",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.034775,
               22.538858
             ],
@@ -7341,14 +8391,14 @@
       "properties": {
         "gid": "G500_390_4991",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -7383,14 +8433,14 @@
       "properties": {
         "gid": "G500_392_4991",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 6,
-        "pattern": "商业+办公",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#7B4C8C",
-        "label": "商业+办公 · 福田区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -7568,6 +8618,48 @@
         "coordinates": [
           [
             [
+              114.068768,
+              22.539481
+            ],
+            [
+              114.073624,
+              22.53957
+            ],
+            [
+              114.073529,
+              22.544081
+            ],
+            [
+              114.068673,
+              22.543992
+            ],
+            [
+              114.068768,
+              22.539481
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_397_4991",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.073624,
               22.53957
             ],
@@ -7677,56 +8769,14 @@
       "properties": {
         "gid": "G500_400_4991",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 6,
-        "pattern": "商业+办公",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#7B4C8C",
-        "label": "商业+办公 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.088193,
-              22.539834
-            ],
-            [
-              114.093049,
-              22.539922
-            ],
-            [
-              114.092955,
-              22.544433
-            ],
-            [
-              114.088098,
-              22.544345
-            ],
-            [
-              114.088193,
-              22.539834
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_401_4991",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 福田区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -7846,13 +8896,13 @@
         "gid": "G500_406_4991",
         "district": "罗湖区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
       }
     },
     {
@@ -7888,13 +8938,13 @@
         "gid": "G500_407_4991",
         "district": "罗湖区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
       }
     },
     {
@@ -7946,6 +8996,48 @@
         "coordinates": [
           [
             [
+              113.93756,
+              22.541548
+            ],
+            [
+              113.942416,
+              22.54164
+            ],
+            [
+              113.942316,
+              22.546151
+            ],
+            [
+              113.937461,
+              22.546058
+            ],
+            [
+              113.93756,
+              22.541548
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_370_4992",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.942416,
               22.54164
             ],
@@ -7971,14 +9063,14 @@
       "properties": {
         "gid": "G500_371_4992",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 南山区"
       }
     },
     {
@@ -8012,6 +9104,132 @@
       },
       "properties": {
         "gid": "G500_372_4992",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.956983,
+              22.541917
+            ],
+            [
+              113.961839,
+              22.542009
+            ],
+            [
+              113.96174,
+              22.546519
+            ],
+            [
+              113.956884,
+              22.546427
+            ],
+            [
+              113.956983,
+              22.541917
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_374_4992",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.961839,
+              22.542009
+            ],
+            [
+              113.966695,
+              22.5421
+            ],
+            [
+              113.966596,
+              22.546611
+            ],
+            [
+              113.96174,
+              22.546519
+            ],
+            [
+              113.961839,
+              22.542009
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_375_4992",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.966695,
+              22.5421
+            ],
+            [
+              113.971551,
+              22.542192
+            ],
+            [
+              113.971452,
+              22.546702
+            ],
+            [
+              113.966596,
+              22.546611
+            ],
+            [
+              113.966695,
+              22.5421
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_376_4992",
         "district": "南山区",
         "hot_types": 1,
         "pattern_bits": 1,
@@ -8349,14 +9567,14 @@
       "properties": {
         "gid": "G500_390_4992",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -8475,14 +9693,14 @@
       "properties": {
         "gid": "G500_393_4992",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 6,
-        "pattern": "商业+办公",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#7B4C8C",
-        "label": "商业+办公 · 福田区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -8618,6 +9836,48 @@
         "coordinates": [
           [
             [
+              114.068673,
+              22.543992
+            ],
+            [
+              114.073529,
+              22.544081
+            ],
+            [
+              114.073434,
+              22.548592
+            ],
+            [
+              114.068577,
+              22.548503
+            ],
+            [
+              114.068673,
+              22.543992
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_397_4992",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.078386,
               22.544169
             ],
@@ -8643,98 +9903,14 @@
       "properties": {
         "gid": "G500_399_4992",
         "district": "福田区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
-        "commercial_hot": true,
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.083242,
-              22.544257
-            ],
-            [
-              114.088098,
-              22.544345
-            ],
-            [
-              114.088004,
-              22.548857
-            ],
-            [
-              114.083147,
-              22.548768
-            ],
-            [
-              114.083242,
-              22.544257
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_400_4992",
-        "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.088098,
-              22.544345
-            ],
-            [
-              114.092955,
-              22.544433
-            ],
-            [
-              114.09286,
-              22.548944
-            ],
-            [
-              114.088004,
-              22.548857
-            ],
-            [
-              114.088098,
-              22.544345
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_401_4992",
-        "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 福田区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -8896,13 +10072,13 @@
         "gid": "G500_406_4992",
         "district": "罗湖区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
       }
     },
     {
@@ -8912,39 +10088,39 @@
         "coordinates": [
           [
             [
-              114.126951,
-              22.545045
+              113.879192,
+              22.544937
             ],
             [
-              114.131807,
-              22.545131
+              113.884048,
+              22.545032
             ],
             [
-              114.131714,
-              22.549643
+              113.883947,
+              22.549542
             ],
             [
-              114.126857,
-              22.549556
+              113.879091,
+              22.549448
             ],
             [
-              114.126951,
-              22.545045
+              113.879192,
+              22.544937
             ]
           ]
         ]
       },
       "properties": {
-        "gid": "G500_409_4992",
-        "district": "罗湖区",
+        "gid": "G500_358_4993",
+        "district": "宝安区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 宝安区"
       }
     },
     {
@@ -9693,14 +10869,14 @@
       "properties": {
         "gid": "G500_394_4993",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 6,
+        "pattern": "商业+办公",
+        "commercial_hot": true,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 福田区"
+        "color": "#7B4C8C",
+        "label": "商业+办公 · 福田区"
       }
     },
     {
@@ -9819,14 +10995,14 @@
       "properties": {
         "gid": "G500_399_4993",
         "district": "福田区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
-        "commercial_hot": true,
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
         "office_hot": true,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 福田区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -9861,14 +11037,14 @@
       "properties": {
         "gid": "G500_400_4993",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 福田区"
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
       }
     },
     {
@@ -9920,48 +11096,6 @@
         "coordinates": [
           [
             [
-              114.112287,
-              22.549295
-            ],
-            [
-              114.117144,
-              22.549382
-            ],
-            [
-              114.11705,
-              22.553893
-            ],
-            [
-              114.112193,
-              22.553806
-            ],
-            [
-              114.112287,
-              22.549295
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_406_4993",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
               114.117144,
               22.549382
             ],
@@ -9988,139 +11122,13 @@
         "gid": "G500_407_4993",
         "district": "罗湖区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.122001,
-              22.549469
-            ],
-            [
-              114.126857,
-              22.549556
-            ],
-            [
-              114.126764,
-              22.554067
-            ],
-            [
-              114.121907,
-              22.55398
-            ],
-            [
-              114.122001,
-              22.549469
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_408_4993",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.126857,
-              22.549556
-            ],
-            [
-              114.131714,
-              22.549643
-            ],
-            [
-              114.131621,
-              22.554154
-            ],
-            [
-              114.126764,
-              22.554067
-            ],
-            [
-              114.126857,
-              22.549556
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_409_4993",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.131714,
-              22.549643
-            ],
-            [
-              114.136571,
-              22.549729
-            ],
-            [
-              114.136478,
-              22.55424
-            ],
-            [
-              114.131621,
-              22.554154
-            ],
-            [
-              114.131714,
-              22.549643
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_410_4993",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
       }
     },
     {
@@ -10155,14 +11163,56 @@
       "properties": {
         "gid": "G500_357_4994",
         "district": "宝安区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 宝安区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.879091,
+              22.549448
+            ],
+            [
+              113.883947,
+              22.549542
+            ],
+            [
+              113.883845,
+              22.554052
+            ],
+            [
+              113.878989,
+              22.553958
+            ],
+            [
+              113.879091,
+              22.549448
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_358_4994",
+        "district": "宝安区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 宝安区"
       }
     },
     {
@@ -10197,14 +11247,14 @@
       "properties": {
         "gid": "G500_359_4994",
         "district": "宝安区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 宝安区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 宝安区"
       }
     },
     {
@@ -10289,6 +11339,48 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.898514,
+              22.549824
+            ],
+            [
+              113.90337,
+              22.549917
+            ],
+            [
+              113.903269,
+              22.554428
+            ],
+            [
+              113.898413,
+              22.554334
+            ],
+            [
+              113.898514,
+              22.549824
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_362_4994",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
       }
     },
     {
@@ -10491,14 +11583,14 @@
       "properties": {
         "gid": "G500_377_4994",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 南山区"
       }
     },
     {
@@ -10533,14 +11625,56 @@
       "properties": {
         "gid": "G500_378_4994",
         "district": "南山区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
-        "office_hot": false,
+        "office_hot": true,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 南山区"
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.981066,
+              22.551396
+            ],
+            [
+              113.985922,
+              22.551487
+            ],
+            [
+              113.985824,
+              22.555998
+            ],
+            [
+              113.980968,
+              22.555907
+            ],
+            [
+              113.981066,
+              22.551396
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_379_4994",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 南山区"
       }
     },
     {
@@ -10911,14 +12045,14 @@
       "properties": {
         "gid": "G500_399_4994",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 5,
-        "pattern": "商业+住宅",
-        "commercial_hot": true,
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#B85A54",
-        "label": "商业+住宅 · 福田区"
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
       }
     },
     {
@@ -11012,48 +12146,6 @@
         "coordinates": [
           [
             [
-              114.092766,
-              22.553456
-            ],
-            [
-              114.097623,
-              22.553543
-            ],
-            [
-              114.097528,
-              22.558055
-            ],
-            [
-              114.092671,
-              22.557967
-            ],
-            [
-              114.092766,
-              22.553456
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_402_4994",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
               114.102479,
               22.553631
             ],
@@ -11087,90 +12179,6 @@
         "residential_hot": false,
         "color": "#2F6DB3",
         "label": "仅办公 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.112193,
-              22.553806
-            ],
-            [
-              114.11705,
-              22.553893
-            ],
-            [
-              114.116956,
-              22.558404
-            ],
-            [
-              114.112099,
-              22.558317
-            ],
-            [
-              114.112193,
-              22.553806
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_406_4994",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.126764,
-              22.554067
-            ],
-            [
-              114.131621,
-              22.554154
-            ],
-            [
-              114.131527,
-              22.558665
-            ],
-            [
-              114.12667,
-              22.558578
-            ],
-            [
-              114.126764,
-              22.554067
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_409_4994",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
       }
     },
     {
@@ -11415,6 +12423,48 @@
       "properties": {
         "gid": "G500_360_4995",
         "district": "宝安区",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
+        "commercial_hot": false,
+        "office_hot": true,
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.917837,
+              22.554708
+            ],
+            [
+              113.922693,
+              22.554801
+            ],
+            [
+              113.922593,
+              22.559311
+            ],
+            [
+              113.917737,
+              22.559218
+            ],
+            [
+              113.917837,
+              22.554708
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_366_4995",
+        "district": "南山区",
         "hot_types": 1,
         "pattern_bits": 1,
         "pattern": "仅住宅",
@@ -11422,7 +12472,133 @@
         "office_hot": false,
         "residential_hot": true,
         "color": "#2E8B67",
-        "label": "仅住宅 · 宝安区"
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.937261,
+              22.555079
+            ],
+            [
+              113.942118,
+              22.555172
+            ],
+            [
+              113.942018,
+              22.559682
+            ],
+            [
+              113.937162,
+              22.55959
+            ],
+            [
+              113.937261,
+              22.555079
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_370_4995",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.942118,
+              22.555172
+            ],
+            [
+              113.946974,
+              22.555264
+            ],
+            [
+              113.946874,
+              22.559775
+            ],
+            [
+              113.942018,
+              22.559682
+            ],
+            [
+              113.942118,
+              22.555172
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_371_4995",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.946974,
+              22.555264
+            ],
+            [
+              113.95183,
+              22.555356
+            ],
+            [
+              113.951731,
+              22.559867
+            ],
+            [
+              113.946874,
+              22.559775
+            ],
+            [
+              113.946974,
+              22.555264
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_372_4995",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
       }
     },
     {
@@ -11810,6 +12986,90 @@
         "coordinates": [
           [
             [
+              114.034389,
+              22.556901
+            ],
+            [
+              114.039246,
+              22.556991
+            ],
+            [
+              114.03915,
+              22.561502
+            ],
+            [
+              114.034293,
+              22.561412
+            ],
+            [
+              114.034389,
+              22.556901
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_390_4995",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.039246,
+              22.556991
+            ],
+            [
+              114.044103,
+              22.55708
+            ],
+            [
+              114.044007,
+              22.561591
+            ],
+            [
+              114.03915,
+              22.561502
+            ],
+            [
+              114.039246,
+              22.556991
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_391_4995",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.06353,
               22.557437
             ],
@@ -11835,14 +13095,14 @@
       "properties": {
         "gid": "G500_396_4995",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
+        "hot_types": 2,
+        "pattern_bits": 3,
+        "pattern": "办公+住宅",
         "commercial_hot": false,
         "office_hot": true,
-        "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 福田区"
+        "residential_hot": true,
+        "color": "#5B8FA8",
+        "label": "办公+住宅 · 福田区"
       }
     },
     {
@@ -12020,48 +13280,6 @@
         "coordinates": [
           [
             [
-              114.116956,
-              22.558404
-            ],
-            [
-              114.121813,
-              22.558491
-            ],
-            [
-              114.12172,
-              22.563003
-            ],
-            [
-              114.116862,
-              22.562916
-            ],
-            [
-              114.116956,
-              22.558404
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_407_4995",
-        "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
               113.86432,
               22.558184
             ],
@@ -12137,6 +13355,90 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.883744,
+              22.558562
+            ],
+            [
+              113.8886,
+              22.558657
+            ],
+            [
+              113.888499,
+              22.563167
+            ],
+            [
+              113.883642,
+              22.563073
+            ],
+            [
+              113.883744,
+              22.558562
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_359_4996",
+        "district": "宝安区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.951731,
+              22.559867
+            ],
+            [
+              113.956587,
+              22.559959
+            ],
+            [
+              113.956488,
+              22.56447
+            ],
+            [
+              113.951631,
+              22.564377
+            ],
+            [
+              113.951731,
+              22.559867
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_373_4996",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
       }
     },
     {
@@ -12524,6 +13826,48 @@
         "coordinates": [
           [
             [
+              114.048863,
+              22.561681
+            ],
+            [
+              114.05372,
+              22.56177
+            ],
+            [
+              114.053624,
+              22.566281
+            ],
+            [
+              114.048767,
+              22.566192
+            ],
+            [
+              114.048863,
+              22.561681
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_393_4996",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.05372,
               22.56177
             ],
@@ -12608,6 +13952,48 @@
         "coordinates": [
           [
             [
+              114.082862,
+              22.562302
+            ],
+            [
+              114.087719,
+              22.56239
+            ],
+            [
+              114.087625,
+              22.566901
+            ],
+            [
+              114.082767,
+              22.566813
+            ],
+            [
+              114.082862,
+              22.562302
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_400_4996",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.087719,
               22.56239
             ],
@@ -12633,14 +14019,14 @@
       "properties": {
         "gid": "G500_401_4996",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 5,
+        "pattern": "商业+住宅",
+        "commercial_hot": true,
         "office_hot": false,
         "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "color": "#B85A54",
+        "label": "商业+住宅 · 福田区"
       }
     },
     {
@@ -12717,14 +14103,14 @@
       "properties": {
         "gid": "G500_403_4996",
         "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 6,
+        "pattern": "商业+办公",
+        "commercial_hot": true,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 罗湖区"
+        "color": "#7B4C8C",
+        "label": "商业+办公 · 罗湖区"
       }
     },
     {
@@ -12759,14 +14145,56 @@
       "properties": {
         "gid": "G500_404_4996",
         "district": "罗湖区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
-        "commercial_hot": false,
+        "hot_types": 2,
+        "pattern_bits": 6,
+        "pattern": "商业+办公",
+        "commercial_hot": true,
         "office_hot": true,
         "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 罗湖区"
+        "color": "#7B4C8C",
+        "label": "商业+办公 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.854506,
+              22.562505
+            ],
+            [
+              113.859362,
+              22.5626
+            ],
+            [
+              113.859259,
+              22.56711
+            ],
+            [
+              113.854403,
+              22.567015
+            ],
+            [
+              113.854506,
+              22.562505
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_353_4997",
+        "district": "宝安区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 宝安区"
       }
     },
     {
@@ -12818,30 +14246,30 @@
         "coordinates": [
           [
             [
-              113.869074,
-              22.562789
-            ],
-            [
               113.87393,
               22.562884
+            ],
+            [
+              113.878786,
+              22.562978
+            ],
+            [
+              113.878685,
+              22.567489
             ],
             [
               113.873828,
               22.567394
             ],
             [
-              113.868972,
-              22.5673
-            ],
-            [
-              113.869074,
-              22.562789
+              113.87393,
+              22.562884
             ]
           ]
         ]
       },
       "properties": {
-        "gid": "G500_356_4997",
+        "gid": "G500_357_4997",
         "district": "宝安区",
         "hot_types": 1,
         "pattern_bits": 1,
@@ -12851,6 +14279,90 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.966201,
+              22.564653
+            ],
+            [
+              113.971058,
+              22.564745
+            ],
+            [
+              113.970959,
+              22.569256
+            ],
+            [
+              113.966102,
+              22.569164
+            ],
+            [
+              113.966201,
+              22.564653
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_376_4997",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.971058,
+              22.564745
+            ],
+            [
+              113.975915,
+              22.564837
+            ],
+            [
+              113.975816,
+              22.569347
+            ],
+            [
+              113.970959,
+              22.569256
+            ],
+            [
+              113.971058,
+              22.564745
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_377_4997",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
       }
     },
     {
@@ -12944,132 +14456,6 @@
         "coordinates": [
           [
             [
-              114.034196,
-              22.565923
-            ],
-            [
-              114.039053,
-              22.566013
-            ],
-            [
-              114.038957,
-              22.570524
-            ],
-            [
-              114.0341,
-              22.570434
-            ],
-            [
-              114.034196,
-              22.565923
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_390_4997",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.039053,
-              22.566013
-            ],
-            [
-              114.04391,
-              22.566102
-            ],
-            [
-              114.043814,
-              22.570613
-            ],
-            [
-              114.038957,
-              22.570524
-            ],
-            [
-              114.039053,
-              22.566013
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_391_4997",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.04391,
-              22.566102
-            ],
-            [
-              114.048767,
-              22.566192
-            ],
-            [
-              114.048671,
-              22.570703
-            ],
-            [
-              114.043814,
-              22.570613
-            ],
-            [
-              114.04391,
-              22.566102
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_392_4997",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
-        "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
               114.048767,
               22.566192
             ],
@@ -13137,14 +14523,56 @@
       "properties": {
         "gid": "G500_394_4997",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 3,
-        "pattern": "办公+住宅",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
         "commercial_hot": false,
         "office_hot": true,
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.058482,
+              22.56637
+            ],
+            [
+              114.063339,
+              22.566459
+            ],
+            [
+              114.063243,
+              22.57097
+            ],
+            [
+              114.058386,
+              22.570881
+            ],
+            [
+              114.058482,
+              22.56637
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_395_4997",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
         "residential_hot": true,
-        "color": "#5B8FA8",
-        "label": "办公+住宅 · 福田区"
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
       }
     },
     {
@@ -13179,14 +14607,98 @@
       "properties": {
         "gid": "G500_396_4997",
         "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 2,
-        "pattern": "仅办公",
-        "commercial_hot": false,
+        "hot_types": 3,
+        "pattern_bits": 7,
+        "pattern": "三类共同",
+        "commercial_hot": true,
         "office_hot": true,
+        "residential_hot": true,
+        "color": "#8E2C45",
+        "label": "三类共同 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.087625,
+              22.566901
+            ],
+            [
+              114.092482,
+              22.566989
+            ],
+            [
+              114.092387,
+              22.5715
+            ],
+            [
+              114.08753,
+              22.571412
+            ],
+            [
+              114.087625,
+              22.566901
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_401_4997",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
         "residential_hot": false,
-        "color": "#2F6DB3",
-        "label": "仅办公 · 福田区"
+        "color": "#C95B3C",
+        "label": "仅商业 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.097339,
+              22.567077
+            ],
+            [
+              114.102196,
+              22.567165
+            ],
+            [
+              114.102102,
+              22.571676
+            ],
+            [
+              114.097245,
+              22.571588
+            ],
+            [
+              114.097339,
+              22.567077
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_403_4997",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 罗湖区"
       }
     },
     {
@@ -13238,6 +14750,48 @@
         "coordinates": [
           [
             [
+              114.107054,
+              22.567252
+            ],
+            [
+              114.111911,
+              22.567339
+            ],
+            [
+              114.111817,
+              22.571851
+            ],
+            [
+              114.106959,
+              22.571763
+            ],
+            [
+              114.107054,
+              22.567252
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_405_4997",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 罗湖区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               114.116768,
               22.567427
             ],
@@ -13280,31 +14834,31 @@
         "coordinates": [
           [
             [
-              114.0341,
-              22.570434
+              113.961246,
+              22.569072
             ],
             [
-              114.038957,
-              22.570524
+              113.966102,
+              22.569164
             ],
             [
-              114.038861,
-              22.575035
+              113.966004,
+              22.573675
             ],
             [
-              114.034003,
-              22.574945
+              113.961147,
+              22.573583
             ],
             [
-              114.0341,
-              22.570434
+              113.961246,
+              22.569072
             ]
           ]
         ]
       },
       "properties": {
-        "gid": "G500_390_4998",
-        "district": "福田区",
+        "gid": "G500_375_4998",
+        "district": "南山区",
         "hot_types": 1,
         "pattern_bits": 1,
         "pattern": "仅住宅",
@@ -13312,49 +14866,7 @@
         "office_hot": false,
         "residential_hot": true,
         "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              114.038957,
-              22.570524
-            ],
-            [
-              114.043814,
-              22.570613
-            ],
-            [
-              114.043718,
-              22.575124
-            ],
-            [
-              114.038861,
-              22.575035
-            ],
-            [
-              114.038957,
-              22.570524
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_391_4998",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "label": "仅住宅 · 南山区"
       }
     },
     {
@@ -13390,13 +14902,13 @@
         "gid": "G500_393_4998",
         "district": "福田区",
         "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
         "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 福田区"
       }
     },
     {
@@ -13431,14 +14943,182 @@
       "properties": {
         "gid": "G500_394_4998",
         "district": "福田区",
-        "hot_types": 3,
-        "pattern_bits": 7,
-        "pattern": "三类共同",
+        "hot_types": 2,
+        "pattern_bits": 6,
+        "pattern": "商业+办公",
         "commercial_hot": true,
         "office_hot": true,
+        "residential_hot": false,
+        "color": "#7B4C8C",
+        "label": "商业+办公 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.058386,
+              22.570881
+            ],
+            [
+              114.063243,
+              22.57097
+            ],
+            [
+              114.063147,
+              22.575481
+            ],
+            [
+              114.05829,
+              22.575392
+            ],
+            [
+              114.058386,
+              22.570881
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_395_4998",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
         "residential_hot": true,
-        "color": "#8E2C45",
-        "label": "三类共同 · 福田区"
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.063243,
+              22.57097
+            ],
+            [
+              114.0681,
+              22.571059
+            ],
+            [
+              114.068005,
+              22.57557
+            ],
+            [
+              114.063147,
+              22.575481
+            ],
+            [
+              114.063243,
+              22.57097
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_396_4998",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.0681,
+              22.571059
+            ],
+            [
+              114.072958,
+              22.571147
+            ],
+            [
+              114.072862,
+              22.575658
+            ],
+            [
+              114.068005,
+              22.57557
+            ],
+            [
+              114.0681,
+              22.571059
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_397_4998",
+        "district": "福田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 福田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.102102,
+              22.571676
+            ],
+            [
+              114.106959,
+              22.571763
+            ],
+            [
+              114.106865,
+              22.576274
+            ],
+            [
+              114.102008,
+              22.576187
+            ],
+            [
+              114.102102,
+              22.571676
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_404_4998",
+        "district": "罗湖区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 罗湖区"
       }
     },
     {
@@ -13574,48 +15254,6 @@
         "coordinates": [
           [
             [
-              114.038861,
-              22.575035
-            ],
-            [
-              114.043718,
-              22.575124
-            ],
-            [
-              114.043622,
-              22.579635
-            ],
-            [
-              114.038764,
-              22.579546
-            ],
-            [
-              114.038861,
-              22.575035
-            ]
-          ]
-        ]
-      },
-      "properties": {
-        "gid": "G500_391_4999",
-        "district": "福田区",
-        "hot_types": 1,
-        "pattern_bits": 1,
-        "pattern": "仅住宅",
-        "commercial_hot": false,
-        "office_hot": false,
-        "residential_hot": true,
-        "color": "#2E8B67",
-        "label": "仅住宅 · 福田区"
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
               114.053433,
               22.575303
             ],
@@ -13641,14 +15279,14 @@
       "properties": {
         "gid": "G500_394_4999",
         "district": "福田区",
-        "hot_types": 2,
-        "pattern_bits": 3,
-        "pattern": "办公+住宅",
+        "hot_types": 1,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
         "commercial_hot": false,
         "office_hot": true,
-        "residential_hot": true,
-        "color": "#5B8FA8",
-        "label": "办公+住宅 · 福田区"
+        "residential_hot": false,
+        "color": "#2F6DB3",
+        "label": "仅办公 · 福田区"
       }
     },
     {
@@ -13658,39 +15296,39 @@
         "coordinates": [
           [
             [
+              114.116581,
+              22.576449
+            ],
+            [
               114.121438,
               22.576536
-            ],
-            [
-              114.126296,
-              22.576623
-            ],
-            [
-              114.126202,
-              22.581135
             ],
             [
               114.121344,
               22.581048
             ],
             [
-              114.121438,
-              22.576536
+              114.116487,
+              22.58096
+            ],
+            [
+              114.116581,
+              22.576449
             ]
           ]
         ]
       },
       "properties": {
-        "gid": "G500_408_4999",
+        "gid": "G500_407_4999",
         "district": "罗湖区",
         "hot_types": 1,
-        "pattern_bits": 4,
-        "pattern": "仅商业",
-        "commercial_hot": true,
-        "office_hot": false,
+        "pattern_bits": 2,
+        "pattern": "仅办公",
+        "commercial_hot": false,
+        "office_hot": true,
         "residential_hot": false,
-        "color": "#C95B3C",
-        "label": "仅商业 · 罗湖区"
+        "color": "#2F6DB3",
+        "label": "仅办公 · 罗湖区"
       }
     },
     {
@@ -13784,6 +15422,48 @@
         "coordinates": [
           [
             [
+              113.897807,
+              22.581396
+            ],
+            [
+              113.902664,
+              22.58149
+            ],
+            [
+              113.902563,
+              22.586
+            ],
+            [
+              113.897706,
+              22.585906
+            ],
+            [
+              113.897807,
+              22.581396
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_362_5001",
+        "district": "宝安区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.907521,
               22.581583
             ],
@@ -13826,6 +15506,48 @@
         "coordinates": [
           [
             [
+              113.931806,
+              22.582049
+            ],
+            [
+              113.936663,
+              22.582142
+            ],
+            [
+              113.936563,
+              22.586653
+            ],
+            [
+              113.931706,
+              22.58656
+            ],
+            [
+              113.931806,
+              22.582049
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_369_5001",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.946377,
               22.582327
             ],
@@ -13850,6 +15572,90 @@
       },
       "properties": {
         "gid": "G500_372_5001",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.960949,
+              22.582604
+            ],
+            [
+              113.965806,
+              22.582696
+            ],
+            [
+              113.965707,
+              22.587206
+            ],
+            [
+              113.96085,
+              22.587114
+            ],
+            [
+              113.960949,
+              22.582604
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_375_5001",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.970663,
+              22.582787
+            ],
+            [
+              113.975521,
+              22.582879
+            ],
+            [
+              113.975422,
+              22.58739
+            ],
+            [
+              113.970564,
+              22.587298
+            ],
+            [
+              113.970663,
+              22.582787
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_377_5001",
         "district": "南山区",
         "hot_types": 1,
         "pattern_bits": 4,
@@ -14036,6 +15842,174 @@
         "coordinates": [
           [
             [
+              113.96085,
+              22.587114
+            ],
+            [
+              113.965707,
+              22.587206
+            ],
+            [
+              113.965608,
+              22.591717
+            ],
+            [
+              113.960751,
+              22.591625
+            ],
+            [
+              113.96085,
+              22.587114
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_375_5002",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.975422,
+              22.58739
+            ],
+            [
+              113.980279,
+              22.587481
+            ],
+            [
+              113.980181,
+              22.591992
+            ],
+            [
+              113.975323,
+              22.5919
+            ],
+            [
+              113.975422,
+              22.58739
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_378_5002",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.980279,
+              22.587481
+            ],
+            [
+              113.985137,
+              22.587573
+            ],
+            [
+              113.985039,
+              22.592083
+            ],
+            [
+              113.980181,
+              22.591992
+            ],
+            [
+              113.980279,
+              22.587481
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_379_5002",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.985137,
+              22.587573
+            ],
+            [
+              113.989994,
+              22.587664
+            ],
+            [
+              113.989896,
+              22.592174
+            ],
+            [
+              113.985039,
+              22.592083
+            ],
+            [
+              113.985137,
+              22.587573
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_380_5002",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.994852,
               22.587755
             ],
@@ -14162,6 +16136,132 @@
         "coordinates": [
           [
             [
+              113.980181,
+              22.591992
+            ],
+            [
+              113.985039,
+              22.592083
+            ],
+            [
+              113.98494,
+              22.596594
+            ],
+            [
+              113.980083,
+              22.596502
+            ],
+            [
+              113.980181,
+              22.591992
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_379_5003",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.985039,
+              22.592083
+            ],
+            [
+              113.989896,
+              22.592174
+            ],
+            [
+              113.989798,
+              22.596685
+            ],
+            [
+              113.98494,
+              22.596594
+            ],
+            [
+              113.985039,
+              22.592083
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_380_5003",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.989896,
+              22.592174
+            ],
+            [
+              113.994754,
+              22.592265
+            ],
+            [
+              113.994656,
+              22.596776
+            ],
+            [
+              113.989798,
+              22.596685
+            ],
+            [
+              113.989896,
+              22.592174
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_381_5003",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.994754,
               22.592265
             ],
@@ -14237,6 +16337,132 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.955794,
+              22.596043
+            ],
+            [
+              113.960652,
+              22.596136
+            ],
+            [
+              113.960552,
+              22.600646
+            ],
+            [
+              113.955695,
+              22.600554
+            ],
+            [
+              113.955794,
+              22.596043
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_374_5004",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.004372,
+              22.596958
+            ],
+            [
+              114.00923,
+              22.597048
+            ],
+            [
+              114.009132,
+              22.601559
+            ],
+            [
+              114.004274,
+              22.601469
+            ],
+            [
+              114.004372,
+              22.596958
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_384_5004",
+        "district": "南山区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 南山区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.30075,
+              22.602218
+            ],
+            [
+              114.305609,
+              22.6023
+            ],
+            [
+              114.305521,
+              22.606812
+            ],
+            [
+              114.300662,
+              22.60673
+            ],
+            [
+              114.30075,
+              22.602218
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_445_5004",
+        "district": "盐田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 盐田区"
       }
     },
     {
@@ -14330,6 +16556,90 @@
         "coordinates": [
           [
             [
+              114.295802,
+              22.606648
+            ],
+            [
+              114.300662,
+              22.60673
+            ],
+            [
+              114.300574,
+              22.611242
+            ],
+            [
+              114.295714,
+              22.61116
+            ],
+            [
+              114.295802,
+              22.606648
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_444_5005",
+        "district": "盐田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 盐田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.300662,
+              22.60673
+            ],
+            [
+              114.305521,
+              22.606812
+            ],
+            [
+              114.305434,
+              22.611323
+            ],
+            [
+              114.300574,
+              22.611242
+            ],
+            [
+              114.300662,
+              22.60673
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_445_5005",
+        "district": "盐田区",
+        "hot_types": 1,
+        "pattern_bits": 1,
+        "pattern": "仅住宅",
+        "commercial_hot": false,
+        "office_hot": false,
+        "residential_hot": true,
+        "color": "#2E8B67",
+        "label": "仅住宅 · 盐田区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               113.892444,
               22.603853
             ],
@@ -14363,6 +16673,132 @@
         "residential_hot": true,
         "color": "#2E8B67",
         "label": "仅住宅 · 宝安区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.032454,
+              22.647119
+            ],
+            [
+              114.037314,
+              22.647209
+            ],
+            [
+              114.037217,
+              22.65172
+            ],
+            [
+              114.032357,
+              22.65163
+            ],
+            [
+              114.032454,
+              22.647119
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_390_5015",
+        "district": "龙华区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 龙华区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.02254,
+              22.65596
+            ],
+            [
+              114.0274,
+              22.65605
+            ],
+            [
+              114.027303,
+              22.660561
+            ],
+            [
+              114.022443,
+              22.660471
+            ],
+            [
+              114.02254,
+              22.65596
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_388_5017",
+        "district": "龙华区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 龙华区"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.0274,
+              22.65605
+            ],
+            [
+              114.03226,
+              22.65614
+            ],
+            [
+              114.032163,
+              22.660651
+            ],
+            [
+              114.027303,
+              22.660561
+            ],
+            [
+              114.0274,
+              22.65605
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "gid": "G500_389_5017",
+        "district": "龙华区",
+        "hot_types": 1,
+        "pattern_bits": 4,
+        "pattern": "仅商业",
+        "commercial_hot": true,
+        "office_hot": false,
+        "residential_hot": false,
+        "color": "#C95B3C",
+        "label": "仅商业 · 龙华区"
       }
     }
   ]

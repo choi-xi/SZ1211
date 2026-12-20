@@ -16,12 +16,14 @@ commercial,2023,moran_p_2000m_k15,0.0001,p,单侧置换 p
 commercial,2023,moran_I_500m_k8,0.2221,I,500m Moran 邻域敏感性 k=8，9999 置换
 commercial,2023,moran_I_500m_k12,0.2069,I,500m Moran 邻域敏感性 k=12，9999 置换
 commercial,2023,moran_I_500m_k25,0.1754,I,500m Moran 邻域敏感性 k=25，9999 置换
-commercial,2023,hot_points_q05,101.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
-commercial,2023,cold_points_q05,17.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
-commercial,2023,hot_cells_500m,47.0,格,格内>=1显著热点（点级）
-commercial,2023,cold_cells_500m,13.0,格,格内>=1显著冷点（点级）
-commercial,2023,grid_gi_hot_k15,61.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
-commercial,2023,grid_gi_cold_k15,33.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+commercial,2023,hot_points_q05,101.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z>0
+commercial,2023,cold_points_q05,17.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z<0
+commercial,2023,hot_cells_500m,61.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z>0
+commercial,2023,cold_cells_500m,33.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z<0
+commercial,2023,point_hot_cells_500m,47.0,格,位置层敏感性：点级 Gi* 显著点汇总格（格内≥1显著点）
+commercial,2023,point_cold_cells_500m,13.0,格,位置层敏感性：点级 Gi* 冷点汇总格（格内≥1显著点）
+commercial,2023,grid_gi_hot_k15,61.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z>0（与 hot_cells_500m 相同）
+commercial,2023,grid_gi_cold_k15,33.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z<0（与 cold_cells_500m 相同）
 commercial,2023,center_lng,114.0087,度,500m格中位租金加权重心 WGS84
 commercial,2023,center_lat,22.5961,度,500m格中位租金加权重心 WGS84
 commercial,2023,sde_area_1sd_km2,281.7343,km²,1σ标准差椭圆面积
@@ -44,12 +46,14 @@ office,2024,moran_p_2000m_k15,0.0001,p,单侧置换 p
 office,2024,moran_I_500m_k8,0.5677,I,500m Moran 邻域敏感性 k=8，9999 置换
 office,2024,moran_I_500m_k12,0.5517,I,500m Moran 邻域敏感性 k=12，9999 置换
 office,2024,moran_I_500m_k25,0.5277,I,500m Moran 邻域敏感性 k=25，9999 置换
-office,2024,hot_points_q05,151.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
-office,2024,cold_points_q05,195.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
-office,2024,hot_cells_500m,86.0,格,格内>=1显著热点（点级）
-office,2024,cold_cells_500m,140.0,格,格内>=1显著冷点（点级）
-office,2024,grid_gi_hot_k15,110.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
-office,2024,grid_gi_cold_k15,129.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+office,2024,hot_points_q05,151.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z>0
+office,2024,cold_points_q05,195.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z<0
+office,2024,hot_cells_500m,110.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z>0
+office,2024,cold_cells_500m,129.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z<0
+office,2024,point_hot_cells_500m,86.0,格,位置层敏感性：点级 Gi* 显著点汇总格（格内≥1显著点）
+office,2024,point_cold_cells_500m,140.0,格,位置层敏感性：点级 Gi* 冷点汇总格（格内≥1显著点）
+office,2024,grid_gi_hot_k15,110.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z>0（与 hot_cells_500m 相同）
+office,2024,grid_gi_cold_k15,129.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z<0（与 cold_cells_500m 相同）
 office,2024,center_lng,113.9999,度,500m格中位租金加权重心 WGS84
 office,2024,center_lat,22.5879,度,500m格中位租金加权重心 WGS84
 office,2024,sde_area_1sd_km2,243.0233,km²,1σ标准差椭圆面积
@@ -72,44 +76,46 @@ residential,2025,moran_p_2000m_k15,0.0001,p,单侧置换 p
 residential,2025,moran_I_500m_k8,0.5612,I,500m Moran 邻域敏感性 k=8，9999 置换
 residential,2025,moran_I_500m_k12,0.5384,I,500m Moran 邻域敏感性 k=12，9999 置换
 residential,2025,moran_I_500m_k25,0.5108,I,500m Moran 邻域敏感性 k=25，9999 置换
-residential,2025,hot_points_q05,575.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
-residential,2025,cold_points_q05,690.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
-residential,2025,hot_cells_500m,271.0,格,格内>=1显著热点（点级）
-residential,2025,cold_cells_500m,459.0,格,格内>=1显著冷点（点级）
-residential,2025,grid_gi_hot_k15,308.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
-residential,2025,grid_gi_cold_k15,412.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+residential,2025,hot_points_q05,575.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z>0
+residential,2025,cold_points_q05,690.0,个,位置层敏感性：点级 Gi* KNN k=15，BH q<0.05，z<0
+residential,2025,hot_cells_500m,308.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z>0
+residential,2025,cold_cells_500m,412.0,格,主口径：先500m格网再格级 Gi* k=15，BH q<0.05，z<0
+residential,2025,point_hot_cells_500m,271.0,格,位置层敏感性：点级 Gi* 显著点汇总格（格内≥1显著点）
+residential,2025,point_cold_cells_500m,459.0,格,位置层敏感性：点级 Gi* 冷点汇总格（格内≥1显著点）
+residential,2025,grid_gi_hot_k15,308.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z>0（与 hot_cells_500m 相同）
+residential,2025,grid_gi_cold_k15,412.0,格,主口径 500m 格级 Gi* k=15，BH q<0.05，z<0（与 cold_cells_500m 相同）
 residential,2025,center_lng,114.0299,度,500m格中位租金加权重心 WGS84
 residential,2025,center_lat,22.5991,度,500m格中位租金加权重心 WGS84
 residential,2025,sde_area_1sd_km2,344.4058,km²,1σ标准差椭圆面积
 residential,2025,sde_major_sd_km,13.6763,km,椭圆长轴 1σ
 residential,2025,sde_minor_sd_km,8.0159,km,椭圆短轴 1σ
-pair:commercial-office,multi,hotspot_jaccard_500m,0.1176,index,热点格 Jaccard；9999 随机置换
-pair:commercial-office,multi,hotspot_jaccard_expected,0.0181,index,随机期望 Jaccard
-pair:commercial-office,multi,hotspot_lift,5.9159,倍,观测交集/期望交集
-pair:commercial-office,multi,hotspot_perm_p,0.0001,p,9999 次置换
+pair:commercial-office,multi,hotspot_jaccard_500m,0.0755,index,格级热点格 Jaccard（主口径）；9999 随机置换
+pair:commercial-office,multi,hotspot_jaccard_expected,0.0235,index,随机期望 Jaccard
+pair:commercial-office,multi,hotspot_lift,3.0545,倍,观测交集/期望交集
+pair:commercial-office,multi,hotspot_perm_p,0.0005,p,9999 次置换
 pair:commercial-office,multi,spearman_500m_common_n1,0.2866,rho,n=170
 pair:commercial-office,multi,spearman_1000m_common_n3,0.4116,rho,n=34
 pair:commercial-office,multi,bivariate_global_I,0.2252,I,双变量局部 LISA 全局统计量（主 k=15）
-pair:commercial-residential,multi,hotspot_jaccard_500m,0.053,index,热点格 Jaccard；9999 随机置换
-pair:commercial-residential,multi,hotspot_jaccard_expected,0.024,index,随机期望 Jaccard
-pair:commercial-residential,multi,hotspot_lift,2.1456,倍,观测交集/期望交集
-pair:commercial-residential,multi,hotspot_perm_p,0.0015,p,9999 次置换
+pair:commercial-residential,multi,hotspot_jaccard_500m,0.0696,index,格级热点格 Jaccard（主口径）；9999 随机置换
+pair:commercial-residential,multi,hotspot_jaccard_expected,0.0307,index,随机期望 Jaccard
+pair:commercial-residential,multi,hotspot_lift,2.1818,倍,观测交集/期望交集
+pair:commercial-residential,multi,hotspot_perm_p,0.0001,p,9999 次置换
 pair:commercial-residential,multi,spearman_500m_common_n1,0.314,rho,n=365
 pair:commercial-residential,multi,spearman_1000m_common_n3,0.3747,rho,n=80
 pair:commercial-residential,multi,bivariate_global_I,0.3186,I,双变量局部 LISA 全局统计量（主 k=15）
-pair:office-residential,multi,hotspot_jaccard_500m,0.1262,index,热点格 Jaccard；9999 随机置换
-pair:office-residential,multi,hotspot_jaccard_expected,0.0397,index,随机期望 Jaccard
-pair:office-residential,multi,hotspot_lift,2.9314,倍,观测交集/期望交集
+pair:office-residential,multi,hotspot_jaccard_500m,0.1328,index,格级热点格 Jaccard（主口径）；9999 随机置换
+pair:office-residential,multi,hotspot_jaccard_expected,0.0498,index,随机期望 Jaccard
+pair:office-residential,multi,hotspot_lift,2.4702,倍,观测交集/期望交集
 pair:office-residential,multi,hotspot_perm_p,0.0001,p,9999 次置换
 pair:office-residential,multi,spearman_500m_common_n1,0.496,rho,n=278
 pair:office-residential,multi,spearman_1000m_common_n3,0.6916,rho,n=62
 pair:office-residential,multi,bivariate_global_I,0.4257,I,双变量局部 LISA 全局统计量（主 k=15）
-commercial,2024,top20_activity_coverage_of_hotspots_pct,66.0,%,日间活动前20%格覆盖热点格比例
-commercial,2024,activity_hotspot_lift,3.29,倍,高活动格热点率 / 全部格热点率
-office,2024,top20_activity_coverage_of_hotspots_pct,64.0,%,日间活动前20%格覆盖热点格比例
-office,2024,activity_hotspot_lift,3.19,倍,高活动格热点率 / 全部格热点率
-residential,2024,top20_activity_coverage_of_hotspots_pct,29.2,%,日间活动前20%格覆盖热点格比例
-residential,2024,activity_hotspot_lift,1.46,倍,高活动格热点率 / 全部格热点率
+commercial,2024,top20_activity_coverage_of_hotspots_pct,47.5,%,日间活动前20%格覆盖500m格级热点格比例
+commercial,2024,activity_hotspot_lift,2.37,倍,高活动格格级热点率 / 全部格格级热点率
+office,2024,top20_activity_coverage_of_hotspots_pct,60.0,%,日间活动前20%格覆盖500m格级热点格比例
+office,2024,activity_hotspot_lift,3.0,倍,高活动格格级热点率 / 全部格格级热点率
+residential,2024,top20_activity_coverage_of_hotspots_pct,26.6,%,日间活动前20%格覆盖500m格级热点格比例
+residential,2024,activity_hotspot_lift,1.33,倍,高活动格格级热点率 / 全部格格级热点率
 commercial,2024,day_activity_rent_spearman,0.309,rho,全部有样本格 n=526；p=4.61e-13；q=0
 office,2024,day_activity_rent_spearman,0.35,rho,全部有样本格 n=439；p=4.35e-14；q=0
 residential,2024,day_activity_rent_spearman,0.093,rho,全部有样本格 n=1431；p=0.000447；q=0.001

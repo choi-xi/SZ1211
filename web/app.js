@@ -995,7 +995,7 @@ async function renderComposite(d,gen,refresh){
         <div class="cq-controls">${layerSelect}${nSelect}</div>
         <div id="composite-n-stats" class="cq-nstats"><small>正在读取 n 阈值数据…</small></div>
         <div class="cq-section-head"><h3>四条判断</h3><small>先看结论，再看证据</small></div>
-        <div class="cq-verdicts">${(ui.verdicts||[]).map(v=>`<div class="cq-verdict ${v.tone==="support"?"support":"partial"}"><div><b>${esc(v.id)}</b> ${esc(v.label)}</div><strong>${esc(v.verdict)}</strong></div>`).join("")}</div>
+        <div class="cq-verdicts">${(ui.verdicts||[]).map(v=>`<div class="cq-verdict ${v.tone==="support"?"support":v.tone==="against"?"against":"partial"}"><div><b>${esc(v.id)}</b> ${esc(v.label)}</div><strong>${esc(v.verdict)}</strong></div>`).join("")}</div>
         <div class="cq-section-head"><h3>核心发现</h3><small>主口径 n=1 · 全部有样本格</small></div>
         <div class="cq-findings">${d.findings.map(f=>`<div class="cq-finding">${compositeMd(f)}</div>`).join("")}</div>
         <div class="cq-section-head"><h3>关键证据</h3><small>格局 → 热点 → 带宽 → 活动</small></div>

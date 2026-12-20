@@ -3,12 +3,14 @@
 
 位置：sz1211/data/group_results/composite/composite_tools.py（本文件由交付包 src/ 复制而来）
 职责：从 3/4/5 号交付的 points.geojson 出发，按统一口径（同址中位价 + 500 m EPSG:32650 格网
-+ 点级 Getis-Ord Gi* k=15 + BH q<0.05）重算三类租金综合比较；不读取任何模拟数据。
+→ 格级 Getis-Ord Gi* k=15 + BH q<0.05）重算三类租金综合比较；点级 Gi* 仅作位置层敏感性。
+不读取任何模拟数据。
 
 对外函数：
 build_unified_grid(cell_m=500, min_n=1) -> pandas.DataFrame
-  point_gistar(points, k=15, seed=1211) -> pandas.DataFrame
-hotspot_overlap_summary(grid, points_gi, min_n=1) -> pandas.DataFrame
+point_gistar(points, k=15, seed=1211) -> pandas.DataFrame
+grid_gistar(grid, k=15) -> pandas.DataFrame
+hotspot_overlap_summary(grid, grid_gi, min_n=1) -> pandas.DataFrame
   analyze_spatial_relationship(rent_artifacts=None, historical_change_path=None,
                                region_id="all", output_dir=None, parameters=None) -> dict
   run_tool(name, arguments) -> dict   # 给 6 号 Function Calling 适配用
@@ -97,6 +99,7 @@ def build_unified_grid(cell_m: float = 500.0, min_n: int = 1, repo: Path | None 
     out["gid"] = "G500_" + out["i"].astype(str) + "_" + out["j"].astype(str)
     x = (out["i"].to_numpy(float) + 0.5) * cell_m
     y = (out["j"].to_numpy(float) + 0.5) * cell_m
+    out["east_m"], out["north_m"] = x, y
     out["lng"], out["lat"] = tr_inv.transform(x, y)
     for k in KINDS:
         out[f"{k[:3]}_eligible"] = out[f"{k[:3]}_n"] >= min_n
@@ -151,19 +154,42 @@ def point_gistar(points: pd.DataFrame | None = None, k: int = 15, repo: Path | N
     return pd.concat(out, ignore_index=True)
 
 
-def hotspot_overlap_summary(grid: pd.DataFrame, pg: pd.DataFrame, min_n: int = 1) -> pd.DataFrame:
-    """热点格重叠：hot cell = 500m 格内至少 1 个显著热点点；置换总体=有样本格。"""
+def grid_gistar(grid: pd.DataFrame, k: int = 15) -> pd.DataFrame:
+    """主口径：先 500m 格网（格中位租金）→ 格级 Getis-Ord Gi*（含自身、二元、行标准化）。"""
+    out = []
+    for kind in KINDS:
+        pre = kind[:3]
+        e = grid[grid[f"{pre}_n"] >= 1].reset_index(drop=True).copy()
+        if "east_m" in e.columns and "north_m" in e.columns:
+            E, N = e["east_m"].to_numpy(float), e["north_m"].to_numpy(float)
+        else:
+            tr = Transformer.from_crs("EPSG:4326", "EPSG:32650", always_xy=True)
+            E, N = tr.transform(e["lng"].to_numpy(), e["lat"].to_numpy())
+        W = _knn(np.c_[E, N], k, self_include=True)
+        x = e[f"{pre}_median"].to_numpy(float); n = len(x); xb = x.mean()
+        s = math.sqrt(max(float(np.sum(x * x) / n - xb * xb), 0.0))
+        s1 = W.sum(1); s2 = (W * W).sum(1)
+        den = s * np.sqrt(np.clip((n * s2 - s1 * s1) / (n - 1), 0, None))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            z = (W @ x - xb * s1) / den
+        p = 2 * norm.sf(np.abs(z)); q = _bh(p)
+        e["rent_type"] = kind; e["n"] = e[f"{pre}_n"].astype(int)
+        e["median"] = e[f"{pre}_median"].astype(float)
+        e["z_gi"] = z; e["p_gi"] = p; e["q_bh"] = q
+        e["gi_class"] = np.where((q < .05) & (z > 0), "hot", np.where((q < .05) & (z < 0), "cold", "not_sig"))
+        cols = ["gid", "i", "j"] + (["district"] if "district" in e.columns else []) + \
+               ["rent_type", "n", "median", "z_gi", "p_gi", "q_bh", "gi_class"]
+        out.append(e[cols])
+    return pd.concat(out, ignore_index=True)
+
+
+def hotspot_overlap_summary(grid: pd.DataFrame, grid_gi: pd.DataFrame, min_n: int = 1) -> pd.DataFrame:
+    """主口径热点格重叠：500m 格级 Gi* 的热点格；置换总体=1,708 个有租金样本格。"""
     rows = []
     hot = {}
     for k in KINDS:
-        g = grid.copy()
-        pre = k[:3]
-        s = pg[pg["kind"] == k]
-        c = s[s["gi_class"] == "hot"].groupby("gid").size()
-        hs = set(c.index)
-        hot[k] = hs
-        g[f"{pre}_hot_points"] = g["gid"].map(c).fillna(0).astype(int)
-        g[f"{pre}_hot_cell"] = g[f"{pre}_hot_points"] > 0
+        s = grid_gi[grid_gi["rent_type"] == k]
+        hot[k] = set(s.loc[s["gi_class"] == "hot", "gid"])
     N = len(grid); universe = list(grid["gid"])
     rng = np.random.default_rng(SEED)
     for a, b in [("commercial", "office"), ("commercial", "residential"), ("office", "residential")]:
@@ -228,7 +254,15 @@ def analyze_spatial_relationship(rent_artifacts=None, historical_change_path=Non
         pts["gid"] = "G" + str(int(p["cell_m"])) + "_" + pts["i"].astype(str) + "_" + pts["j"].astype(str)
     grid = build_unified_grid(float(p["cell_m"]), int(p["min_n"]), repo=repo)
     pg = point_gistar(pts, int(p["k"]))
-    ov = hotspot_overlap_summary(grid, pg, int(p["min_n"]))
+    gg = grid_gistar(grid, int(p["k"]))
+    ov = hotspot_overlap_summary(grid, gg, int(p["min_n"]))
+    # 位置层敏感性：点级热点点汇总到格
+    ph, pc = {}, {}
+    for k in KINDS:
+        pre = k[:3]
+        s = pg[(pg["kind"] == k)]
+        ph[k] = int(s.loc[s["gi_class"] == "hot", "gid"].nunique())
+        pc[k] = int(s.loc[s["gi_class"] == "cold", "gid"].nunique())
     counts = {}
     for k in KINDS:
         pre = k[:3]
@@ -237,19 +271,21 @@ def analyze_spatial_relationship(rent_artifacts=None, historical_change_path=Non
                      "cells_eligible": int(grid[f"{pre}_eligible"].sum()),
                      "hot_points": int(((pg["kind"] == k) & (pg["gi_class"] == "hot")).sum()),
                      "cold_points": int(((pg["kind"] == k) & (pg["gi_class"] == "cold")).sum()),
-                     "hot_cells": int((grid[f"{pre}_eligible"]).sum() * 0 + pg[(pg["kind"] == k) & (pg["gi_class"] == "hot")]["gid"].nunique())}
-    # 热点格数（格内≥1显著热点）
-    for k in KINDS:
-        counts[k]["hot_cells"] = int(pg[(pg["kind"] == k) & (pg["gi_class"] == "hot")]["gid"].nunique())
+                     "hot_cells": int(((gg["rent_type"] == k) & (gg["gi_class"] == "hot")).sum()),
+                     "cold_cells": int(((gg["rent_type"] == k) & (gg["gi_class"] == "cold")).sum()),
+                     "point_sensitivity_hot_cells": ph[k],
+                     "point_sensitivity_cold_cells": pc[k]}
     out = {"ok": True, "tool": "analyze_spatial_relationship", "parameters": p,
            "n_locations": int(len(pts)), "n_cells": int(len(grid)),
            "counts": counts, "overlap": ov.to_dict(orient="records"),
-           "notes": ["点级 Gi* KNN k=15（含自身，行标准化），双侧 p，BH q<0.05；格内≥1热点点记为热点格。",
+           "notes": ["主口径：先 500m 格网（格中位租金）→ 格级 Gi* KNN k=15（含自身，行标准化），双侧 p，BH q<0.05；格级 q<0.05 且 z>0 为热点格。",
+                     "点级 Gi* k=15 与“格内≥1显著热点点”汇总格仅作位置层敏感性（见 point_sensitivity_* 字段），不与格级热点混算。",
                      "historical_change_path 仅为联调协议兼容参数；本工具不将 1km 土地栅格当作 500m 租金变量。",
                      "单期不同年份租金只能做近似截面比较，不能推断时间迁移或因果。"]}
     if output_dir:
         od = Path(output_dir); od.mkdir(parents=True, exist_ok=True)
         grid.to_csv(od / "unified_grid.csv", index=False, encoding="utf-8-sig")
+        gg.to_csv(od / "grid_hotspots.csv", index=False, encoding="utf-8-sig")
         pg.to_csv(od / "point_hotspots.csv", index=False, encoding="utf-8-sig")
         ov.to_csv(od / "hotspot_overlap.csv", index=False, encoding="utf-8-sig")
         (od / "summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -260,6 +296,7 @@ def analyze_spatial_relationship(rent_artifacts=None, historical_change_path=Non
 TOOLS = {"analyze_spatial_relationship": analyze_spatial_relationship,
          "build_unified_grid": lambda **kw: {"ok": True, "rows": int(len(build_unified_grid(**kw)))},
          "point_gistar": lambda **kw: {"ok": True, "rows": int(len(point_gistar(**kw)))},
+         "grid_gistar": lambda **kw: {"ok": True, "rows": int(len(grid_gistar(**kw)))},
          "hotspot_overlap_summary": lambda **kw: {"ok": True, "rows": int(len(hotspot_overlap_summary(**kw)))}}
 
 

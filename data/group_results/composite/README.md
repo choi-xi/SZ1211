@@ -102,19 +102,20 @@ member1_composite_handoff/
 │   ├── 深圳城市功能空间格局综合分析报告.docx   （53 页；docx_cn verify PASS）
 │   ├── 深圳城市功能空间格局综合分析报告.pdf    （53 页渲染预览）
 │   ├── figures/                    全部图同名 .py + .png + INDEX.md（自包含、内联数据）
-│   ├── 深圳城市功能空间格局综合分析汇报_v7_先格网后热点.pptx  （16:9，23 页；最新：先 500m 格网再格级 Gi* 主口径；点级 Gi* 为位置层敏感性；H2 不支持）
+│   ├── 深圳城市功能空间格局综合分析汇报_v8_手机信令图层.pptx  （16:9，24 页；最新：在 v7 后新增 P13 手机信令图层专页：7 天实际观测时间条 + 活动重心迁移 + 4 个分析图层；平台 86 artifacts / 24 图层）
+│   ├── 深圳城市功能空间格局综合分析汇报_v7_先格网后热点.pptx  （16:9，23 页；上一版：先 500m 格网再格级 Gi* 主口径；点级 Gi* 为位置层敏感性；H2 不支持）
 │   ├── 深圳城市功能空间格局综合分析汇报_v6_统一k15.pptx  （16:9，23 页；上一版：全局 Moran / 点级 Gi* / 格级 Gi* / 双变量 LISA 统一 KNN k=15）
 │   ├── 深圳城市功能空间格局综合分析汇报_v5_手机信令7天.pptx  （16:9，23 页；上一版：新增 7 天时序、小时×租金、节律聚类、1km 活动×土地 4 页）
 │   ├── 深圳城市功能空间格局综合分析汇报_v4_全样本n1.pptx  （16:9，20 页；上一版：取消 n≥3，主样本 n=1，平台 n 可调）
 │   ├── 深圳城市功能空间格局综合分析汇报_v3_带宽优选.pptx  （16:9，20 页；上一版：统一格网 + 按类型选带宽）
 │   ├── 深圳城市功能空间格局综合分析汇报_v2_统一KDE.pptx  （16:9，20 页；上一版：800m 共同带宽，存档）
 │   ├── 深圳城市功能空间格局综合分析汇报.pptx  （16:9，19 页；最早原版，保留）
-│   ├── platform_composite_top.png / platform_composite_mid.png  平台综合分析新版截图
+│   ├── platform_composite_top.png / platform_composite_mid.png / platform_composite_signal_timeline.png / platform_composite_migration.png  平台综合分析新版截图（首屏 / 手机信令专题 / 7 天时间条 / 迁移放大）
 │   └── ppt_preview/, ppt_QA.md     汇报渲染检查证据
 └── audit/                          自审脚本与输出
 ```
 
-汇报版本说明：**v7_先格网后热点 为最新**（16:9，23 页；主口径先 500 m 格网、再格级 Gi*；点级 Gi* 仅位置层敏感性；H2 不支持；报告 53 页）。`v6_统一k15`（23 页）、`v5_手机信令7天`（23 页）、`v4_全样本n1`（20 页）、`v3_带宽优选`（20 页）、`v2_统一KDE`（20 页）与原始 19 页 `...汇报.pptx` 均保留；更新时旧版曾被 PowerPoint 打开，故新版本另存新名、未覆盖任何历史版本；`src/16_build_ppt.py` 默认输出 v7。
+汇报版本说明：**v8_手机信令图层 为最新**（16:9，**24 页**；在 v7 后新增 P13 手机信令图层专页：7 天实际观测底部时间条、活动重心迁移、4 个信令分析层；平台 86 artifacts / 24 图层；原 v7 的 23 页数据与结论不动，仅页码顺延）。`v7_先格网后热点`（23 页）、`v6_统一k15`（23 页）、`v5_手机信令7天`（23 页）、`v4_全样本n1`（20 页）、`v3_带宽优选`（20 页）、`v2_统一KDE`（20 页）与原始 19 页 `...汇报.pptx` 均保留；更新时旧版曾被 PowerPoint 打开，故新版本另存新名、未覆盖任何历史版本；`src/16_build_ppt.py` 默认输出 v8。
 
 **平台“综合分析”UI（2026-12-20 v3.2，并入 2026-12-20 远端新源后）**：`sz1211/web/app.js::renderComposite` + `app.css` 的 `.cq-*`。
 - 顶部 **模块 tabs**：综合分析 / 商铺租金 / 办公租金 / 住宅租金，可在综合分析、三个租金专题与统一发布成果之间直接切换；另设“关联入口”直达 3 个租金模块和 **AI 租金热点分析（工作流B）**。
@@ -127,7 +128,7 @@ member1_composite_handoff/
 - 方法与来源：5 步数据链路、与“租金格局 / 统一发布成果 / AI 租金热点分析”的口径边界说明、来源/方法/单位/局限；
 - `n` 下拉默认 1，切换后实时更新三类型格数、共同格数、500m Moran，并按 `n` 过滤 500m 格网与格级 Gi* 热点图层（显示 n=1 主口径热点在当前样本内的子集，不重算 Gi*；点级 Gi* 图层不随 n 过滤）。
 
-**2026-12-20 远端新源合并**：已把 `origin/main`（`cf10127`，含 PR #9–#11：租金工作流B、连续执行/迁移更新、6 号租金工具与界面样式）合并入 `feature/member1-composite`（merge `7e41004`）；v1–v7 与 composite 数据不变。合并后 `tests/test_map_agent.py` 全过；`tests/test_rent_workflow.py` 6 项中 5 项通过，唯一一项需本地 `data/rent_results/{member3,4,5}_handoff` 的清洗数据（Git 不携带、当前工作区未解压），不影响综合分析模块。综合分析与新租金模块之间已通过顶部模块 tabs、关联入口和口径说明打通。
+**2026-12-20 远端新源合并**：已把 `origin/main`（`cf10127`，含 PR #9–#11：租金工作流B、连续执行/迁移更新、6 号租金工具与界面样式）合并入 `feature/member1-composite`（merge `7e41004`）；v1–v8 与 composite 数据不变。合并后 `tests/test_map_agent.py` 全过；`tests/test_rent_workflow.py` 6 项中 5 项通过，唯一一项需本地 `data/rent_results/{member3,4,5}_handoff` 的清洗数据（Git 不携带、当前工作区未解压），不影响综合分析模块。综合分析与新租金模块之间已通过顶部模块 tabs、关联入口和口径说明打通。
 
 **平台性能修复（随 11 个信令图层加入）**：`engine/group_results.py::load` 增加按 manifest 与各 artifact 的 mtime/size 指纹自失效的校验缓存，`engine/server.py` 启动时预热 `gr.catalog()`，避免每次 `/api/group-results` 或图片请求都重复全量校验所有 GeoJSON（86 artifacts 时约 6–9 s/次 → 约 0.2 s/次）。
 
@@ -238,8 +239,8 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
 - 平台：`engine/group_results.py::load('composite')` 返回 `state=ready`，**86 个 artifacts、186 条 metrics、10 条 findings** 全部通过 schema/坐标/图例校验；其中 24 个研究图层（13 个租金/热点/综合层 + 7 个逐日实际信令层 + 4 个信令分析层）；
   `tables/n_sweep.json` 已注册，`metadata.composite_ui` 提供 n 默认值/选项与精选图表；`tests/test_composite_results.py` 全过。
 - 报告：`docx_cn.py verify` 退出码 0（OMML 3 个；无字面星号/项目符号/页眉页脚/页码；全部图溯源）。
-- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 91/91**（含先格网后热点主口径、k=15 统一邻域、KDE 按类型选带、CV/bootstrap、n=1–5 sweep、7 天时序×土地、平台 UI 与 v3–v7 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
-- 汇报：23 页 16:9 最新版 `_v7_先格网后热点`（v6/v5/v4/v3/v2 存档、原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）与修复；`report/ppt_preview/` 为 23 页 PNG + contact_sheet。
+- 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 93/93**（含先格网后热点主口径、k=15 统一邻域、KDE 按类型选带、CV/bootstrap、n=1–5 sweep、7 天时序×土地、平台 UI / 信令图层时间条与 v3–v8 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
+- 汇报：**24 页 16:9 最新版 `_v8_手机信令图层`**（新增 P13；v7/v6/v5/v4/v3/v2 存档、原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）；`report/ppt_preview/` 为 24 页 PNG + contact_sheet。
 
 ## 7. 已知限制（要点）
 

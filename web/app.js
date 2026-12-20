@@ -1002,7 +1002,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
         if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
         if(!ready){$("panel-content").innerHTML=groupTabs(id)+note("基础地图未完成切换，请重新进入该模块。上一幅地图不代表本模块成果。");bindGroupTabs();return}
         if(gen!==groupGeneration||!["rent","composite"].includes(mode))return;
-        // 统一成果发布：仅采信 state==="valid" 的发布，且取最近一次；无有效发布时回退成员原始成果。
+        // 统一成果发布：仅采信 state==="valid" 的发布，且取最近一次；无有效发布时回退原始专题成果。
         let pub=null;
         if(id!=="composite"){
             const valid=(Array.isArray(publications)?publications:[]).filter(p=>p.state==="valid")
@@ -1012,7 +1012,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
         }
         if(pub&&rentSource[id]!=="member")return renderUnifiedGroup(id,pub,{gen,fit});
         const refresh=`<button id="group-refresh" class="primary full">重新检查成果目录</button>`;
-        const sourceSel=rentSourceSelector(pub,id),noPub=pub?"":note("当前没有有效的统一工作流发布成果；下面展示成员原始专题成果。完成三类批量运行并发布后，可切换统一成果。不加载伪造数据。");
+        const sourceSel=rentSourceSelector(pub,id),noPub=pub?"":note("当前没有有效的统一工作流发布成果；下面展示原始专题成果。完成三类批量运行并发布后，可切换统一成果。不加载伪造数据。");
         if(d.state!=="ready"){
             $("panel-content").innerHTML=groupTabs(id)+sourceSel+`<div class="group-empty"><small>成员 ${d.owner} · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
             mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
@@ -1026,7 +1026,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             // 三维租金柱对三类租金模块统一开放：点位图层均已注册到 commercialPoints/commercialPointLayers。
             const commercialPointsUrl=id!=="composite"?(points?.url||null):null;
             const kde=d.artifacts.find(a=>a.type==="image"&&/kde/i.test(a.path));
-            $("panel-content").innerHTML=groupTabs(id)+sourceSel+noPub+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层${qmText("研究期间："+meta.period+"\n研究范围："+meta.region,"研究期间与研究范围")}</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="event">${esc(f)}</div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
+            $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,`研究期间：${meta.period}\n研究范围：${meta.region}（原始专题成果）`)+noPub+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="rent-finding"><p>${esc(f)}</p></div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
             mapTitle("小组研究成果",d.name,rentPeriodTitle(meta.period));
             bindRentSource(pub,id);
             let selection=0;
@@ -1150,8 +1150,17 @@ function rentHistSVG(values,median){
         return `<rect x="${(x+.6).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-1.2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="#4f93ad" opacity=".8"><title>${(min+i/bins*span).toFixed(1)}–${(min+(i+1)/bins*span).toFixed(1)} 元/㎡·月 · ${num(c)} 条</title></rect>`;
     }).join("");
     const showM=median!=null&&median>=min&&median<=max,mx=showM?((median-min)/span*W):null;
+    /* 中位数标注避让：左上角固定有「记录数 · 峰值」标签（y=14），虚线靠左时标注下移一行；靠右放不下时锚定到虚线左侧 */
+    const mLabel=showM?(()=>{
+        const label=`中位数 ${num(median,1)}`;
+        let x,y,anchor;
+        if(mx<118){x=Math.min(mx+5,W-60);y=30;anchor="start"}
+        else if(mx+5+58<W){x=mx+5;y=18;anchor="start"}
+        else{x=mx-5;y=18;anchor="end"}
+        return `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor}" font-size="10" fill="#E8C766" font-family="Arial,sans-serif">${label}</text>`;
+    })():"";
     return `<svg viewBox="0 0 ${W} ${H}" class="rent-svg" role="img" aria-label="租金频率分布直方图">${bars}
-        ${showM?`<line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="10" y2="112" stroke="#E8C766" stroke-dasharray="4 3" stroke-width="1.3"/><text x="${(Math.min(mx+5,W-90)).toFixed(1)}" y="18" font-size="10" fill="#E8C766" font-family="Arial,sans-serif">中位数 ${num(median,1)}</text>`:""}
+        ${showM?`<line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="10" y2="112" stroke="#E8C766" stroke-dasharray="4 3" stroke-width="1.3"/>${mLabel}`:""}
         <line x1="0" x2="${W}" y1="112.5" y2="112.5" stroke="#385469" stroke-width="1"/>
         <text x="1" y="127" font-size="9.5" fill="#92ABBF" font-family="Arial,sans-serif">${num(min,1)}</text>
         <text x="${W-1}" y="127" font-size="9.5" fill="#92ABBF" text-anchor="end" font-family="Arial,sans-serif">${num(max,1)} 元/㎡·月</text>
@@ -1213,11 +1222,11 @@ function rentFindingsHTML(s,cov,counts){
     items.push(["点位租金水平",`${num(s.n)} 条${esc(s.metadata.sample_definition)}，点位租金中位数 ${num(s.median,2)} 元/㎡·月。`]);
     return items.map(([t,e])=>`<div class="rent-finding"><strong>${esc(t)}</strong><p>${esc(e)}</p></div>`).join("");
 }
-function rentSourceSelector(pub,id){
+function rentSourceSelector(pub,id,tip){
     if(id==="composite")return "";
-    return `<div class="form"><label>成果来源<select id="rent-source">
+    return `<div class="form"><label><span class="layer-label-row">成果来源${tip?qmText(tip,"成果来源说明"):""}</span><select id="rent-source">
         ${pub?`<option value="unified" ${rentSource[id]!=="member"?"selected":""}>统一工作流成果（${pub.parameters.scale_m} m · ${esc(String(pub.published_at).slice(0,10))} 发布）</option>`:""}
-        <option value="member" ${!pub||rentSource[id]==="member"?"selected":""}>成员原始专题成果</option>
+        <option value="member" ${!pub||rentSource[id]==="member"?"selected":""}>原始专题成果</option>
     </select></label></div>`;
 }
 function bindRentSource(pub,id){
@@ -1233,7 +1242,9 @@ function publishedUrl(pub,name){
 async function renderUnifiedGroup(id,pub,{gen,fit=false}={}){
     const d=pub.datasets[id],s=d?.summary;
     mapTitle("统一租金成果",groupLabels[id],s?s.scale_m+" m · "+(pub.scale_status==="formal"?"正式":"探索性 · 候选尺度"):"发布");
-    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id)+(s?"<p>正在加载统一成果…</p>":note("该发布缺少"+groupLabels[id]+"成果，请检查发布完整性或重新发布。"));
+    // ① 成果信息：收进「成果来源」旁的问号提示，不再单独占一行
+    const metaTip=s?`观测期 ${rentPeriodTitle(s.metadata.period)} · ${pub.scale_status==="formal"?"正式成果":"探索性成果（候选尺度，未作最终参数确认）"} · 发布 ${pub.publication_id.slice(0,8)}（${String(pub.published_at).slice(0,10)}）\n分析尺度 ${s.parameters.scale_m} m 格网 · 中位数聚合 · ${pub.grid_reference.crs} · 成果来源 统一工作流`:"";
+    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,metaTip)+(s?"<p>正在加载统一成果…</p>":note("该发布缺少"+groupLabels[id]+"成果，请检查发布完整性或重新发布。"));
     bindRentSource(pub,id);bindGroupTabs();
     if(!s)return;
     removeRentLightbox();
@@ -1241,8 +1252,7 @@ async function renderUnifiedGroup(id,pub,{gen,fit=false}={}){
     const paramsText=unifiedParamsText(s.parameters);
     const layers=[["cluster","聚类点"],["raw","原始点位"],["columns","三维柱"],["grid","格网中位数"],["kde","KDE 核密度"],["gi","Gi* 显著热点"],["charts","统计图"]];
     const rentPick=layers.some(l=>l[0]===rentLayerPick[id])?rentLayerPick[id]:"cluster";
-    // ① 成果信息（紧凑两行，不做大卡片）
-    const metaLine=`<div class="rent-meta-line">观测期 ${esc(rentPeriodTitle(s.metadata.period))} · ${pub.scale_status==="formal"?"正式成果":"探索性成果（候选尺度，未作最终参数确认）"} · 发布 ${esc(pub.publication_id.slice(0,8))}（${esc(String(pub.published_at).slice(0,10))}）<br>分析尺度 ${s.parameters.scale_m} m 格网 · 中位数聚合 · ${esc(pub.grid_reference.crs)} · 成果来源 统一工作流</div>`;
+    // ①（已并入成果来源问号提示）
     // ② 核心指标：中位数第一重点，样本次之；细分隔线代替两张大卡片，全面板只出现一次
     const hero=`<div class="rent-hero">
         <div class="rent-hero-main"><small>点位租金中位数</small><strong>${num(s.median,2)}</strong><em>元/㎡·月 · 点位口径</em></div>
@@ -1284,7 +1294,7 @@ async function renderUnifiedGroup(id,pub,{gen,fit=false}={}){
         <p>分析口径：rent-hotspots-v1 · ${esc(paramsText)} · 三类租金完全一致。</p>
         ${pub.warnings.map(w=>note(w)).join("")}${d.pending.map(p=>note(p)).join("")}${note(pub.candidate_note)}${note("已发布成果与 data/rent_results、data/group_results 原始成果相互独立；后续运行、迁移与尺度实验不会覆盖本发布。")}
     </details>`;
-    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id)+metaLine+hero+layerSel+dash
+    $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,metaTip)+hero+layerSel+dash
         +`<h3>研究发现</h3>`+rentFindingsHTML(s,cov,counts)+paramsDetails;
     bindQm($("panel-content"));bindGroupTabs();
     bindRentSource(pub,id); // 完整面板重建了选择器，必须重新绑定成果来源切换

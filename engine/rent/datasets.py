@@ -1,4 +1,4 @@
-﻿"""Read the member handoffs without importing their scripts or rewriting their files."""
+"""Read the member handoffs without importing their scripts or rewriting their files."""
 from collections import Counter
 import csv
 from dataclasses import dataclass
@@ -167,7 +167,19 @@ class DeliveredHandoffs:
         return RentData(metadata, rows, quality)
 
 
-ADAPTER = DeliveredHandoffs()
+class DynamicAdapter:
+    def __init__(self):
+        self.builtin = DeliveredHandoffs()
+    @property
+    def imported(self):
+        from .importer import ImportedAdapter
+        return ImportedAdapter()
+    def keys(self):
+        return list(CONFIG["datasets"]) + self.imported.keys()
+    def read(self, key):
+        return self.builtin.read(key) if key in CONFIG["datasets"] else self.imported.read(key)
+
+ADAPTER = DynamicAdapter()
 
 
 def inspect(dataset):

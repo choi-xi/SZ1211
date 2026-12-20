@@ -53,18 +53,18 @@ def available_input(data, purpose):
     if issues:
         raise ValueError("；".join(issues))
     if purpose=="formal" and not data.quality["formal_ready"]:
-        raise ValueError(f'{data.metadata["label"]}点位坐标基准仍待确认。当前仅可执行探索性分析。')
+        raise ValueError(f'{data.metadata["label"]}尚未满足正式分析审核条件。当前仅可执行探索性分析。')
 
 
 def make_plan(request):
     selected = request.get("datasets")
-    registered = list(CONFIG["datasets"])
+    registered = datasets.ADAPTER.keys()
     if selected == ["all"]:
-        selected = registered
-    if (not isinstance(selected,list) or not selected or
+        selected = list(CONFIG["datasets"])
+    if (not isinstance(selected,list) or not selected or len(selected)>12 or
             any(not isinstance(key,str) or key not in registered for key in selected) or
             len(set(selected))!=len(selected)):
-        raise ValueError("请选择商铺、办公、住宅或三类批量执行")
+        raise ValueError("请选择合法的内置或已导入租金数据集")
     p=validate(request.get("parameters",{}))
     sources=[]
     for key in selected:
@@ -74,7 +74,7 @@ def make_plan(request):
     return {"plan_id":uuid.uuid4().hex,"pipeline":PIPELINE,"engine_signature":ENGINE_VERSION,
             "parameters":p,"datasets":selected,"sources":sources,"steps":list(STEPS),
             "grid_reference":{"crs":CONFIG["projection"],"origin_m":CONFIG["origin_m"]},
-            "warnings":WARNINGS,"approval_required":True}
+            "warnings":(WARNINGS if all(k in CONFIG["datasets"] for k in selected) else WARNINGS[1:4]+["用户导入数据仅限探索性分析，样本定义及观测时期见数据登记信息。"]),"approval_required":True}
 
 
 def migration(source, request):
@@ -200,7 +200,7 @@ def _compute(plan, run_dir, emit):
                  "grid_reference":plan["grid_reference"],
                  "engine_signature":ENGINE_VERSION,"coverage":coverage,"statistics":stats,
                  "status_counts":dict(Counter(c["status"] for c in grid)),
-                 "checks":checks,"warnings":WARNINGS,"grid_breaks":breaks,
+                 "checks":checks,"warnings":plan["warnings"],"grid_breaks":breaks,
                  "grid_legend":[{"label":label,"color":color} for label,color in zip(labels,colors)],
                  "gi_legend":[{"label":label,"color":color} for label,color in export.STYLES.values()]}
         directory=run_dir/key
@@ -209,7 +209,7 @@ def _compute(plan, run_dir, emit):
         results[key]={"summary":summary,"artifacts":[f"{key}/{f.name}" for f in sorted(directory.iterdir())]}
     result={"run_id":run_dir.name,"pipeline":PIPELINE,"engine_signature":ENGINE_VERSION,"parameters":params,
             "grid_reference":plan["grid_reference"],"datasets":results,"migration":plan.get("migration"),
-            "warnings":WARNINGS,"artifacts":["plan.json","summary.json","validation.json","trace.json","manifest.json"]}
+            "warnings":plan["warnings"],"artifacts":["plan.json","summary.json","validation.json","trace.json","manifest.json"]}
     export.json_file(run_dir/"summary.json",result | {
         "datasets":{key:item["summary"] for key,item in results.items()}})
     export.json_file(run_dir/"validation.json",{"run_id":run_dir.name,

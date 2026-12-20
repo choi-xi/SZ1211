@@ -44,3 +44,7 @@ data/rent_results
 docs/acceptance
 
 data/published_rent
+
+docs/reference
+# Local user-imported research datasets
+data/imported_rent/

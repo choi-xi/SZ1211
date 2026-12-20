@@ -1,4 +1,13 @@
-﻿pair,label,n,global_bivariate_I,p_perm_global,n_HH,n_LL,n_HL,n_LH,n_not_sig
-commercial-office,商业→办公,170,0.2554,0.0005,23,22,7,6,112
-commercial-residential,商业→住宅,365,0.3243,0.0005,35,56,11,17,246
-office-residential,办公→住宅,278,0.4394,0.0005,26,32,0,6,214
+﻿pair,label,k,n,global_bivariate_I,p_perm_global,n_HH,n_LL,n_HL,n_LH,n_not_sig
+commercial-office,商业→办公,8,170,0.2554,0.0005,23,22,7,6,112
+commercial-residential,商业→住宅,8,365,0.3243,0.0005,35,56,11,17,246
+office-residential,办公→住宅,8,278,0.4394,0.0005,26,32,0,6,214
+commercial-office,商业→办公,12,170,0.2292,0.0005,25,24,9,11,101
+commercial-residential,商业→住宅,12,365,0.32,0.0005,60,66,12,27,200
+office-residential,办公→住宅,12,278,0.4354,0.0005,45,45,2,9,177
+commercial-office,商业→办公,15,170,0.2252,0.0005,31,21,7,14,97
+commercial-residential,商业→住宅,15,365,0.3186,0.0005,66,68,14,31,186
+office-residential,办公→住宅,15,278,0.4257,0.0005,64,64,2,11,137
+commercial-office,商业→办公,25,170,0.1928,0.0005,35,23,9,16,87
+commercial-residential,商业→住宅,25,365,0.3046,0.0005,89,79,19,36,142
+office-residential,办公→住宅,25,278,0.3852,0.0005,84,71,5,15,103

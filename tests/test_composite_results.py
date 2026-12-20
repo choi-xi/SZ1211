@@ -56,11 +56,15 @@ def main():
     s3 = [r for r in sweat["sweep"] if r["n"] == 3][0]
     check(s1["cells"] == {"commercial": 526, "office": 439, "residential": 1431} and s1["common"] == 125,
           f"n=1 sample counts {s1['cells']} common={s1['common']}")
-    check(abs(s1["moran"]["commercial"]["I"] - 0.222) < 0.002 and abs(s1["moran"]["office"]["I"] - 0.568) < 0.002
-          and abs(s1["moran"]["residential"]["I"] - 0.561) < 0.002 and s1["moran"]["commercial"]["p"] < 0.001,
-          "n=1 Moran .222/.568/.561 all significant")
+    check(abs(s1["moran"]["commercial"]["I"] - 0.196) < 0.002 and abs(s1["moran"]["office"]["I"] - 0.540) < 0.002
+          and abs(s1["moran"]["residential"]["I"] - 0.527) < 0.002 and s1["moran"]["commercial"]["p"] < 0.001,
+          "n=1 Moran k=15 .196/.540/.527 all significant")
     check(s3["cells"] == {"commercial": 57, "office": 51, "residential": 389} and s3["moran"]["commercial"]["p"] > 0.05,
           "n=3 optional comparison retains commercial non-significance")
+    sm = json.loads((COMP / "summary.json").read_text(encoding="utf-8"))
+    check(sm["core"]["grid_gi_k15"]["commercial"]["hot"] == 61 and sm["core"]["grid_gi_k15"]["office"]["hot"] == 110
+          and sm["core"]["grid_gi_k15"]["residential"]["hot"] == 308,
+          "grid Gi* k=15 hot counts 61/110/308")
     check(any("7 天" in f for f in d["findings"]), "7-day signal finding present")
     check(any(i["path"] == "figs/signal_hour_rho.png" for i in ui.get("featured_images", [])),
           "7-day signal featured figure configured")

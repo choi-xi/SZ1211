@@ -1,6 +1,6 @@
 {
   "title": "深圳市三类租金统一 500 m 格网综合分析与人口—土地背景",
-  "generated_at": "2026-12-20 00:38:49",
+  "generated_at": "2026-12-20 15:08:33",
   "status": "local_ready_not_pushed",
   "unified_grid": {
     "crs": "EPSG:32650",
@@ -25,7 +25,8 @@
       "grid_origin": "E0=N0=0; i=floor(E/500), j=floor(N/500)",
       "unique_location_rule": "同一经纬度(6位小数)归并为1个位置，value=位置租金中位数；商业779/办公678/住宅3082",
       "hotspot": "点级 Getis-Ord Gi*，KNN k=15（含自身，二元权重，行标准化），双侧正态 p，BH-FDR q<0.05；格内≥1显著热点=热点格",
-      "moran": "全部有样本格(n>=1)，KNN k=8（不含自身，行标准化），9999次单侧置换，随机种子1211",
+      "moran": "全部有样本格(n>=1)，KNN k=15 为主（不含自身，行标准化；k=8/12/25 为邻域敏感性），9999次单侧置换，随机种子1211",
+      "moran_primary_k": 15,
       "centers": "500m有样本格的中位租金加权重心；标准差椭圆为1σ",
       "correlation": "500m 双类型均有样本格(n>=1) 的 Spearman 秩相关；1000m 与 n>=2/3 为敏感性"
     },
@@ -56,9 +57,69 @@
       },
       {
         "scale_m": 250,
+        "rent_type": "commercial",
+        "k": 12,
+        "I": 0.17795724273818778,
+        "E_I": -0.0015174506828528073,
+        "p_perm": 0.0001,
+        "n": 660,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "commercial",
+        "k": 15,
+        "I": 0.17379283217678657,
+        "E_I": -0.0015174506828528073,
+        "p_perm": 0.0001,
+        "n": 660,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "commercial",
+        "k": 25,
+        "I": 0.15835605258606383,
+        "E_I": -0.0015174506828528073,
+        "p_perm": 0.0001,
+        "n": 660,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
         "rent_type": "office",
         "k": 8,
         "I": 0.5835025194296105,
+        "E_I": -0.0017513134851138354,
+        "p_perm": 0.0001,
+        "n": 572,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "office",
+        "k": 12,
+        "I": 0.5645848317027016,
+        "E_I": -0.0017513134851138354,
+        "p_perm": 0.0001,
+        "n": 572,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "office",
+        "k": 15,
+        "I": 0.5590567863015807,
+        "E_I": -0.0017513134851138354,
+        "p_perm": 0.0001,
+        "n": 572,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "office",
+        "k": 25,
+        "I": 0.5311789069118149,
         "E_I": -0.0017513134851138354,
         "p_perm": 0.0001,
         "n": 572,
@@ -75,13 +136,33 @@
         "permutations": 9999
       },
       {
-        "scale_m": 500,
-        "rent_type": "commercial",
-        "k": 6,
-        "I": 0.23237541159917338,
-        "E_I": -0.0019047619047619048,
+        "scale_m": 250,
+        "rent_type": "residential",
+        "k": 12,
+        "I": 0.5336131477993181,
+        "E_I": -0.00043010752688172043,
         "p_perm": 0.0001,
-        "n": 526,
+        "n": 2326,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "residential",
+        "k": 15,
+        "I": 0.5203683075101335,
+        "E_I": -0.00043010752688172043,
+        "p_perm": 0.0001,
+        "n": 2326,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 250,
+        "rent_type": "residential",
+        "k": 25,
+        "I": 0.49478167306182264,
+        "E_I": -0.00043010752688172043,
+        "p_perm": 0.0001,
+        "n": 2326,
         "permutations": 9999
       },
       {
@@ -106,12 +187,22 @@
       },
       {
         "scale_m": 500,
-        "rent_type": "office",
-        "k": 6,
-        "I": 0.5766549037597984,
-        "E_I": -0.00228310502283105,
+        "rent_type": "commercial",
+        "k": 15,
+        "I": 0.19573452712891662,
+        "E_I": -0.0019047619047619048,
         "p_perm": 0.0001,
-        "n": 439,
+        "n": 526,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "commercial",
+        "k": 25,
+        "I": 0.17535242937169496,
+        "E_I": -0.0019047619047619048,
+        "p_perm": 0.0001,
+        "n": 526,
         "permutations": 9999
       },
       {
@@ -136,12 +227,22 @@
       },
       {
         "scale_m": 500,
-        "rent_type": "residential",
-        "k": 6,
-        "I": 0.5706656079378764,
-        "E_I": -0.0006993006993006993,
+        "rent_type": "office",
+        "k": 15,
+        "I": 0.5397905958212154,
+        "E_I": -0.00228310502283105,
         "p_perm": 0.0001,
-        "n": 1431,
+        "n": 439,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "office",
+        "k": 25,
+        "I": 0.527675147721916,
+        "E_I": -0.00228310502283105,
+        "p_perm": 0.0001,
+        "n": 439,
         "permutations": 9999
       },
       {
@@ -165,10 +266,60 @@
         "permutations": 9999
       },
       {
+        "scale_m": 500,
+        "rent_type": "residential",
+        "k": 15,
+        "I": 0.5270895893539649,
+        "E_I": -0.0006993006993006993,
+        "p_perm": 0.0001,
+        "n": 1431,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 500,
+        "rent_type": "residential",
+        "k": 25,
+        "I": 0.5108147958914468,
+        "E_I": -0.0006993006993006993,
+        "p_perm": 0.0001,
+        "n": 1431,
+        "permutations": 9999
+      },
+      {
         "scale_m": 1000,
         "rent_type": "commercial",
         "k": 8,
         "I": 0.24115104982840596,
+        "E_I": -0.002976190476190476,
+        "p_perm": 0.0001,
+        "n": 337,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "commercial",
+        "k": 12,
+        "I": 0.20752340337621092,
+        "E_I": -0.002976190476190476,
+        "p_perm": 0.0001,
+        "n": 337,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "commercial",
+        "k": 15,
+        "I": 0.19524671312010058,
+        "E_I": -0.002976190476190476,
+        "p_perm": 0.0001,
+        "n": 337,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "commercial",
+        "k": 25,
+        "I": 0.1840625279962611,
         "E_I": -0.002976190476190476,
         "p_perm": 0.0001,
         "n": 337,
@@ -186,9 +337,69 @@
       },
       {
         "scale_m": 1000,
+        "rent_type": "office",
+        "k": 12,
+        "I": 0.6136016261695024,
+        "E_I": -0.0035087719298245615,
+        "p_perm": 0.0001,
+        "n": 286,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "office",
+        "k": 15,
+        "I": 0.5932253785473528,
+        "E_I": -0.0035087719298245615,
+        "p_perm": 0.0001,
+        "n": 286,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "office",
+        "k": 25,
+        "I": 0.564285619891832,
+        "E_I": -0.0035087719298245615,
+        "p_perm": 0.0001,
+        "n": 286,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
         "rent_type": "residential",
         "k": 8,
         "I": 0.5885109491813932,
+        "E_I": -0.0014727540500736377,
+        "p_perm": 0.0001,
+        "n": 680,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "residential",
+        "k": 12,
+        "I": 0.5700751323825662,
+        "E_I": -0.0014727540500736377,
+        "p_perm": 0.0001,
+        "n": 680,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "residential",
+        "k": 15,
+        "I": 0.5631173246975966,
+        "E_I": -0.0014727540500736377,
+        "p_perm": 0.0001,
+        "n": 680,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 1000,
+        "rent_type": "residential",
+        "k": 25,
+        "I": 0.5405695879261317,
         "E_I": -0.0014727540500736377,
         "p_perm": 0.0001,
         "n": 680,
@@ -206,6 +417,36 @@
       },
       {
         "scale_m": 2000,
+        "rent_type": "commercial",
+        "k": 12,
+        "I": 0.20439269745282992,
+        "E_I": -0.00558659217877095,
+        "p_perm": 0.0001,
+        "n": 180,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "commercial",
+        "k": 15,
+        "I": 0.19638961017573786,
+        "E_I": -0.00558659217877095,
+        "p_perm": 0.0001,
+        "n": 180,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "commercial",
+        "k": 25,
+        "I": 0.19481037132377707,
+        "E_I": -0.00558659217877095,
+        "p_perm": 0.0001,
+        "n": 180,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
         "rent_type": "office",
         "k": 8,
         "I": 0.6674617356828889,
@@ -216,9 +457,69 @@
       },
       {
         "scale_m": 2000,
+        "rent_type": "office",
+        "k": 12,
+        "I": 0.6496071590630482,
+        "E_I": -0.006493506493506494,
+        "p_perm": 0.0001,
+        "n": 155,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "office",
+        "k": 15,
+        "I": 0.6381721082957155,
+        "E_I": -0.006493506493506494,
+        "p_perm": 0.0001,
+        "n": 155,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "office",
+        "k": 25,
+        "I": 0.5592771800195502,
+        "E_I": -0.006493506493506494,
+        "p_perm": 0.0001,
+        "n": 155,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
         "rent_type": "residential",
         "k": 8,
         "I": 0.5979773014933953,
+        "E_I": -0.003436426116838488,
+        "p_perm": 0.0001,
+        "n": 292,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "residential",
+        "k": 12,
+        "I": 0.5728506380893378,
+        "E_I": -0.003436426116838488,
+        "p_perm": 0.0001,
+        "n": 292,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "residential",
+        "k": 15,
+        "I": 0.5651310239929757,
+        "E_I": -0.003436426116838488,
+        "p_perm": 0.0001,
+        "n": 292,
+        "permutations": 9999
+      },
+      {
+        "scale_m": 2000,
+        "rent_type": "residential",
+        "k": 25,
+        "I": 0.5268175294096615,
         "E_I": -0.003436426116838488,
         "p_perm": 0.0001,
         "n": 292,
@@ -256,23 +557,24 @@
         "cold": 459
       }
     },
-    "grid_gi_k8": {
+    "grid_gi_k15": {
       "commercial": {
         "n": 526,
-        "hot": 21,
-        "cold": 0
+        "hot": 61,
+        "cold": 33
       },
       "office": {
         "n": 439,
-        "hot": 82,
-        "cold": 107
+        "hot": 110,
+        "cold": 129
       },
       "residential": {
         "n": 1431,
-        "hot": 180,
-        "cold": 50
+        "hot": 308,
+        "cold": 412
       }
     },
+    "grid_gi_primary_k": 15,
     "overlap": [
       {
         "pair": "commercial-office",
@@ -1551,11 +1853,13 @@
       ]
     },
     "bivariate_lisa": {
-      "method": "500m两类共同样本格(n>=1)，x/y分别取本类格中位租金百分位；KNN k=8(不含自身，行标准化)；I=z_x*(W z_y)；999次置换y，双侧p，BH q<0.05；探索性",
+      "method": "500m两类共同样本格(n>=1)，x/y分别取本类格中位租金百分位；KNN k=15 为主(不含自身，行标准化；k=8/12/25 为邻域敏感性)；I=z_x*(W z_y)；999次置换y，双侧p，BH q<0.05；探索性",
+      "primary_k": 15,
       "summary": [
         {
           "pair": "commercial-office",
           "label": "商业→办公",
+          "k": 8,
           "n": 170,
           "global_bivariate_I": 0.2554,
           "p_perm_global": 0.0005,
@@ -1568,6 +1872,7 @@
         {
           "pair": "commercial-residential",
           "label": "商业→住宅",
+          "k": 8,
           "n": 365,
           "global_bivariate_I": 0.3243,
           "p_perm_global": 0.0005,
@@ -1580,6 +1885,7 @@
         {
           "pair": "office-residential",
           "label": "办公→住宅",
+          "k": 8,
           "n": 278,
           "global_bivariate_I": 0.4394,
           "p_perm_global": 0.0005,
@@ -1588,6 +1894,123 @@
           "n_HL": 0,
           "n_LH": 6,
           "n_not_sig": 214
+        },
+        {
+          "pair": "commercial-office",
+          "label": "商业→办公",
+          "k": 12,
+          "n": 170,
+          "global_bivariate_I": 0.2292,
+          "p_perm_global": 0.0005,
+          "n_HH": 25,
+          "n_LL": 24,
+          "n_HL": 9,
+          "n_LH": 11,
+          "n_not_sig": 101
+        },
+        {
+          "pair": "commercial-residential",
+          "label": "商业→住宅",
+          "k": 12,
+          "n": 365,
+          "global_bivariate_I": 0.32,
+          "p_perm_global": 0.0005,
+          "n_HH": 60,
+          "n_LL": 66,
+          "n_HL": 12,
+          "n_LH": 27,
+          "n_not_sig": 200
+        },
+        {
+          "pair": "office-residential",
+          "label": "办公→住宅",
+          "k": 12,
+          "n": 278,
+          "global_bivariate_I": 0.4354,
+          "p_perm_global": 0.0005,
+          "n_HH": 45,
+          "n_LL": 45,
+          "n_HL": 2,
+          "n_LH": 9,
+          "n_not_sig": 177
+        },
+        {
+          "pair": "commercial-office",
+          "label": "商业→办公",
+          "k": 15,
+          "n": 170,
+          "global_bivariate_I": 0.2252,
+          "p_perm_global": 0.0005,
+          "n_HH": 31,
+          "n_LL": 21,
+          "n_HL": 7,
+          "n_LH": 14,
+          "n_not_sig": 97
+        },
+        {
+          "pair": "commercial-residential",
+          "label": "商业→住宅",
+          "k": 15,
+          "n": 365,
+          "global_bivariate_I": 0.3186,
+          "p_perm_global": 0.0005,
+          "n_HH": 66,
+          "n_LL": 68,
+          "n_HL": 14,
+          "n_LH": 31,
+          "n_not_sig": 186
+        },
+        {
+          "pair": "office-residential",
+          "label": "办公→住宅",
+          "k": 15,
+          "n": 278,
+          "global_bivariate_I": 0.4257,
+          "p_perm_global": 0.0005,
+          "n_HH": 64,
+          "n_LL": 64,
+          "n_HL": 2,
+          "n_LH": 11,
+          "n_not_sig": 137
+        },
+        {
+          "pair": "commercial-office",
+          "label": "商业→办公",
+          "k": 25,
+          "n": 170,
+          "global_bivariate_I": 0.1928,
+          "p_perm_global": 0.0005,
+          "n_HH": 35,
+          "n_LL": 23,
+          "n_HL": 9,
+          "n_LH": 16,
+          "n_not_sig": 87
+        },
+        {
+          "pair": "commercial-residential",
+          "label": "商业→住宅",
+          "k": 25,
+          "n": 365,
+          "global_bivariate_I": 0.3046,
+          "p_perm_global": 0.0005,
+          "n_HH": 89,
+          "n_LL": 79,
+          "n_HL": 19,
+          "n_LH": 36,
+          "n_not_sig": 142
+        },
+        {
+          "pair": "office-residential",
+          "label": "办公→住宅",
+          "k": 25,
+          "n": 278,
+          "global_bivariate_I": 0.3852,
+          "p_perm_global": 0.0005,
+          "n_HH": 84,
+          "n_LL": 71,
+          "n_HL": 5,
+          "n_LH": 15,
+          "n_not_sig": 103
         }
       ]
     },
@@ -2913,7 +3336,7 @@
       "id": "H1",
       "claim": "三类租金均显著正相关；商业、办公集聚高于住宅",
       "verdict": "部分支持",
-      "evidence": "全部有样本格 n≥1：250–2000m 三类均显著；排序办公>住宅>商业（500m .568/.561/.222）；办公>住宅成立，商业最低"
+      "evidence": "全部有样本格 n≥1，主 k=15：250–2000m 三类均显著；排序办公>住宅>商业（500m .540/.527/.196；1km .593/.563/.195）；办公>住宅成立，商业最低"
     },
     {
       "id": "H2",
@@ -2942,7 +3365,7 @@
     "POI 2024、AOI 2022、地铁/公交/道路 2025、土地 1980—2023、出让金 1999—2022 与租金时点错配；含规划地铁站。",
     "Moran/Gi*/Jaccard 对尺度、邻域与样本覆盖敏感；热点重叠与相关均为空间关联，不是因果。",
     "统一的是 500 m 格网，不是 KDE 带宽：各类型按 30 次重复 5 折 CV 的租金加权对数密度独立选优，采用商铺 1,020 m、办公 1,020 m、住宅 800 m；CV 平台较平（960–1,020 m 差<0.002），bootstrap 峰值同区率 0.625–0.800；KDE 无 p 值，不是热点。",
-    "n 是平台可选门槛（默认 1=全部有样本格）；n=2 时 500m Moran 为 .231/.575/.571，n=3 时降至 .024/.345/.580，n≥4 商业/办公格数≤30、估计不稳。本稿主结论一律用 n=1。",
+    "n 是平台可选门槛（默认 1=全部有样本格）；全局 Moran 为 KNN k=15；n=2 时 500m Moran 为 .186/.502/.554，n=3 时降至 .016/.223/.546，n≥4 商业/办公格数≤30、估计不稳。本稿主结论一律用 n=1、k=15。",
     "7 天时序聚类只使用 24h 活动份额（k=4）；1 km 分地类的活动—租金相关样本有限（持续非建设用地 n=22/111），周末只有 2 天，均为探索性证据。"
   ]
 }

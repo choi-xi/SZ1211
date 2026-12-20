@@ -5,16 +5,23 @@ commercial,2023,rent_mean,175.8409,元/㎡·月,全部有样本格中位租金�
 commercial,2023,cell_median_of_medians,150.0,元/㎡·月,全部有样本格中位租金的中位数（n≥1）
 commercial,2023,cells_any_500m,526.0,格,500m EPSG:32650 有样本格
 commercial,2023,cells_n3_500m,57.0,格,平台可选门槛 n>=3（仅对照，不是主样本）
-commercial,2023,moran_I_500m_k8,0.2221,I,全局 Moran's I，KNN k=8，9999 置换
-commercial,2023,moran_p_500m_k8,0.0001,p,单侧置换 p
-commercial,2023,moran_I_1000m_k8,0.2412,I,全局 Moran's I，KNN k=8，9999 置换
-commercial,2023,moran_p_1000m_k8,0.0001,p,单侧置换 p
+commercial,2023,moran_I_250m_k15,0.1738,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+commercial,2023,moran_p_250m_k15,0.0001,p,单侧置换 p
+commercial,2023,moran_I_500m_k15,0.1957,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+commercial,2023,moran_p_500m_k15,0.0001,p,单侧置换 p
+commercial,2023,moran_I_1000m_k15,0.1952,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+commercial,2023,moran_p_1000m_k15,0.0001,p,单侧置换 p
+commercial,2023,moran_I_2000m_k15,0.1964,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+commercial,2023,moran_p_2000m_k15,0.0001,p,单侧置换 p
+commercial,2023,moran_I_500m_k8,0.2221,I,500m Moran 邻域敏感性 k=8，9999 置换
+commercial,2023,moran_I_500m_k12,0.2069,I,500m Moran 邻域敏感性 k=12，9999 置换
+commercial,2023,moran_I_500m_k25,0.1754,I,500m Moran 邻域敏感性 k=25，9999 置换
 commercial,2023,hot_points_q05,101.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
 commercial,2023,cold_points_q05,17.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
 commercial,2023,hot_cells_500m,47.0,格,格内>=1显著热点（点级）
 commercial,2023,cold_cells_500m,13.0,格,格内>=1显著冷点（点级）
-commercial,2023,grid_gi_hot_k8,21.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
-commercial,2023,grid_gi_cold_k8,0.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
+commercial,2023,grid_gi_hot_k15,61.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+commercial,2023,grid_gi_cold_k15,33.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
 commercial,2023,center_lng,114.0087,度,500m格中位租金加权重心 WGS84
 commercial,2023,center_lat,22.5961,度,500m格中位租金加权重心 WGS84
 commercial,2023,sde_area_1sd_km2,281.7343,km²,1σ标准差椭圆面积
@@ -26,16 +33,23 @@ office,2024,rent_mean,55.8577,元/㎡·月,全部有样本格中位租金的均�
 office,2024,cell_median_of_medians,51.45,元/㎡·月,全部有样本格中位租金的中位数（n≥1）
 office,2024,cells_any_500m,439.0,格,500m EPSG:32650 有样本格
 office,2024,cells_n3_500m,51.0,格,平台可选门槛 n>=3（仅对照，不是主样本）
-office,2024,moran_I_500m_k8,0.5677,I,全局 Moran's I，KNN k=8，9999 置换
-office,2024,moran_p_500m_k8,0.0001,p,单侧置换 p
-office,2024,moran_I_1000m_k8,0.6247,I,全局 Moran's I，KNN k=8，9999 置换
-office,2024,moran_p_1000m_k8,0.0001,p,单侧置换 p
+office,2024,moran_I_250m_k15,0.5591,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+office,2024,moran_p_250m_k15,0.0001,p,单侧置换 p
+office,2024,moran_I_500m_k15,0.5398,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+office,2024,moran_p_500m_k15,0.0001,p,单侧置换 p
+office,2024,moran_I_1000m_k15,0.5932,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+office,2024,moran_p_1000m_k15,0.0001,p,单侧置换 p
+office,2024,moran_I_2000m_k15,0.6382,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+office,2024,moran_p_2000m_k15,0.0001,p,单侧置换 p
+office,2024,moran_I_500m_k8,0.5677,I,500m Moran 邻域敏感性 k=8，9999 置换
+office,2024,moran_I_500m_k12,0.5517,I,500m Moran 邻域敏感性 k=12，9999 置换
+office,2024,moran_I_500m_k25,0.5277,I,500m Moran 邻域敏感性 k=25，9999 置换
 office,2024,hot_points_q05,151.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
 office,2024,cold_points_q05,195.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
 office,2024,hot_cells_500m,86.0,格,格内>=1显著热点（点级）
 office,2024,cold_cells_500m,140.0,格,格内>=1显著冷点（点级）
-office,2024,grid_gi_hot_k8,82.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
-office,2024,grid_gi_cold_k8,107.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
+office,2024,grid_gi_hot_k15,110.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+office,2024,grid_gi_cold_k15,129.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
 office,2024,center_lng,113.9999,度,500m格中位租金加权重心 WGS84
 office,2024,center_lat,22.5879,度,500m格中位租金加权重心 WGS84
 office,2024,sde_area_1sd_km2,243.0233,km²,1σ标准差椭圆面积
@@ -47,16 +61,23 @@ residential,2025,rent_mean,66.4826,元/㎡·月,全部有样本格中位租金�
 residential,2025,cell_median_of_medians,58.0,元/㎡·月,全部有样本格中位租金的中位数（n≥1）
 residential,2025,cells_any_500m,1431.0,格,500m EPSG:32650 有样本格
 residential,2025,cells_n3_500m,389.0,格,平台可选门槛 n>=3（仅对照，不是主样本）
-residential,2025,moran_I_500m_k8,0.5612,I,全局 Moran's I，KNN k=8，9999 置换
-residential,2025,moran_p_500m_k8,0.0001,p,单侧置换 p
-residential,2025,moran_I_1000m_k8,0.5885,I,全局 Moran's I，KNN k=8，9999 置换
-residential,2025,moran_p_1000m_k8,0.0001,p,单侧置换 p
+residential,2025,moran_I_250m_k15,0.5204,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+residential,2025,moran_p_250m_k15,0.0001,p,单侧置换 p
+residential,2025,moran_I_500m_k15,0.5271,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+residential,2025,moran_p_500m_k15,0.0001,p,单侧置换 p
+residential,2025,moran_I_1000m_k15,0.5631,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+residential,2025,moran_p_1000m_k15,0.0001,p,单侧置换 p
+residential,2025,moran_I_2000m_k15,0.5651,I,全局 Moran's I，主口径 KNN k=15，9999 置换
+residential,2025,moran_p_2000m_k15,0.0001,p,单侧置换 p
+residential,2025,moran_I_500m_k8,0.5612,I,500m Moran 邻域敏感性 k=8，9999 置换
+residential,2025,moran_I_500m_k12,0.5384,I,500m Moran 邻域敏感性 k=12，9999 置换
+residential,2025,moran_I_500m_k25,0.5108,I,500m Moran 邻域敏感性 k=25，9999 置换
 residential,2025,hot_points_q05,575.0,个,点级 Gi* KNN k=15，BH q<0.05，z>0
 residential,2025,cold_points_q05,690.0,个,点级 Gi* KNN k=15，BH q<0.05，z<0
 residential,2025,hot_cells_500m,271.0,格,格内>=1显著热点（点级）
 residential,2025,cold_cells_500m,459.0,格,格内>=1显著冷点（点级）
-residential,2025,grid_gi_hot_k8,180.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
-residential,2025,grid_gi_cold_k8,50.0,格,格级 Gi* n>=1，k=8，BH q<0.05（敏感性）
+residential,2025,grid_gi_hot_k15,308.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
+residential,2025,grid_gi_cold_k15,412.0,格,格级 Gi* n>=1，主 k=15，BH q<0.05（同 k 聚合敏感性）
 residential,2025,center_lng,114.0299,度,500m格中位租金加权重心 WGS84
 residential,2025,center_lat,22.5991,度,500m格中位租金加权重心 WGS84
 residential,2025,sde_area_1sd_km2,344.4058,km²,1σ标准差椭圆面积
@@ -68,21 +89,21 @@ pair:commercial-office,multi,hotspot_lift,5.9159,倍,观测交集/期望交集
 pair:commercial-office,multi,hotspot_perm_p,0.0001,p,9999 次置换
 pair:commercial-office,multi,spearman_500m_common_n1,0.2866,rho,n=170
 pair:commercial-office,multi,spearman_1000m_common_n3,0.4116,rho,n=34
-pair:commercial-office,multi,bivariate_global_I,0.2554,I,双变量局部 LISA 全局统计量
+pair:commercial-office,multi,bivariate_global_I,0.2252,I,双变量局部 LISA 全局统计量（主 k=15）
 pair:commercial-residential,multi,hotspot_jaccard_500m,0.053,index,热点格 Jaccard；9999 随机置换
 pair:commercial-residential,multi,hotspot_jaccard_expected,0.024,index,随机期望 Jaccard
 pair:commercial-residential,multi,hotspot_lift,2.1456,倍,观测交集/期望交集
 pair:commercial-residential,multi,hotspot_perm_p,0.0015,p,9999 次置换
 pair:commercial-residential,multi,spearman_500m_common_n1,0.314,rho,n=365
 pair:commercial-residential,multi,spearman_1000m_common_n3,0.3747,rho,n=80
-pair:commercial-residential,multi,bivariate_global_I,0.3243,I,双变量局部 LISA 全局统计量
+pair:commercial-residential,multi,bivariate_global_I,0.3186,I,双变量局部 LISA 全局统计量（主 k=15）
 pair:office-residential,multi,hotspot_jaccard_500m,0.1262,index,热点格 Jaccard；9999 随机置换
 pair:office-residential,multi,hotspot_jaccard_expected,0.0397,index,随机期望 Jaccard
 pair:office-residential,multi,hotspot_lift,2.9314,倍,观测交集/期望交集
 pair:office-residential,multi,hotspot_perm_p,0.0001,p,9999 次置换
 pair:office-residential,multi,spearman_500m_common_n1,0.496,rho,n=278
 pair:office-residential,multi,spearman_1000m_common_n3,0.6916,rho,n=62
-pair:office-residential,multi,bivariate_global_I,0.4394,I,双变量局部 LISA 全局统计量
+pair:office-residential,multi,bivariate_global_I,0.4257,I,双变量局部 LISA 全局统计量（主 k=15）
 commercial,2024,top20_activity_coverage_of_hotspots_pct,66.0,%,日间活动前20%格覆盖热点格比例
 commercial,2024,activity_hotspot_lift,3.29,倍,高活动格热点率 / 全部格热点率
 office,2024,top20_activity_coverage_of_hotspots_pct,64.0,%,日间活动前20%格覆盖热点格比例

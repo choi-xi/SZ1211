@@ -51,12 +51,14 @@
       25
     ],
     "grid_gi": {
-      "unit": "500m all sample cells n>=1 (platform n optional)",
+      "unit": "500m all sample cells n>=1; primary k=15 (same k as point Gi*)",
       "k": [
-        6,
         8,
-        12
+        12,
+        15,
+        25
       ],
+      "primary_k": 15,
       "self_weight": true,
       "p": "two-sided normal",
       "fdr": "BH",
@@ -64,8 +66,8 @@
     }
   },
   "global_moran": {
-    "unit": "500m all sample cells (n>=1); platform n optional (default 1)",
-    "k": 8,
+    "unit": "500m all sample cells (n>=1); primary k=15; platform n optional (default 1)",
+    "k": 15,
     "self_weight": false,
     "weights": "binary, row-standardised",
     "permutations": 9999,
@@ -77,10 +79,10 @@
       1000,
       2000
     ],
-    "sensitivity_k_at_500m": [
-      6,
+    "sensitivity_k": [
       8,
-      12
+      12,
+      25
     ]
   },
   "hotspot_overlap": {
@@ -212,7 +214,12 @@
   },
   "bivariate_lisa": {
     "unit": "500m pairwise common cells n>=1",
-    "k": 8,
+    "k": 15,
+    "sensitivity_k": [
+      8,
+      12,
+      25
+    ],
     "self_weight": false,
     "weights": "binary, row-standardised",
     "statistic": "I_i = z_x,i * (W z_y)_i",

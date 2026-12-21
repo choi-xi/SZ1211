@@ -918,6 +918,79 @@ function chart(rows,key,label,selectedYear,color="#73e9ee",unit="",interactive=f
     const valLabel=sel?(()=>{const px=x(sel.year),py=y(sel[key]);const lx=Math.min(Math.max(px,L+30),W-R-30),ly=py-8<T+11?py+17:py-8;return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#eef7f8">${sel.year} · ${esc(num(sel[key],sel[key]>=1000?0:1))}${esc(unit)}</text>`})():"";
     return `<div class="chart" ${interactive?'data-chart-interactive="1"':""}><div class="chart-title">${esc(label)} ${esc(unit)}${interactive?'<small class="muted">（点击柱区查看该年）</small>':""}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}<path d="${d}" stroke="${color}" stroke-width="2" fill="none" stroke-linejoin="round"/>${sel?`<line x1="${x(sel.year)}" x2="${x(sel.year)}" y1="${T}" y2="${H-B}" stroke="#819eaa" stroke-dasharray="3 3"/><circle cx="${x(sel.year)}" cy="${y(sel[key])}" r="4" fill="${color}"/>`:""}${valLabel}<text x="${L}" y="${H-4}" font-size="10" fill="#8faab9">${minX}</text><text x="${W-R}" y="${H-4}" font-size="10" fill="#8faab9" text-anchor="end">${maxX}</text>${picks}</svg></div>`
 }
+function marketLineSVG(series,selectedYear){
+    const rows=series.filter(r=>Number.isFinite(r.land_grant_100m_cny));
+    if(!rows.length)return '<p class="muted">暂无年度土地市场金额。</p>';
+    const W=520,H=190,L=46,R=16,T=18,B=30, max=Math.max(...rows.map(r=>Math.max(r.land_grant_100m_cny||0,r.moving_avg||0)))||1;
+    const x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
+    const line=key=>rows.filter(r=>Number.isFinite(r[key])).map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ');
+    const selected=rows.find(r=>r.year===selectedYear), yearLine=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#819eaa" stroke-dasharray="3 3"/>`:'';
+    const points=rows.filter(r=>Number.isFinite(r.moving_avg)).map(r=>`<circle cx="${x(r.year)}" cy="${y(r.moving_avg)}" r="2.5" fill="#73c9d8"><title>${r.year} · 后向三年均值 ${num(r.moving_avg,2)} 亿元</title></circle>`).join('');
+    const picks=rows.map(r=>`<rect data-market-year="${r.year}" x="${Math.max(L,x(r.year)-8)}" y="${T}" width="16" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`).join('');
+    const grid=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#385469"/><text x="${L-5}" y="${y(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-line-chart" role="img" aria-label="年度土地市场金额与三年后向移动平均"><rect width="${W}" height="${H}" fill="transparent"/>${grid}<path d="${line('land_grant_100m_cny')}" fill="none" stroke="#ef925f" stroke-width="2.2"/><path d="${line('moving_avg')}" fill="none" stroke="#73c9d8" stroke-width="2.2"/>${points}${yearLine}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text>${picks}</svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>年度土地市场金额（亿元）</span><span><i style="background:#73c9d8"></i>三年后向移动平均（亿元）</span></div>`;
+}
+function marketValue(v){const n=Number(v);return Number.isFinite(n)?n:null}
+function marketBarSVG(series,selectedYear){
+    const rows=series.map(r=>({...r,growth_pct:marketValue(r.growth_pct)})).filter(r=>r.growth_pct!==null);
+    if(!rows.length)return '<p class="muted">暂无年度同比增长数据。</p>';
+    const W=520,H=174,L=42,R=16,T=18,B=28, max=Math.max(...rows.map(r=>Math.abs(r.growth_pct)),1), range=max*1.12;
+    const x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), zero=T+range/(range*2)*(H-T-B), yy=v=>T+(range-v)/(range*2)*(H-T-B);
+    const step=(W-L-R)/(Math.max(rows.length-1,1)), bar=Math.max(3,Math.min(14,step*.62));
+    const bars=rows.map(r=>{const h=Math.abs(yy(r.growth_pct)-zero), top=Math.min(zero,yy(r.growth_pct));return `<rect class="market-bar" data-market-year="${r.year}" x="${(x(r.year)-bar/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bar.toFixed(1)}" height="${Math.max(1,h).toFixed(1)}" fill="${r.growth_pct>=0?'#ef925f':'#619fe1'}"><title>${r.year}年 · 同比 ${num(r.growth_pct,2)}%</title></rect>`}).join('');
+    const selected=rows.find(r=>r.year===selectedYear), marker=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[-1,0,1].map(f=>{const v=f*max;return `<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" stroke="#385469"/><text x="${L-5}" y="${yy(v)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(v,0)}%</text>`}).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-bar-chart" role="img" aria-label="年度土地市场金额同比增长率">${grid}<line x1="${L}" x2="${W-R}" y1="${zero}" y2="${zero}" stroke="#8aa4b2"/>${bars}${marker}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>正增长</span><span><i style="background:#619fe1"></i>负增长</span></div>`;
+}
+function marketPhaseSVG(phases){
+    if(!phases?.length)return '';
+    const max=Math.max(...phases.map(p=>p.mean),1), rows=phases.map((p,i)=>{const w=p.mean/max*240;return `<div class="market-phase-row"><span>${esc(p.label)}</span><div><i style="width:${w.toFixed(1)}%"></i></div><b>${num(p.mean,2)} 亿元/年</b></div>`}).join('');
+    const ratio=phases.length>1&&phases[0].mean?phases[1].mean/phases[0].mean:null;
+    return `${rows}${ratio?`<p class="market-multiple">候选节点之后阶段约为之前阶段的 <strong>${num(ratio,2)} 倍</strong></p>`:''}`;
+}
+function marketPhaseTable(phases){
+    if(!phases?.length)return '<p class="muted">暂无阶段统计数据。</p>';
+    return `<div class="market-table-wrap"><table class="market-table"><thead><tr><th>阶段</th><th>年份</th><th>样本数</th><th>年均金额（亿元）</th><th>中位数（亿元）</th><th>范围（亿元）</th></tr></thead><tbody>${phases.map(p=>`<tr><td>${esc(p.label||'阶段')}</td><td>${p.start_year??'—'}—${p.end_year??'—'}</td><td>${num(p.n,0)}</td><td>${num(p.mean,2)}</td><td>${num(p.median,2)}</td><td>${num(p.min,2)}—${num(p.max,2)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function marketIndexSVG(series,selectedYear){
+    const rows=series.filter(r=>marketValue(r.land_index)!==null||marketValue(r.gdp_index)!==null).map(r=>({...r,land_index:marketValue(r.land_index),gdp_index:marketValue(r.gdp_index)}));
+    if(!rows.length)return '<p class="muted">暂无统一基期指数数据。</p>';
+    const W=520,H=178,L=46,R=16,T=18,B=28, max=Math.max(...rows.flatMap(r=>[r.land_index,r.gdp_index].filter(v=>v!==null)),1), x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), yy=v=>T+(1-v/max)*(H-T-B), path=k=>rows.filter(r=>r[k]!==null).map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${yy(r[k]).toFixed(1)}`).join(' ');
+    const marker=rows.find(r=>r.year===selectedYear), line=marker?`<line x1="${x(marker.year)}" x2="${x(marker.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${yy(max*f)}" y2="${yy(max*f)}" stroke="#385469"/><text x="${L-5}" y="${yy(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-index-chart" role="img" aria-label="土地市场金额指数与GDP指数">${grid}<path d="${path('land_index')}" fill="none" stroke="#ef925f" stroke-width="2.2"/><path d="${path('gdp_index')}" fill="none" stroke="#73c9d8" stroke-width="2.2"/>${line}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>土地市场金额指数（1999=100）</span><span><i style="background:#73c9d8"></i>GDP指数（1999=100）</span></div>`;
+}
+function marketEconomySVG(records,selectedYear){
+    const rows=(records||[]).map(r=>({...r,primary_share_pct:marketValue(r.primary_share_pct),secondary_share_pct:marketValue(r.secondary_share_pct),tertiary_share_pct:marketValue(r.tertiary_share_pct)})).filter(r=>r.primary_share_pct!==null&&r.secondary_share_pct!==null&&r.tertiary_share_pct!==null);
+    if(!rows.length)return '<p class="muted">暂无完整三次产业结构数据。</p>';
+    const W=520,H=190,L=42,R=16,T=16,B=28,x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), y=v=>T+(1-v/100)*(H-T-B), bottom=rows.map(r=>`${x(r.year).toFixed(1)},${y(0).toFixed(1)}`).join(' ');
+    const area=(key,lower,color)=>{const top=rows.map(r=>`${x(r.year).toFixed(1)},${y(r[key]+lower(r)).toFixed(1)}`).join(' '), base=rows.slice().reverse().map(r=>`${x(r.year).toFixed(1)},${y(lower(r)).toFixed(1)}`).join(' ');return `<polygon points="${top} ${base}" fill="${color}" fill-opacity=".72"><title>${key}</title></polygon>`};
+    const p=area('primary_share_pct',()=>0,'#ef925f'),s=area('secondary_share_pct',r=>r.primary_share_pct,'#619fe1'),t=area('tertiary_share_pct',r=>r.primary_share_pct+r.secondary_share_pct,'#73c9d8');
+    const marker=rows.find(r=>r.year===selectedYear),line=marker?`<line x1="${x(marker.year)}" x2="${x(marker.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#385469"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end" font-size="9" fill="#92abbf">${v}%</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-area-chart" role="img" aria-label="三次产业结构堆叠面积图">${grid}${p}${s}${t}${line}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>第一产业</span><span><i style="background:#619fe1"></i>第二产业</span><span><i style="background:#73c9d8"></i>第三产业</span></div>`;
+}
+function marketGDPTrendSVG(records,selectedYear){
+    const rows=(records||[]).map(r=>({...r,gdp_100m_cny:marketValue(r.gdp_100m_cny)})).filter(r=>r.gdp_100m_cny!==null);
+    if(!rows.length)return '<p class="muted">暂无GDP年度趋势数据。</p>';
+    const W=520,H=178,L=46,R=16,T=18,B=28,max=Math.max(...rows.map(r=>r.gdp_100m_cny),1),x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R),yy=v=>T+(1-v/max)*(H-T-B),path=rows.map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${yy(r.gdp_100m_cny).toFixed(1)}`).join(' '),selected=rows.find(r=>r.year===selectedYear),marker=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/><circle cx="${x(selected.year)}" cy="${yy(selected.gdp_100m_cny)}" r="3.5" fill="#ef925f"><title>${selected.year}年 · GDP ${num(selected.gdp_100m_cny,2)}亿元</title></circle>`:'';
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-gdp-chart" role="img" aria-label="GDP年度趋势">${[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${yy(max*f)}" y2="${yy(max*f)}" stroke="#385469"/><text x="${L-5}" y="${yy(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('')}<path d="${path}" fill="none" stroke="#ef925f" stroke-width="2.2"/>${marker}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>GDP（亿元，当年价）</span></div>`;
+}
+function marketDashboardHTML(m,e,year,opts={}){
+    m=m||{};e=e||{};const series=m.series||[], phases=m.phases||[], l=series.find(r=>Number(r.year)===Number(year))||{}, records=e.records||[], rec=records.find(r=>Number(r.year)===Number(year))||{};
+    const first=series[0]?.year,last=series.at(-1)?.year, tabs=['trend','phase','economy'];
+    const links=opts.links||'';
+    return `<div class="market-dashboard"><div class="market-dashboard-tabs">${tabs.map((v,i)=>`<button type="button" class="${i?'':'active'}" data-market-tab="${v}">${['市场趋势','阶段比较','经济结构'][i]}</button>`).join('')}</div>
+      <div class="market-dashboard-pane" data-market-pane="trend"><div class="form"><label>统计年份<select id="market-year" class="market-year-select">${series.map(r=>`<option value="${r.year}" ${Number(r.year)===Number(year)?'selected':''}>${r.year}年</option>`).join('')}</select></label></div><div class="market-key-metrics">${metric('阶段变化候选年份',m.pivot_year!=null?m.pivot_year+' 年':'—','探索性候选节点')}${metric('最大年度同比增长率',num(m.pivot_growth_pct,2),'% · 研究整理值')}${metric('候选节点之前阶段年均金额',num(phases[0]?.mean,2),'亿元/年')}${metric('候选节点及之后阶段年均金额',num(phases[1]?.mean,2),'亿元/年')}</div><div class="chart market-chart"><div class="chart-title">年度土地市场金额与三年后向移动平均</div>${marketLineSVG(series,year)}</div><details class="market-fold"><summary>年度同比增长率</summary><div class="chart market-chart"><div class="chart-title">年度同比增长率（%）</div>${marketBarSVG(series,year)}</div></details></div>
+      <div class="market-dashboard-pane" data-market-pane="phase" hidden><h3>阶段年均金额比较</h3>${marketPhaseSVG(phases)}${marketPhaseTable(phases)}<p class="muted">${first??'—'}—${last??'—'} 年全市年度统计。候选节点用于描述阶段差异，不代表正式结构突变检验。</p><details class="market-fold"><summary>土地市场金额指数与GDP指数</summary><div class="chart market-chart"><div class="chart-title">统一基期指数（1999=100）</div>${marketIndexSVG(series,year)}</div></details></div>
+      <div class="market-dashboard-pane" data-market-pane="economy" hidden><h3>经济结构背景</h3><div class="metric-grid">${metric('地区生产总值',num(rec.gdp_100m_cny,2),'亿元 · 当年价')}${metric('常住人口',num(rec.resident_population_10k,2),'万人')}${metric('第二产业占比',num(rec.secondary_share_pct,2),'%')}${metric('第三产业占比',num(rec.tertiary_share_pct,2),'%')}</div><div class="chart market-chart"><div class="chart-title">三次产业结构（占GDP比重）</div>${marketEconomySVG(records,year)}</div><p class="muted">经济指标用于同期背景描述，不说明土地市场金额的因果来源。</p><details class="market-fold"><summary>GDP年度趋势</summary><div class="chart market-chart"><div class="chart-title">GDP年度趋势（亿元，当年价）</div>${marketGDPTrendSVG(records,year)}</div></details></div>
+      <details class="market-more"><summary>更多研究指标</summary><div class="metric-grid">${metric('土地市场金额指数',num(l.land_index,2),'1999=100')}${metric('GDP指数',num(l.gdp_index,2),'1999=100')}${metric('年度土地市场金额',num(l.land_grant_100m_cny,2),'亿元 · 名义金额')}${metric('同比增长',num(l.growth_pct,2),'%')}</div><div class="links">${links}</div></details></div>`;
+}
+function bindMarketDashboard(root,onYear){
+    root.querySelectorAll('[data-market-tab]').forEach(button=>button.onclick=()=>{root.querySelectorAll('[data-market-tab]').forEach(x=>x.classList.toggle('active',x===button));root.querySelectorAll('[data-market-pane]').forEach(p=>p.hidden=p.dataset.marketPane!==button.dataset.marketTab)});
+    root.querySelectorAll('.market-year-select').forEach(select=>select.onchange=()=>onYear(Number(select.value)));
+    root.querySelectorAll('[data-market-year]').forEach(rect=>rect.onclick=()=>onYear(Number(rect.dataset.marketYear)));
+}
 async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
     const view=historyView;const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",view==="trajectory"?"/api/research/centroids":null,false);if(!ok||idx!==selected||mode!=="history"||historyView!==view)return false;updateTimeline(selected);
@@ -929,11 +1002,10 @@ async function showHistory(){
     return true
 }
 function renderMarketPanel(){
-    const y=marketYear??catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    const lm=String(l?.review_flag||"").split(";"),yearIds=["L01",...["L03","L04","L05","L06","L07"].filter(id=>lm.includes(id))];
-    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地市场金额",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额",qm(yearIds.join(";"),y))}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价",qm("E01;E02;E03"))}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地市场金额",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}`;
-    $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
-    $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
+    const m=researchSummary.market,available=(m.series||[]).map(r=>Number(r.year)),requested=marketYear??catalog.years[idx],y=available.includes(Number(requested))?Number(requested):(available[0]??requested);
+    marketYear=y;
+    $("panel-content").innerHTML=marketDashboardHTML(m,{records:history.economy},y,{links:'<a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a>'});
+    bindMarketDashboard($("panel-content"),value=>{marketYear=value;renderMarketPanel();if(catalog.years.includes(value))linkMarketMap(value)});
     bindQm($("panel-content"));
 }
 async function showMarket(){
@@ -1271,10 +1343,7 @@ function renderMatrixPanel(){
     }
     $("matrix-query").onclick=load;load();
 }
-function marketResearchPanel(y){
-    const m=researchSummary.market;
-    return `<h3>土地市场阶段分析${qm("L05;L08")}</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 研究整理值口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均市场金额 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地市场金额三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地市场金额指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>`;
-}
+function marketResearchPanel(y){return marketDashboardHTML(researchSummary.market,{records:history.economy},y,{});}
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
 function groupTabs(id){return `<div class="research-tabs cq-module-tabs">${["composite","commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
 function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{

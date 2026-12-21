@@ -136,3 +136,31 @@ async function runGroupV7(){
     if(/计划|失效|确认/.test(msg)){v7Plan=null;if($('v7-plan'))$('v7-plan').innerHTML='';if(slot)slot.insertAdjacentHTML('beforeend',note('原研究计划已失效或不存在（可能因修改参数、超过有效期或服务重启）。请重新生成研究计划后再执行。'))}
   }finally{busy=false;controls.forEach(button=>button.disabled=false)}
 }
+
+async function renderMarketDetail(job,follow=false){
+  const box=$("v7-market-detail");if(!box)return;
+  try{
+    if(!v7MarketCache[job.run_id]){
+      const pair=await Promise.all([
+        api("/runs/"+job.run_id+"/market/summary.json"),
+        api("/runs/"+job.run_id+"/market/economy.json")]);
+      v7MarketCache[job.run_id]={m:pair[0],e:pair[1]};
+    }
+    const data=v7MarketCache[job.run_id],m=data.m,e=data.e,series=m.series||[];
+    const first=series[0]?.year,last=series.at(-1)?.year;
+    if(v7MarketYear===null||v7MarketYear<first||v7MarketYear>last)v7MarketYear=m.pivot_year;
+    const links='<a href="/runs/'+job.run_id+'/market/market_series.csv" download>年度指标CSV</a>'+
+      '<a href="/runs/'+job.run_id+'/market/market_stages.csv" download>阶段统计CSV</a>'+
+      '<a href="/runs/'+job.run_id+'/market/economy.json" download>经济指标JSON</a>'+
+      '<a href="/runs/'+job.run_id+'/market/summary.json" download>市场汇总JSON</a>'+
+      '<a href="/runs/'+job.run_id+'/archive.zip" download>完整成果包</a>';
+    box.innerHTML='<h3>土地市场研究成果</h3>'+marketDashboardHTML(m,e,v7MarketYear,{links});
+    bindMarketDashboard(box,value=>{
+      v7MarketYear=value;
+      renderMarketDetail(job,false);
+      if(catalog.years.includes(value))linkMarketMap(value);
+    });
+    bindQm(box);
+    if(follow)scrollLatestWorkflowContent(box.querySelector(".market-dashboard")||box);
+  }catch(err){box.innerHTML=note("市场成果读取失败："+errorHint(err))}
+}

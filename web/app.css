@@ -572,6 +572,43 @@ details.rent-advanced[open]>summary{margin-bottom:8px;color:#bfe3e6}
 #v7-market-detail .steps{margin:8px 0}
 #v7-market-detail .event{margin:5px 0;padding:4px 8px}
 
+/* 土地市场统一研究面板：一级导航与连续执行共用 */
+.market-dashboard{padding:0 12px 12px;min-width:0;overflow-wrap:anywhere}
+.market-dashboard-tabs{display:flex;gap:4px;padding:3px;border:1px solid var(--border-default);border-radius:9px;background:var(--bg-base);margin:0 -12px 12px;width:calc(100% + 24px);position:sticky;top:0;z-index:6;box-shadow:0 6px 12px -6px #06131ccc}
+.market-dashboard-tabs button{flex:1;height:auto;padding:7px 3px;border:0;background:transparent;border-radius:6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.market-dashboard-tabs button.active{background:var(--bg-active);color:var(--text-primary);border-color:transparent}
+.market-dashboard-tabs button:focus-visible,.market-fold summary:focus-visible,.market-year-select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.market-dashboard-pane{min-width:0}
+.market-dashboard-pane h3{font-size:15px;margin:0 0 8px}
+.market-dashboard-pane>.form{margin-bottom:8px}
+.market-dashboard .market-more{margin:12px 0 0}
+.market-dashboard .market-more>summary{font-size:12px;padding:7px 0;cursor:pointer}
+.market-dashboard .market-more[open]>summary{color:var(--text-primary)}
+#nav>button{font-size:14px}
+.market-dashboard-pane .form label{font-size:12px;display:flex;align-items:center;gap:8px}
+.market-dashboard-pane .market-year-select{height:34px;width:auto;min-width:112px;padding:5px 8px}
+.market-key-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.market-key-metrics .metric,.market-dashboard .metric{padding:8px;border-radius:8px;min-width:0}
+.market-key-metrics .metric strong,.market-dashboard .metric strong{font-size:23px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.market-key-metrics .metric small,.market-dashboard .metric small{font-size:12px;letter-spacing:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.market-key-metrics .metric em,.market-dashboard .metric em{font-size:11px;line-height:1.3}
+.market-chart{margin:0 0 10px;padding:7px;min-width:0}
+.market-chart .chart-title{font-size:12px;margin-bottom:3px}
+.market-chart svg{width:100%;height:auto;max-height:240px}
+.market-chart-legend{display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 3px 0;color:var(--text-secondary);font-size:10px}
+.market-chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.market-chart-legend i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.market-fold{margin:8px 0 12px;border:1px solid var(--border-default);border-radius:8px;background:color-mix(in srgb,var(--bg-card) 68%,transparent);padding:0 8px}
+.market-fold summary{cursor:pointer;padding:8px 2px;color:var(--text-secondary);font-size:12px;user-select:none}
+.market-fold[open] summary{color:var(--text-primary);border-bottom:1px solid var(--border-default);margin-bottom:8px}
+.market-phase-row{display:grid;grid-template-columns:118px minmax(60px,1fr) 108px;gap:8px;align-items:center;margin:8px 0;font-size:11px;min-width:0}
+.market-phase-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}
+.market-phase-row>div{height:10px;background:#102536;border-radius:5px;overflow:hidden}.market-phase-row i{display:block;height:100%;background:linear-gradient(90deg,#619fe1,#73c9d8);border-radius:5px}
+.market-phase-row b{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.market-multiple{margin:8px 0;color:var(--text-secondary);font-size:12px}.market-multiple strong{color:var(--cyan);font-size:15px}
+.market-table-wrap{overflow-x:auto;margin:8px 0}.market-table{width:100%;border-collapse:collapse;min-width:510px;font-size:11px}.market-table th,.market-table td{padding:6px 5px;text-align:right;border-bottom:1px solid var(--border-default);white-space:nowrap}.market-table th:first-child,.market-table td:first-child{text-align:left}.market-table th{color:var(--text-secondary);font-weight:500}.market-table td{font-variant-numeric:tabular-nums}
+@media(max-width:720px){.market-dashboard{padding:0 8px 10px}.market-dashboard-tabs{top:0;margin-left:-8px;margin-right:-8px;width:calc(100% + 16px)}.market-dashboard-tabs button{font-size:12px}.market-key-metrics{gap:6px}.market-key-metrics .metric strong,.market-dashboard .metric strong{font-size:20px}.market-phase-row{grid-template-columns:96px minmax(45px,1fr) 92px;gap:5px}.market-phase-row b{font-size:11px}.market-table{font-size:10px}}
+
 /* 连续执行（土地模块）：时间轴收起为 ◷ 图标后可手动点击展开/收起 */
 body[data-mode=workflow] #timeline{pointer-events:auto}
 body[data-mode=workflow] #timeline:not(.timeline-open-host){cursor:pointer}

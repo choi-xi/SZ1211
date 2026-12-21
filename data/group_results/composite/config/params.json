@@ -1,5 +1,5 @@
 {
-  "project": "深圳城市功能空间格局综合分析（成员1）",
+  "project": "深圳城市功能空间格局综合分析",
   "random_seed": 1211,
   "crs_analysis": "EPSG:32650",
   "crs_display": "EPSG:4326",

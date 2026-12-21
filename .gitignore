@@ -42,9 +42,14 @@ data/rent_results
 
 # 运行时产物：验收测试截图等，不入库
 docs/acceptance
-
 data/published_rent
+data/qa
 
 docs/reference
 # Local user-imported research datasets
 data/imported_rent/
+
+.v7_patch_backup
+
+backup_land_revision_20261215/
+backup_rent_regrade_20261219/

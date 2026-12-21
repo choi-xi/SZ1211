@@ -46,6 +46,132 @@ def find_job(rid):
         return job
     return None
 
+# ---------- 最近 5 次普通连续执行运行管理（P0-5） ----------
+RETENTION_FILE=ROOT/"data"/"runs_retention.json"
+CLEANUP_LOG=ROOT/"data"/"qa"/"runs_cleanup.log"
+KEEP_NORMAL=5
+REPARSE_ATTRIBUTE=0x400  # Windows 目录联接/符号链接的 reparse point 标记
+
+def _retention():
+    try:
+        d=json.loads(RETENTION_FILE.read_text(encoding="utf-8"))
+        return d if isinstance(d,dict) else {}
+    except Exception:
+        return {"auto_cleanup_enabled":False,"pinned":[]}
+
+def _save_retention(d):
+    RETENTION_FILE.parent.mkdir(parents=True,exist_ok=True)
+    r.dump(RETENTION_FILE,d)
+
+def _published_run_ids():
+    ids=set()
+    try:
+        for f in PUBLISHED.glob("*/publication.json"):
+            try:ids.add(json.loads(f.read_text(encoding="utf-8")).get("run_id"))
+            except Exception:pass
+    except Exception:pass
+    return ids
+
+def _referenced_run_ids():
+    """被其他运行作为迁移基准或来源引用的运行集合（扫描 job.json，规模小可接受）。"""
+    refs=set()
+    if RUNS.is_dir():
+        for d in RUNS.iterdir():
+            f=d/"job.json"
+            if not f.is_file():continue
+            try:
+                job=json.loads(f.read_text(encoding="utf-8"))
+                p=job.get("plan") or {}
+                approval=p.get("approval") if isinstance(p.get("approval"),dict) else {}
+                for src in ((p.get("migration") or {}).get("source_run_id"),approval.get("source_run_id"),job.get("transfer_from")):
+                    if src:refs.add(src)
+            except Exception:pass
+    return refs
+
+def _finished_epoch(job,d):
+    t=(job.get("approval") or {}).get("time") if isinstance(job.get("approval"),dict) else None
+    if t:
+        try:return __import__("datetime").datetime.fromisoformat(t).timestamp()
+        except Exception:pass
+    try:return d.stat().st_mtime
+    except Exception:return 0.0
+
+def _is_link(d):
+    try:
+        st=os.lstat(d)
+        return os.path.islink(d) or bool(getattr(st,"st_file_attributes",0)&REPARSE_ATTRIBUTE)
+    except OSError:
+        return True
+
+def runs_manage():
+    """运行清单与清理预览；只报告，不删除。"""
+    ret=_retention();pinned=set(ret.get("pinned",[]))
+    published=_published_run_ids();refs=_referenced_run_ids()
+    with LOCK:active={rid for rid,j in JOBS.items() if j.get("state")=="running"}
+    rows=[];finished=[]
+    if RUNS.is_dir():
+        for d in sorted(RUNS.iterdir(),key=lambda x:x.stat().st_mtime,reverse=True):
+            if not d.is_dir():continue
+            rid=d.name
+            legal=len(rid)==32 and all(c in "0123456789abcdef" for c in rid)
+            job=find_job(rid)
+            origin="agent" if (d/"chat_record.json").is_file() else ("migration" if ((job or {}).get("plan") or {}).get("migration") else "workflow")
+            reason=None
+            if not legal or job is None:reason="无有效运行记录（未能识别归属），不参与清理"
+            elif rid in active:reason="正在运行"
+            elif rid in pinned:reason="用户固定保留"
+            elif origin=="agent":reason="Agent 对话与工具运行证据"
+            elif rid in published:reason="已发布正式研究成果"
+            elif rid in refs:reason="被迁移或其他运行引用"
+            row={"run_id":rid,"state":(job or {}).get("state","unknown"),
+                 "pipeline":((job or {}).get("plan") or {}).get("pipeline"),
+                 "finished_at":_finished_epoch(job or {},d) if job else None,
+                 "pinned":rid in pinned,"origin":origin,"protected":bool(reason),"reason":reason}
+            rows.append(row)
+            if not reason and row["state"] in ("success","error"):finished.append(row)
+    finished.sort(key=lambda x:x["finished_at"] or 0,reverse=True)
+    deletable=finished[KEEP_NORMAL:]
+    return {"keep_normal":KEEP_NORMAL,"auto_cleanup_enabled":bool(ret.get("auto_cleanup_enabled")),
+            "rows":rows,"deletable":[x["run_id"] for x in deletable],
+            "finished_count":len(finished)}
+
+def runs_cleanup(confirm=False):
+    """首次调用返回预览；confirm=True 时执行删除并启用后续自动清理。"""
+    manage=runs_manage()
+    ret=_retention()
+    if not confirm:
+        manage["action"]="preview"
+        manage["message"]="预览：以下未受保护运行将按完成时间排序，仅保留最近 %d 次；确认后删除并启用自动清理。" % KEEP_NORMAL
+        return manage
+    if not manage["deletable"]:
+        ret["auto_cleanup_enabled"]=True;_save_retention(ret)
+        manage["action"]="noop";manage["deleted"]=[];manage["message"]="没有可清理的运行。"
+        return manage
+    deleted=[]
+    with LOCK:
+        active={rid for rid,j in JOBS.items() if j.get("state")=="running"}
+        published=_published_run_ids();refs=_referenced_run_ids()
+        for rid in manage["deletable"]:
+            d=RUNS/rid
+            if not (len(rid)==32 and all(c in "0123456789abcdef" for c in rid)):continue
+            base=RUNS.resolve()
+            if not d.resolve().is_relative_to(base) or not d.is_dir():continue
+            if _is_link(d) or rid in active or rid in published or rid in refs:continue
+            try:
+                import shutil;shutil.rmtree(d)
+                JOBS.pop(rid,None);deleted.append(rid)
+                CLEANUP_LOG.parent.mkdir(parents=True,exist_ok=True)
+                with open(CLEANUP_LOG,"a",encoding="utf-8") as log:
+                    log.write("%s deleted %s (%s)\n"%(r.now(),rid,"auto"))
+            except OSError as exc:
+                with open(CLEANUP_LOG,"a",encoding="utf-8") as log:
+                    log.write("%s FAILED %s %s\n"%(r.now(),rid,exc))
+        ret["auto_cleanup_enabled"]=True;_save_retention(ret)
+    manage["action"]="deleted";manage["deleted"]=deleted
+    manage["message"]="已删除 %d 次运行并启用自动清理（固定、发布、导入、Agent 与被引用成果不在清理范围）。"%len(deleted)
+    return manage
+
+
 def launch(plan,transfer_from=None):
     rid=uuid.uuid4().hex
     job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
@@ -73,6 +199,11 @@ def launch(plan,transfer_from=None):
                 job.pop("result",None)
                 job.update(state="error",message=str(exc))
                 persist()
+        finally:
+            # 运行真实结束且 job.json 已持久化后才触发自动清理；未启用时仅记录预览。
+            try:
+                if _retention().get("auto_cleanup_enabled"):runs_cleanup(confirm=True)
+            except Exception:pass
     threading.Thread(target=worker,daemon=True).start()
     return rid
 
@@ -258,8 +389,22 @@ class Handler(BaseHTTPRequestHandler):
                     for directory in sorted(RUNS.iterdir(),key=lambda d:d.stat().st_mtime,reverse=True):
                         job=find_job(directory.name)
                         if (job and job["state"]=="success" and job["plan"]["pipeline"]==PIPELINE
-                                and job["plan"]["engine_signature"]==ENGINE_VERSION and len(job["plan"]["datasets"])==1):
-                            found.append({k:job[k] for k in ("run_id","plan")})
+                                and job["plan"]["engine_signature"] in (ENGINE_VERSION,"unified-standard") and len(job["plan"]["datasets"])==1):
+                            found.append({"run_id":job["run_id"],"plan":job["plan"],
+                                          "engine_signature":job["plan"]["engine_signature"],
+                                          "state":job["state"]})
+                return self.respond(found)
+            if path=="/api/baselines":
+                """持久化成功基准列表：从 runs 目录 job.json 读取，页面刷新与重启后仍可用。"""
+                pipeline=parse_qs(urlparse(self.path).query).get("pipeline",[""])[0]
+                found=[]
+                if RUNS.is_dir() and pipeline:
+                    for directory in sorted(RUNS.iterdir(),key=lambda d:d.stat().st_mtime,reverse=True):
+                        if not directory.is_dir():continue
+                        job=find_job(directory.name)
+                        if job and job.get("state")=="success" and (job.get("plan") or {}).get("pipeline")==pipeline:
+                            found.append({"run_id":job["run_id"],"plan":job["plan"],"state":job["state"]})
+                        if len(found)>=20:break
                 return self.respond(found)
             if path=="/api/rent/publications":
                 from rent import publish
@@ -284,6 +429,7 @@ class Handler(BaseHTTPRequestHandler):
                 ev=pd.read_csv(r.DATA/"history"/"events.csv")
                 plans=pd.read_csv(r.DATA/"history"/"plans.csv")
                 return self.respond({"land":r.records(stats),"economy":r.records(econ),"revenue":r.records(land),"events":r.records(ev),"plans":r.records(plans)})
+            if path=="/api/runs/manage":return self.respond(runs_manage())
             if path.startswith("/api/runs/"):
                 job=find_job(path.split("/")[-1])
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
@@ -311,11 +457,16 @@ class Handler(BaseHTTPRequestHandler):
             b=json.loads(self.rfile.read(length))
             if path in ("/api/rent/import/register","/api/rent/import/preview"):
                 return self.respond(import_http.staged(b,path.endswith("/register")))
+            if path=="/api/group-v7/plan":
+                import group_v7
+                p=group_v7.make_plan(b)
+                with LOCK:p.setdefault("created_at",time.time());PLANS[p["plan_id"]]=p
+                return self.respond(p)
             if path in ("/api/rent/plan","/api/rent/migration-plan"):
                 from rent import workflow
                 p=(workflow.make_plan(b) if path=="/api/rent/plan" else
                    workflow.migration(find_job(b.get("source_run_id")),b))
-                with LOCK:PLANS[p["plan_id"]]=p
+                with LOCK:p.setdefault("created_at",time.time());PLANS[p["plan_id"]]=p
                 return self.respond(p)
             if path=="/api/rent/publish":
                 from rent import publish
@@ -330,12 +481,18 @@ class Handler(BaseHTTPRequestHandler):
                     p=ai_plan(b.get("question",""),b.get("start_year"),b.get("end_year"),
                               b.get("region_id","all"))
                 else:p=r.make_plan(b["start_year"],b["end_year"],b["region_id"],question=b.get("question",""))
-                with LOCK:PLANS[p["plan_id"]]=p
+                with LOCK:p.setdefault("created_at",time.time());PLANS[p["plan_id"]]=p
                 return self.respond(p)
             if path=="/api/runs":
                 with LOCK:p=copy.deepcopy(PLANS.get(b.get("plan_id")))
                 if p is None or b.get("confirmed") is not True:raise ValueError("必须先生成计划并人工确认")
-                p["approval"]={"confirmed":True,"time":r.now(),"corrections":p.get("corrections",[])}
+                if (p.get("approval") or {}).get("consumed"):raise ValueError("该计划已执行过一次；如需再次运行，请重新生成计划。")
+                created=p.get("created_at")
+                if created and time.time()-created>1800:raise ValueError("计划已超过30分钟有效期，请重新生成计划。")
+                p["approval"]={"confirmed":True,"time":r.now(),"corrections":p.get("corrections",[]),"consumed":True}
+                with LOCK:
+                    stored=PLANS.get(p["plan_id"])
+                    if stored is not None:stored["approval"]=p["approval"]
                 return self.respond({"run_id":launch(p,p.get("migration",{}).get("source_run_id"))})
             if path=="/api/transfer":
                 src=find_job(b.get("source_run_id"))
@@ -346,6 +503,16 @@ class Handler(BaseHTTPRequestHandler):
                 p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
                 p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
                 return self.respond({"run_id":launch(p,src["run_id"])})
+            if path=="/api/runs/pin":
+                rid=b.get("run_id")
+                if not find_job(rid):raise ValueError("运行不存在")
+                with LOCK:
+                    ret=_retention();pins=set(ret.get("pinned",[]))
+                    (pins.add if b.get("pinned") else pins.discard)(rid)
+                    ret["pinned"]=sorted(pins);_save_retention(ret)
+                return self.respond(runs_manage())
+            if path=="/api/runs/cleanup":
+                return self.respond(runs_cleanup(b.get("confirm") is True))
             if path=="/api/agent/chat/runs":
                 from agent import map_chat
                 return self.respond(map_chat.start(b))
@@ -379,6 +546,12 @@ def serve(port=8011):
     signal.signal(signal.SIGINT, _signal_handler)
     signal.signal(signal.SIGTERM, _signal_handler)
     print(f"Urban Spatial Lab: http://127.0.0.1:{port}",flush=True)
+    # 启动安全检查：仅在用户已启用自动清理时，按同一套保护规则清理；否则只统计。
+    try:
+        if _retention().get("auto_cleanup_enabled"):runs_cleanup(confirm=True)
+        else:print("[runs] 自动清理未启用；可在连续执行面板查看运行管理并确认。",flush=True)
+    except Exception:
+        pass
     # 预热 group_results 校验缓存（含 7 个逐日信令图层），避免首屏 /api/group-results 和首张地图排队过久。
     try:
         gr.catalog()

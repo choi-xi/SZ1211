@@ -8,9 +8,13 @@ body[data-mode="agent"] .panel-heading{flex:none;margin-bottom:8px;padding-botto
 body[data-mode="agent"] .panel-heading h2{font-size:19px}
 .map-ai-workspace{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
 .map-ai-workspace .ai-subnav{margin-bottom:0!important;flex:none}
+body:is([data-mode="workflow"],[data-mode="transfer"]) .panel-scroll{overflow-anchor:none;scroll-behavior:auto}
+body:is([data-mode="workflow"],[data-mode="transfer"]) .panel-scroll::after{content:"";display:block;height:var(--workflow-scroll-tail,0px)}
 .ai-intro{flex:none;border:1px solid #526c7166;background:#20353b;border-radius:10px;padding:9px 11px}.ai-intro small{color:#aacbc8;font-size:10px;letter-spacing:.6px}.ai-intro p{font-size:11px;margin:3px 0 6px}.ai-intro summary{cursor:pointer;font-size:11px;color:#c3e0dc}
 .ai-prompts{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.ai-prompt{font-size:11px!important;padding:5px 8px!important;border:1px solid #71938b66;border-radius:14px!important;background:#2c474c!important;color:#d7e5e1!important}.ai-prompt:hover{background:#466360!important}
 .ai-chat-flow{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#587378 transparent;padding:3px 3px 6px 0;display:flex;flex-direction:column;gap:13px}
+.ai-chat-flow{overflow-anchor:none;scroll-behavior:auto}
+.ai-chat-flow::after{content:"";flex:0 0 var(--ai-scroll-tail,0px)}
 .ai-empty{border:1px dashed #5f7a7a66;border-radius:10px;padding:14px;line-height:1.5;color:#bad0cc}.ai-empty p{font-size:12px}
 .ai-turn{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid #52676c55;min-width:0}.ai-user{align-self:flex-end;max-width:96%;border-radius:12px 12px 3px 12px;background:#345356;border:1px solid #577775;padding:10px 11px;font-size:13px;line-height:1.65;overflow-wrap:anywhere;color:#edf4f1}.ai-user small{display:block;font-size:10px;color:#bed6cc;margin-bottom:3px}
 .ai-run-label,.ai-run-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;font-size:10px;color:#aec3c6}.ai-run-footer button{font-size:10px;padding:4px 7px}

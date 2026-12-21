@@ -311,6 +311,11 @@ class Handler(BaseHTTPRequestHandler):
             b=json.loads(self.rfile.read(length))
             if path in ("/api/rent/import/register","/api/rent/import/preview"):
                 return self.respond(import_http.staged(b,path.endswith("/register")))
+            if path=="/api/group-v7/plan":
+                import group_v7
+                p=group_v7.make_plan(b)
+                with LOCK:PLANS[p["plan_id"]]=p
+                return self.respond(p)
             if path in ("/api/rent/plan","/api/rent/migration-plan"):
                 from rent import workflow
                 p=(workflow.make_plan(b) if path=="/api/rent/plan" else

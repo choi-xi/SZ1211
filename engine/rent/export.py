@@ -103,6 +103,7 @@ def figures(output, params, rows, grid, districts, density, bounds, summary):
     with rc_context({"font.family":families,"axes.unicode_minus":False,"svg.fonttype":"path","text.color":ink,
                      "axes.labelcolor":ink,"xtick.color":ink,"ytick.color":ink}):
         for key,(zh,en) in titles.items():
+            if key in ("point_map","grid_map","kde_map","gi_map"):continue
             fig = Figure(figsize=(8,5.3),dpi=125,facecolor=dark,layout="constrained")
             FigureCanvasAgg(fig)
             ax = fig.add_subplot(facecolor=panel)
@@ -148,6 +149,21 @@ def figures(output, params, rows, grid, districts, density, bounds, summary):
             for suffix in ("png","svg"):
                 fig.savefig(output/f"{key}.{suffix}",facecolor=dark)
             fig.clear()
+    # Use the same final map style for the four export maps; retain original numeric classes.
+    from map_layout_v3 import projected_boundary, draw_grid, draw_points, draw_raster, fonts
+    import pandas as pd
+    b=projected_boundary(ROOT/"data/boundary/city_boundary.geojson")
+    occupied=[c for c in grid if c["n"]];scale=params["scale_m"]
+    table=pd.DataFrame({"i":[int(round((c["x"]-scale/2)/scale)) for c in occupied],"j":[int(round((c["y"]-scale/2)/scale)) for c in occupied]})
+    values=np.array([c["median"] for c in occupied]);breaks=summary["grid_breaks"];leg=summary["grid_legend"];palette=[v["color"] for v in leg];labels=[v["label"] for v in leg]
+    grid_colors=[palette[i] for i in np.searchsorted(breaks,values,side="right")]
+    for theme,suffix in (("dark",""),("light","_light")):
+        folder=output
+        draw_points(folder/("point_map"+suffix),[r["x"] for r in rows],[r["y"] for r in rows],[r["rent_month_m2"] for r in rows],b,name+" · 租金点位",UNIT,breaks,labels,palette,theme)
+        draw_grid(folder/("grid_map"+suffix),table,b,values,grid_colors,list(zip(labels,palette)),name+" · 格网中位租金",UNIT,theme,scale=scale)
+        draw_grid(folder/("gi_map"+suffix),table,b,values,[STYLES[c["status"]][1] for c in occupied],list(STYLES.values()),name+" · Gi* 热点与冷点","",theme,scale=scale)
+        draw_raster(folder/("kde_map"+suffix),density,bounds,b,name+" · 样本点核密度","样本数/km²",theme)
+    chinese,latin=fonts()
     return {"chinese":chinese,"latin":latin,
             "note":"未找到中文黑体或替代字体，图件切换英文标签；分区编号按 districts.csv 顺序。" if not chinese else
             ("使用中文黑体。" if chinese=="SimHei" else "未找到 SimHei，采用已安装中文无衬线字体。")}

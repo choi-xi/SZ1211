@@ -7,26 +7,27 @@ import uuid
 import numpy as np
 import research
 
-from . import datasets, model, export
+from . import datasets, model, export, standard
 
 CONFIG = datasets.CONFIG
 PIPELINE = "rent-hotspots-v1"
+STANDARD_STEPS = ("read_rent", "grid_rent", "kde_rent", "gi_rent", "check_rent", "export_rent")
 ENGINE_VERSION = datasets.digest(datasets.CONFIG_PATH.read_bytes()+b"".join(
     p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py"))))[:16]
 STEPS = {
     "read_rent": "读取、标准化与投影",
-    "assess_rent": "评估 500 米 / 1000 米覆盖和可检验性",
+    "assess_rent": "评估格网覆盖和可检验性",
     "grid_rent": "固定米制格网与描述统计",
-    "kde_rent": "高斯核密度",
-    "gi_rent": "Gi* 条件置换与 BH 校正",
+    "kde_rent": "租金加权核密度",
+    "gi_rent": "格级 Gi* 与显著性校正",
     "check_rent": "核查样本守恒、格网和显著性",
     "export_rent": "生成图件与成果清单",
 }
 WARNINGS = [
-    "从成员已清洗点位开始。各类样本口径不同，商铺位置中位数、办公挂牌和住宅小区报价不能直接等同。",
-    "分析范围为统一经纬度窗口投影后的米制包络。西、东样区按 UTM 东坐标切分，区名沿用交付属性；窗口与规则样区不等于行政边界。",
-    "KDE 使用等权样本和网格化高斯卷积，表示样本密度，不代表高租金热点；边缘未校正。",
-    "Gi* 使用格网中位数、含自身的二元权重、条件置换双侧检验。BH 在每类、每次运行的可检验格中校正；分辨率和多重比较会影响检出。",
+    "从专题研究点位开始。各类样本口径不同，商铺位置中位数、办公挂牌和住宅小区报价不能直接等同。",
+    "分析范围为统一经纬度窗口投影后的米制包络。西、东样区按 UTM 东坐标切分，区名沿用数据属性；窗口与规则样区不等于行政边界。",
+    "自定义分析参数下，KDE 使用等权样本和网格化高斯卷积，表示样本密度，不代表高租金热点；边缘未校正。",
+    "自定义分析参数下，Gi* 使用格网中位数、含自身的二元权重、条件置换双侧检验；BH 在每类、每次运行的可检验格中校正，分辨率和多重比较会影响检出。",
     "三类分别为 2023、2024、2025 年的单期数据。迁移对照不能解释为同一对象的时间变化。",
 ]
 
@@ -35,6 +36,8 @@ def validate(params):
     if not isinstance(params, dict) or set(params)-set(CONFIG["defaults"]):
         raise ValueError("参数必须是对象，且字段在租金模型配置中")
     p = CONFIG["defaults"] | params
+    if p.get("model") not in ("standard", "custom"):
+        raise ValueError("无效的分析模型")
     if type(p["scale_m"]) is not int or p["scale_m"] not in CONFIG["scales_m"]:
         raise ValueError("格网只支持 250、500、1000 米")
     if not isinstance(p["region"], str) or p["region"] not in CONFIG["regions"]:
@@ -66,6 +69,15 @@ def make_plan(request):
             len(set(selected))!=len(selected)):
         raise ValueError("请选择合法的内置或已导入租金数据集")
     p=validate(request.get("parameters",{}))
+    if p["model"]=="standard":
+        if not all(k in standard.KINDS for k in selected):
+            raise ValueError("标准研究参数仅支持内置的三类标准化租金数据；自定义数据请使用自定义分析参数")
+        sources=[standard.source(k) for k in selected]
+        return {"plan_id":uuid.uuid4().hex,"pipeline":PIPELINE,"engine_signature":"unified-standard",
+                "parameters":p,"datasets":selected,"sources":sources,"steps":list(STANDARD_STEPS),
+                "grid_reference":{"crs":"EPSG:32650","origin_m":[0,0]},
+                "warnings":["标准研究参数：500 米格网、KNN k=15 含自身、双侧正态 + BH 校正、租金百分位加权核密度；与统一研究逐格一致。"],
+                "approval_required":True}
     sources=[]
     for key in selected:
         data=datasets.ADAPTER.read(key)
@@ -161,6 +173,10 @@ def run_workflow(plan, run_dir, emit):
 
 
 def _compute(plan, run_dir, emit):
+    if plan["parameters"].get("model")=="standard":
+        if plan["engine_signature"]!="unified-standard":
+            raise ValueError("研究参数版本已变化，请重新生成计划")
+        return standard.compute(plan, run_dir, emit)
     if plan["engine_signature"]!=ENGINE_VERSION:
         raise ValueError("租金计算版本已变化，请重新生成计划")
     params=validate(plan["parameters"])

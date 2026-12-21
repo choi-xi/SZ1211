@@ -28,17 +28,18 @@
   ],
   "kde_pixel_m": 250,
   "defaults": {
+    "model": "standard",
     "region": "all",
     "scale_m": 500,
-    "min_n": 3,
-    "bandwidth_m": 1000,
-    "weights": "distance",
+    "min_n": 1,
+    "bandwidth_m": 1020,
+    "weights": "knn",
     "radius_m": 2000,
-    "neighbors": 8,
-    "permutations": 999,
+    "neighbors": 15,
+    "permutations": 9999,
     "alpha": 0.05,
-    "seed": 2026,
-    "purpose": "exploratory"
+    "seed": 1211,
+    "purpose": "formal"
   },
   "limits": {
     "min_n": [

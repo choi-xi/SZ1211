@@ -48,3 +48,5 @@ data/published_rent
 docs/reference
 # Local user-imported research datasets
 data/imported_rent/
+
+.v7_patch_backup

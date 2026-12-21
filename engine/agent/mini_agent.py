@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -39,7 +40,20 @@ SYSTEM_PROMPT = """你是「深圳城市功能空间格局与历史演变」研�
 5. 工具返回 ok=false 时，读 summary 里的错误信息，换参数或换工具重试一次；不要原样重复调用。
 6. 最终用中文回答，写清三件事：用了哪些工具、关键数值是多少、结论的边界与注意事项（warnings）。
 7. 建设用地重心不是租金中心；单期不同年份的中心差异不能论证时间迁移；不同类型租金单位可能不同。这些边界必须写进结论。
-8. 数据不足就直接说不足，不要编造。"""
+8. 数据不足就直接说不足，不要编造。
+9. 先查证再规划：不确定数据是否存在、字段、口径或可用模型时，先用 list_datasets / get_data_catalog / rent_inspect 查证，再谈方案。
+10. 研究类问题先出计划：需要跑工作流时，调用计划类工具（land_plan / rent_plan / rent_migration）生成计划，把计划卡片交给用户，
+    并说明「计划待确认，请到『连续执行』核对后确认执行」。你不能确认或执行计划，也不要声称已经执行或编造结果数字。
+11. 解释结果必须基于真实运行：用户要解读某次运行时，先用 run_result(run_id) 取回真实统计与产物再解释；
+    回答里写出 run_id，所有数字来自工具返回。运行不存在或未成功时如实说明，不要用计划参数代替结果。
+12. 计划类工具只出计划；分析类工具（compare_landuse、transition_matrix、centroid_trajectory、grid_median 等）会真实计算，
+    仅在用户明确要求直接计算或需要补充证据时使用，并在回答里写明这是即时计算、不是已确认的计划运行。
+13. 土地市场口径：金额是全市年度名义研究整理值（非官方财政收入），2013 只是按最大年度同比得到的探索性候选节点，
+    不是统计显著断点；不得据此做局部因果推断或区级/地块级归因。
+14. 综合分析边界：get_group_results 只查询已有且审核登记的成果，不触发新计算；全流程只组织当前已实现的子任务，
+    不要把它说成已完成综合关系或人口模型计算。
+15. 数据与失败边界：用户原始上传数据不默认发送外部模型，只传必要元数据与摘要；不输出或猜测任何密钥；
+    模型/网络失败时明确说明本地回退与未使用 AI 的事实，不伪造成功；未经用户再次确认不重新计算。"""
 
 
 def _load_key() -> str | None:
@@ -173,11 +187,14 @@ def run_events(task: str, dry_run: bool = False, verbose: bool = True,
             if verbose:
                 print(f"     → {'OK' if result.get('ok') else 'FAIL'}：{result.get('summary')}")
 
-            # 工具结果必须是字符串，并且带 tool_call_id 才能对上号
+            # 工具结果必须是字符串，并且带 tool_call_id 才能对上号；
+            # 发送给模型前再次脱敏，避免异常信息里意外出现的密钥。
+            content = json.dumps(result, ensure_ascii=False)
+            content = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "sk-[hidden]", content)
             messages.append({
                 "role": "tool",
                 "tool_call_id": call["id"],
-                "content": json.dumps(result, ensure_ascii=False),
+                "content": content,
             })
 
     yield {"type": "answer",

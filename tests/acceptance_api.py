@@ -124,7 +124,19 @@ def main():
     status, _ = call(f"/runs/{source['run_id']}/missing.file", raw=True)
     ok &= check("缺失文件返回 404", status == 404)
 
-    status, transfer = call("/api/transfer", {"source_run_id": source["run_id"], "region_id": "east", "confirmed": True})
+    status, transfer_plan = call("/api/transfer", {"source_run_id": source["run_id"], "region_id": "east"})
+    ok &= check("迁移先生成待确认计划", status == 200 and bool(transfer_plan.get("plan_id")) and
+                bool((transfer_plan.get("migration") or {}).get("differences")))
+    ok &= check("迁移计划带实际参数与兼容检查",
+                bool((transfer_plan.get("migration") or {}).get("resolved_parameters")) and
+                bool((transfer_plan.get("migration") or {}).get("compatibility")))
+    ok &= check("迁移计划带数据与模型指纹",
+                bool((transfer_plan.get("input_fingerprints") or {}).get("digest")) and
+                bool(transfer_plan.get("model_fingerprint")))
+    status, denied_transfer = call("/api/runs", {"plan_id": transfer_plan["plan_id"], "confirmed": False})
+    ok &= check("迁移未人工确认不得执行", status == 400 and "确认" in denied_transfer.get("error", ""),
+                str(denied_transfer))
+    status, transfer = call("/api/runs", {"plan_id": transfer_plan["plan_id"], "confirmed": True})
     ok &= check("迁移真实重跑", status == 200 and "run_id" in transfer)
     target = poll(transfer["run_id"])
     ok &= check("迁移执行成功", target.get("state") == "success", target.get("message", ""))

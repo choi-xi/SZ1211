@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Workflow B（租金热点分析）Agent 工具封装：全部走 @guard + contract.ok/fail。"""
+"""Workflow B（租金热点分析）Agent 工具封装：全部走 @guard + contract.ok/fail。
+
+只提供「查数据 / 出计划 / 读结果」，不提供提交或执行：
+计划登记进公共任务服务后，必须由真实用户在「连续执行」确认，才由后台统一执行。
+"""
 
 from __future__ import annotations
 
-import json
 import sys
-import uuid
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -20,11 +22,11 @@ from proj_fix import fix_proj  # noqa: E402
 fix_proj(verbose=False)
 
 import research  # noqa: E402
+import task_service  # noqa: E402  公共计划登记/确认/执行；工具只登记计划，不能自行提交
 from contract import fail, guard, ok  # noqa: E402
 from rent import datasets, workflow  # noqa: E402
 
 RUNS = research.RUNS
-_PLANS: dict[str, dict] = {}
 
 
 def _is_run_id(value: object) -> bool:
@@ -105,8 +107,8 @@ def rent_plan(datasets: list[str] | None = None, parameters: dict | None = None)
     """生成租金热点分析执行计划（不立即执行，需人工确认后提交）。"""
     if not datasets:
         return fail("请指定至少一个数据集（commercial / office / residential 或 ['all']）")
-    plan = workflow.make_plan({"datasets": datasets, "parameters": parameters or {}})
-    _PLANS[plan["plan_id"]] = plan
+    plan = task_service.register_plan(
+        workflow.make_plan({"datasets": datasets, "parameters": parameters or {}}))
     p = plan["parameters"]
     counts = {s["metadata"]["dataset"]: s["quality"]["valid_count"] for s in plan["sources"]}
     return ok(
@@ -119,59 +121,10 @@ def rent_plan(datasets: list[str] | None = None, parameters: dict | None = None)
             "parameters": p,
             "sample_counts": counts,
             "requires_confirmation": True,
+            "confirm_endpoint": "/api/runs",
             "plan": plan,
         },
         warnings=plan.get("warnings") or [],
-    )
-
-
-@guard
-def rent_submit(plan: dict | str | None = None, confirmed: bool = False) -> dict:
-    """提交并执行已确认的租金分析计划；confirmed 必须为 True 才允许执行。"""
-    if confirmed is not True:
-        return fail("需人工确认（confirmed=True）后才能执行租金分析工作流", {"requires_confirmation": True})
-    if isinstance(plan, str):
-        plan = _PLANS.get(plan)
-    if not isinstance(plan, dict) or not plan.get("datasets"):
-        return fail("缺少有效的 plan 对象或 plan_id，请先调用 rent_plan 生成计划")
-
-    run_id = uuid.uuid4().hex
-    run_dir = RUNS / run_id
-    run_dir.mkdir(parents=True, exist_ok=True)
-    research.dump(run_dir / "plan.json", plan)
-
-    events: list[dict] = []
-
-    def emit(ev: dict) -> None:
-        events.append(ev)
-
-    result = workflow.run_workflow(plan, run_dir, emit)
-    job = {
-        "run_id": run_id,
-        "state": "success",
-        "plan": plan,
-        "events": events,
-        "transfer_from": (plan.get("migration") or {}).get("source_run_id"),
-        "result": result,
-    }
-    research.dump(run_dir / "job.json", job)
-
-    ds_summary = _summarize_datasets(result.get("datasets") or {})
-    artifacts = _collect_artifacts(run_dir, result)
-    brief = "；".join(
-        f"{v['label']} {v['valid_count']}条/中位数{v['median']}" for v in ds_summary.values()
-    )
-    return ok(
-        f"租金分析完成（run_id={run_id}）：{brief}",
-        {
-            "run_id": run_id,
-            "state": "success",
-            "parameters": result.get("parameters"),
-            "datasets": ds_summary,
-            "migration": result.get("migration"),
-        },
-        artifacts=artifacts,
-        warnings=result.get("warnings") or [],
     )
 
 
@@ -181,19 +134,13 @@ def rent_result(run_id: str = "") -> dict:
     if not _is_run_id(run_id):
         return fail("run_id 必须是 32 位十六进制字符串")
     run_dir = RUNS / run_id
-    job_file = run_dir / "job.json"
-    summary_file = run_dir / "summary.json"
-    if job_file.is_file():
-        job = json.loads(job_file.read_text(encoding="utf-8"))
-        state = job.get("state")
-        if state != "success":
-            return fail(f"运行 {run_id} 状态为 {state}：{job.get('message', '')}", {"run_id": run_id, "state": state})
-        result = job.get("result") or {}
-    elif summary_file.is_file():
-        result = json.loads(summary_file.read_text(encoding="utf-8"))
-        state = "success"
-    else:
+    job = task_service.find_job(run_id)
+    if job is None:
         return fail(f"找不到运行 {run_id} 的结果记录")
+    state = job.get("state")
+    if state != "success":
+        return fail(f"运行 {run_id} 状态为 {state}：{job.get('message', '')}", {"run_id": run_id, "state": state})
+    result = job.get("result") or {}
 
     ds_summary = _summarize_datasets(result.get("datasets") or {})
     artifacts = _collect_artifacts(run_dir, result)
@@ -219,12 +166,11 @@ def rent_migration(source_run_id: str = "", kind: str = "dataset", target: str |
     """基于已有成功的单类租金运行，生成单参数迁移计划（kind: dataset / region / scale）。"""
     if not _is_run_id(source_run_id):
         return fail("source_run_id 必须是 32 位十六进制字符串")
-    job_file = RUNS / source_run_id / "job.json"
-    if not job_file.is_file():
+    source = task_service.find_job(source_run_id)
+    if source is None:
         return fail(f"找不到基准运行 {source_run_id}")
-    source = json.loads(job_file.read_text(encoding="utf-8"))
-    plan = workflow.migration(source, {"source_run_id": source_run_id, "kind": kind, "target": target})
-    _PLANS[plan["plan_id"]] = plan
+    plan = task_service.register_plan(
+        workflow.migration(source, {"source_run_id": source_run_id, "kind": kind, "target": target}))
     return ok(
         f"已生成租金迁移计划 {plan['plan_id'][:8]}…（{kind} → {target}，待人工确认）",
         {
@@ -233,6 +179,7 @@ def rent_migration(source_run_id: str = "", kind: str = "dataset", target: str |
             "parameters": plan["parameters"],
             "migration": plan["migration"],
             "requires_confirmation": True,
+            "confirm_endpoint": "/api/runs",
             "plan": plan,
         },
         warnings=plan.get("warnings") or [],

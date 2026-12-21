@@ -58,6 +58,9 @@ async function showRentFlow(transfer){
             const baselines=await api("/api/rent/baselines");
             if(current())rentTransferForm(baselines);
         }else rentAnalysisForm();
+        if(current()&&pendingAgentPlan&&pendingAgentPlan.pipeline==="rent-hotspots-v1"){
+            const p=pendingAgentPlan;pendingAgentPlan=null;adoptRentPlan(p,!!p.migration);
+        }
     }catch(error){if(current()){root.innerHTML=note(error.message);workflowSelector()}}
 }
 function rentDatasetOptions(){
@@ -68,8 +71,37 @@ function rentLayout(form){
     workflowSelector();
     if(typeof mountAgentSubnav==="function")mountAgentSubnav(mode); // 租金表单覆盖了 AI 子导航，渲染后恢复
     const element=$("rent-form");
-    element.oninput=()=>{rentPlan=null;$("rent-plan").replaceChildren()};
+    element.oninput=()=>{const id=rentPlan?.plan_id;rentPlan=null;$("rent-plan").replaceChildren();if(id)api('/api/plans/reject',{plan_id:id,reason:'用户修改了租金计划参数'}).catch(()=>{})};
     return element;
+}
+function readRentForm(form){
+    const fd=new FormData(form);
+    const selected=fd.getAll("dataset");
+    if(selected.includes("all")&&selected.length>1)return {error:"三类全部不能与其他数据同时选择"};
+    const {dataset,purpose,region,weights,model,...numbers}=Object.fromEntries(fd);
+    const parameters={purpose,region,weights,model,...Object.fromEntries(Object.entries(numbers).map(([k,v])=>[k,Number(v)]))};
+    return {datasets:selected,parameters};
+}
+function applyRentPlanToForm(form,p){
+    if(!form||!p)return;
+    const f=form.elements;
+    if(f.dataset){
+        if((p.datasets||[]).length===1)f.dataset.value=p.datasets[0];
+        else if((p.datasets||[]).length===3)f.dataset.value="all";
+    }
+    for(const [k,v] of Object.entries(p.parameters||{}))if(f[k]&&!Array.isArray(f[k]))f[k].value=v;
+}
+function applyRentMigrationToForm(form,p){
+    if(!form||!p||!p.migration)return;
+    const f=form.elements,d=p.migration.differences||{};
+    if(f.kind&&d.dataset)f.kind.value="dataset";
+    else if(f.kind&&d.region_id)f.kind.value="region";
+    else if(f.kind&&d.scale_m)f.kind.value="scale";
+    if(f.mode&&p.migration.mode)f.mode.value=p.migration.mode;
+    if(f.target){
+        const target=d.dataset?.after??d.region_id?.after??d.scale_m?.after;
+        if(target!==undefined&&[...f.target.options].some(o=>String(o.value)===String(target)))f.target.value=String(target);
+    }
 }
 function rentAnalysisForm(){
     const d=rentConfig.defaults;
@@ -88,23 +120,34 @@ function rentAnalysisForm(){
           <div class="two">${field("radius_m","距离阈值（米）")}${field("neighbors","最近邻数量")}</div>
           <div class="two">${field("permutations","置换次数")}${field("alpha","显著性 α")}${field("seed","随机种子")}</div>
         </details>
+        <details class="rent-advanced" id="rent-ai-box">
+          <summary>AI 辅助参数建议（可选）</summary>
+          <p class="muted" style="margin:4px 0 8px">AI 只建议数据集与参数，建议必须通过真实 make_plan 校验；确认前可在表单中修改。${catalog.ai_available?'':'未配置模型 Key，当前仅可使用本地规划。'}</p>
+          <label>研究任务<textarea id="rent-ai-question" rows="2" placeholder="例如：分析办公租金热点，使用 500 米格网与标准研究参数"></textarea></label>
+          <button type="button" id="rent-ai-suggest" class="mini-action" ${catalog.ai_available?'':'disabled'}>AI 建议租金参数</button>
+        </details>
         <button type="button" id="rent-reset" class="mini-action">恢复默认参数</button>
         <button type="submit" class="primary">生成租金分析计划</button>`);
     $("rent-reset").onclick=()=>{
         form.querySelectorAll("[data-default]").forEach(el=>{el.value=el.dataset.default});
         form.querySelector('select[name="dataset"]').value="all";
-        form.querySelector('details.rent-advanced').open=false;
+        form.querySelectorAll('details.rent-advanced').forEach(d=>d.open=false);
         rentPlan=null;$("rent-plan").replaceChildren();
         toast("已恢复默认参数",true);
     };
     form.onsubmit=event=>{
         event.preventDefault();
-        const fd=new FormData(form);
-        const selected=fd.getAll("dataset");
-        if(selected.includes("all")&&selected.length>1){$("rent-plan").textContent="三类全部不能与其他数据同时选择";return;}
-        const {dataset,purpose,region,weights,model,...numbers}=Object.fromEntries(fd);
-        const parameters={purpose,region,weights,model,...Object.fromEntries(Object.entries(numbers).map(([k,v])=>[k,Number(v)]))};
-        prepareRentPlan("/api/rent/plan",{datasets:selected,parameters},false);
+        const request=readRentForm(form);
+        if(request.error){$("rent-plan").textContent=request.error;return}
+        prepareRentPlan("/api/rent/plan",request,false);
+    };
+    $("rent-ai-suggest").onclick=()=>{
+        if(busy)return;
+        const q=($("rent-ai-question")?.value||"").trim();
+        if(!q){$("rent-plan").textContent="请先填写研究任务描述";return}
+        const request=readRentForm(form);
+        if(request.error){$("rent-plan").textContent=request.error;return}
+        prepareRentPlan("/api/rent/plan",{mode:"ai",question:q,datasets:request.datasets,parameters:request.parameters},false,true);
     };
     mountRentImport(form,false);
     if(rentJob)renderRentJob(rentJob,false);
@@ -118,14 +161,35 @@ function rentTransferForm(baselines){
     const form=rentLayout(`<label>基准运行<select name="source_run_id">${rentOptions(baselines.map(j=>[j.run_id,j.plan.sources[0].metadata.label+
         " · "+j.plan.parameters.scale_m+" 米 · "+j.run_id.slice(0,10)]),rentJob?.run_id)}</select></label>
         <label>复用方式<select name="kind">${rentOptions([["dataset","租金对象迁移"],["region","租金区域迁移"],["scale","格网尺度敏感性"]])}</select></label>
-        <label>迁移目标<select name="target"></select></label><button class="primary" type="submit">核对迁移参数</button>`);
+        <label>迁移模式<select name="mode"><option value="template">模板复用（按目标类型规则）</option><option value="strict">严格保持全部实际参数</option></select></label>
+        <p id="rent-transfer-hint" class="muted"></p>
+        <label>迁移目标<select name="target"></select></label>
+        <details class="rent-advanced"><summary>AI 迁移建议（可选，只建议迁移维度与目标）</summary>
+          <textarea id="rent-ai-migration-question" rows="2" placeholder="例如：把商铺基准按目标类型模板迁移到住宅"></textarea>
+          <button type="button" id="rent-ai-migration-suggest" class="mini-action" ${catalog.ai_available?'':'disabled'}>AI 建议迁移目标</button>
+          <p class="muted">AI 建议仍须通过真实迁移校验；标准模板只开放模板复用，严格 1020 米模式不可用。</p>
+        </details>
+        <button class="primary" type="submit">核对迁移参数</button>`);
     const fields=form.elements;
     function targets(){
-        const base=baselines.find(job=>job.run_id===fields.source_run_id.value).plan;
+        const job=baselines.find(j=>j.run_id===fields.source_run_id.value);if(!job)return;
+        const base=job.plan,standard=base.engine_signature==="unified-standard";
+        [...fields.kind.options].forEach(o=>{o.disabled=standard&&o.value!=="dataset"});
+        if(standard)fields.kind.value="dataset";
+        if(fields.mode){
+            fields.mode.options[0].disabled=!standard;
+            fields.mode.options[1].disabled=standard;
+            fields.mode.value=standard?"template":"strict";
+        }
         const kind=fields.kind.value;
-        const choices=kind==="dataset"?rentDatasetOptions():kind==="region"?Object.entries(rentConfig.regions):rentConfig.scales_m.map(s=>[s,s+" 米"]);
+        let choices=kind==="dataset"?rentDatasetOptions():kind==="region"?Object.entries(rentConfig.regions):rentConfig.scales_m.map(s=>[s,s+" 米"]);
+        if(kind==="dataset"&&standard)choices=choices.filter(([id])=>!String(id).startsWith("user_"));
         const previous=kind==="dataset"?base.datasets[0]:kind==="region"?base.parameters.region:base.parameters.scale_m;
-        fields.target.innerHTML=rentOptions(choices.filter(([id])=>id!==previous));
+        fields.target.innerHTML=rentOptions(choices.filter(([id])=>String(id)!==String(previous)));
+        const hint=$("rent-transfer-hint");
+        if(hint)hint.textContent=standard
+            ?"基准为标准研究模板：仅开放对象迁移的模板复用（按目标类型规则）；严格 1020 米带宽模式与区域/尺度迁移当前不可用。标准模板不支持迁移到用户导入数据。"
+            :"基准为自定义模型：保持同一模型与全部实际参数（严格迁移），可迁移对象、区域或做格网尺度敏感性分析。";
     }
     fields.source_run_id.onchange=fields.kind.onchange=targets;
     form.onsubmit=event=>{
@@ -133,6 +197,15 @@ function rentTransferForm(baselines){
         const body=Object.fromEntries(new FormData(form));
         if(body.kind==="scale")body.target=Number(body.target);
         prepareRentPlan("/api/rent/migration-plan",body,true);
+    };
+    const aiBtn=$("rent-ai-migration-suggest");
+    if(aiBtn)aiBtn.onclick=()=>{
+        if(busy)return;
+        const q=($("rent-ai-migration-question")?.value||"").trim();
+        if(!q){$("rent-plan").textContent="请先填写迁移任务描述";return}
+        const body=Object.fromEntries(new FormData(form));
+        if(body.kind==="scale")body.target=Number(body.target);
+        prepareRentPlan("/api/rent/migration-plan",{...body,ai:true,question:q},true);
     };
     targets();
     mountRentImport(form,true,targets);
@@ -142,21 +215,37 @@ function lockRentForm(locked){
     document.querySelectorAll("#workflow-kind,#rent-form input,#rent-form select,#rent-form button,#plan-confirm,#plan-back")
         .forEach(element=>element.disabled=locked);
 }
-async function prepareRentPlan(path,body,transfer){
+/* 对话区「前往连续执行确认」带入的计划：本页只展示并由用户确认后执行。 */
+let pendingAgentPlan=null;
+function renderRentPlanPreview(p,transfer){
+    const slot=$("rent-plan");if(!slot||!p||!p.plan_id)return;
+    rentPlan=p;
+    const a=p.parameters||{};
+    slot.innerHTML=`<div class="plan"><h3>人工确认</h3>
+        ${p.migration?note("迁移差异："+Object.entries(p.migration.differences||{}).map(([k,v])=>k+" "+planValueText(v)).join("、")):""}
+        ${p.extraction_note?`<p>模型提取说明：${esc(p.extraction_note)}</p>`:""}
+        ${planPreviewHTML(p,"rent-hotspots-v1",{origin:planOriginText(p)})}
+        <details><summary>数据版本、局限及完整参数</summary>${(p.sources||[]).map(s=>note(((s.metadata||{}).pending||[]).join(" "))).join("")}
+        <pre class="workflow-trace">${esc(JSON.stringify({parameters:a,versions:(p.sources||[]).map(s=>(s.metadata||{}).version)},null,2))}</pre></details></div>`;
+    const confirm=$("plan-confirm"),back=$("plan-back");
+    if(confirm)confirm.onclick=()=>executeRentPlan(p,transfer);
+    if(back)back.onclick=()=>{api('/api/plans/reject',{plan_id:p.plan_id,reason:'用户返回修改租金计划参数'}).catch(()=>{});rentPlan=null;slot.innerHTML=""};
+}
+function adoptRentPlan(p,transfer){
+    const slot=$("rent-plan");if(!slot||!p||!p.plan_id)return;
+    renderRentPlanPreview(p,transfer);
+}
+async function prepareRentPlan(path,body,transfer,applyToForm=false){
     if(busy)return;
     const update=beginWorkflowPanelUpdate();
     busy=true;rentPlan=null;lockRentForm(true);
     $("rent-plan").textContent="正在校验数据和参数…";
     try{
         const p=rentPlan=await api(path,body), a=p.parameters;
-        $("rent-plan").innerHTML=`<div class="plan"><h3>人工确认</h3>
-            ${p.migration?note("迁移差异："+Object.entries(p.migration.differences).map(([k,v])=>k+" "+v.before+" → "+v.after).join("、")):""}
-            ${planPreviewHTML(p,"rent-hotspots-v1",{origin:transfer?"迁移复用（保持基准模型参数，更换目标）":"本地确定性规划"})}
-            <details><summary>数据版本、局限及完整参数</summary>${p.sources.map(s=>note(s.metadata.pending.join(" "))).join("")}
-            <pre class="workflow-trace">${esc(JSON.stringify({parameters:a,versions:p.sources.map(s=>s.metadata.version)},null,2))}</pre></details></div>`;
+        if(applyToForm&&!transfer)applyRentPlanToForm($("rent-form"),p);
+        if(transfer)applyRentMigrationToForm($("rent-form"),p);
+        renderRentPlanPreview(p,transfer);
         scrollLatestWorkflowContent($("rent-plan"),update);
-        $("plan-confirm").onclick=()=>executeRentPlan(p,transfer);
-        $("plan-back").onclick=()=>{rentPlan=null;$("rent-plan").innerHTML=""};
     }catch(error){$("rent-plan").innerHTML=note(error.message);scrollLatestWorkflowContent($("rent-plan"),update)}
     finally{busy=false;lockRentForm(false)}
 }
@@ -224,6 +313,7 @@ function renderRentJob(job,transfer,follow=false){
         });
     }
     bindQm(slot);
+    if(job.state==="success")slot.insertAdjacentHTML("beforeend",aiInterpretButtonHTML(job));
     if(!transfer&&job.state==="success"&&JSON.stringify(job.plan.datasets)===JSON.stringify(["commercial","office","residential"])){
         slot.insertAdjacentHTML("beforeend",`<section class="plan"><div id="rent-publish" aria-live="polite"></div></section>`);
         renderRentPublish(job);

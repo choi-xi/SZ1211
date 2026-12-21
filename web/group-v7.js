@@ -9,26 +9,31 @@ function showGroupV7(){
   const intro=kind==="group-v7-market"
     ?`<p>固定口径：全市年度土地市场统计 · 金额单位亿元（名义金额，研究采用值） · 阶段划分＝期内最大年度同比（探索性候选节点） · 经济指标仅作描述性背景。${qmText("土地市场金额为混合来源研究整理值；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；同期GDP趋势只作描述性背景，不能说明因果。","数据口径与方法说明")}</p>`
     :`<p>固定正式口径：500 m · 同址位置等权 · KNN k=15 · 格级 Gi* · BH · Moran 9999次置换。</p>`;
-  root.innerHTML=`<div class="form"><p class="muted">${esc(catalog.workflows.find(w=>w.id===kind)?.label||kind)}</p><label>地图主题<select id="v7-theme"><option value="dark">平台深蓝</option><option value="light">白底报告</option></select></label>${intro}<button class="primary" id="v7-plan-btn">生成研究计划</button></div><div id="v7-plan"></div><div id="v7-result"></div>`;
-  workflowSelector();$('v7-theme').onchange=()=>{v7Plan=null;$('v7-plan').replaceChildren()};
-  $('v7-plan-btn').onclick=async()=>{
+  root.innerHTML=`<div class="form"><p class="muted">${esc(catalog.workflows.find(w=>w.id===kind)?.label||kind)}</p><label>地图主题<select id="v7-theme"><option value="dark">平台深蓝</option><option value="light">白底报告</option></select></label>${intro}<details class="rent-advanced"><summary>AI 辅助规划（可选）</summary><p class="muted">模板参数固定，AI 只判断当前任务是否适用并选择地图主题；计划仍走真实 make_plan 校验。${catalog.ai_available?'':'未配置模型 Key，当前仅可使用本地规划。'}</p><textarea id="v7-ai-question" rows="2" placeholder="例如：分析深圳土地市场阶段变化与经济背景"></textarea><button type="button" id="v7-ai-plan-btn" class="mini-action" ${catalog.ai_available?'':'disabled'}>AI 生成研究计划</button></details><button class="primary" id="v7-plan-btn">生成研究计划</button></div><div id="v7-plan"></div><div id="v7-result"></div>`;
+  workflowSelector();$('v7-theme').onchange=()=>{const id=v7Plan?.plan_id;v7Plan=null;$('v7-plan').replaceChildren();if(id)api('/api/plans/reject',{plan_id:id,reason:'用户修改研究主题'}).catch(()=>{})};
+  const preparePlan=async(useAI)=>{
     if(busy)return;
-    const update=beginWorkflowPanelUpdate(),slot=$('v7-plan'),button=$('v7-plan-btn'),theme=$('v7-theme');
-    const selectedTheme=theme.value;
-    button.disabled=true;
+    const update=beginWorkflowPanelUpdate(),slot=$('v7-plan'),theme=$('v7-theme');
+    const selectedTheme=theme.value,question=($('v7-ai-question')?.value||'').trim();
+    if(useAI&&!question){slot.textContent='请先填写研究任务描述';return}
+    const buttons=['v7-plan-btn','v7-ai-plan-btn'].map($).filter(Boolean);buttons.forEach(b=>b.disabled=true);
     try{
-      const prepared=await api('/api/group-v7/plan',{pipeline:kind,theme:selectedTheme});
+      const body={pipeline:kind,theme:selectedTheme};
+      if(useAI){body.mode='ai';body.question=question}
+      const prepared=await api('/api/group-v7/plan',body);
       if(!slot.isConnected||theme.value!==selectedTheme)return;
       v7Plan=prepared;
-      slot.innerHTML=`<div class="plan"><h3>人工确认</h3>${planPreviewHTML(prepared,kind,{origin:'本地确定性规划（固定研究口径，参数不可在计划外修改）'})}</div>`;
+      slot.innerHTML=`<div class="plan"><h3>人工确认</h3>${planPreviewHTML(prepared,kind,{origin:planOriginText(prepared)})}</div>`;
       $('plan-confirm').onclick=runGroupV7;
-      $('plan-back').onclick=()=>{v7Plan=null;slot.replaceChildren()};
+      $('plan-back').onclick=()=>{api('/api/plans/reject',{plan_id:prepared.plan_id,reason:'用户返回修改研究计划'}).catch(()=>{});v7Plan=null;slot.replaceChildren()};
     }catch(e){if(slot.isConnected)slot.innerHTML=note(errorHint(e))}
     finally{
-      button.disabled=false;
+      buttons.forEach(b=>b.disabled=false);
       if(slot.isConnected&&slot.childElementCount)scrollLatestWorkflowContent(slot,update);
     }
   };
+  $('v7-plan-btn').onclick=()=>preparePlan(false);
+  $('v7-ai-plan-btn').onclick=()=>preparePlan(true);
   if(v7Job?.plan?.pipeline===kind)renderGroupV7(v7Job);
 }
 function renderGroupV7(job,follow=false){
@@ -41,6 +46,7 @@ function renderGroupV7(job,follow=false){
     if(follow&&previous!==slot.innerHTML)scrollLatestWorkflowContent(slot);
     if(job.state==='success'){
       renderMarketDetail(job,follow);
+      slot.insertAdjacentHTML('beforeend',aiInterpretButtonHTML(job));
       if(typeof nextStepHTML==='function'){
         slot.insertAdjacentHTML('beforeend',nextStepHTML('group-v7-market',{run_id:job.run_id}));
         bindNextStep(slot.lastElementChild,{run_id:job.run_id});
@@ -49,6 +55,7 @@ function renderGroupV7(job,follow=false){
     return;
   }
   slot.innerHTML=`<h3>真实执行 · ${esc(job.run_id.slice(0,10))}</h3><div class="steps">${bars}</div>${job.state==='error'?note(job.message||'运行失败'):''}${s?Object.entries(s).map(([k,v])=>`<div class="plan"><h3>${esc({commercial:'商铺',office:'办公',residential:'住宅'}[k])}</h3><p>${v.locations} 个位置 · ${v.cells} 格 · ${v.hot} 热点 · ${v.cold} 冷点</p><p>Moran I = ${v.moran_I.toFixed(3)}</p><a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_grid.png" target="_blank">格网图</a>　<a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_gi.png" target="_blank">热点图</a></div>`).join(''):''}${job.state==='success'?`<a href="/runs/${job.run_id}/archive.zip">下载完整研究成果包</a><p class="muted">综合空间关系分析由独立模块负责；成果清单与版本参数随成果导出。</p>`:''}`;
+  if(job.state==='success')slot.insertAdjacentHTML('beforeend',aiInterpretButtonHTML(job));
   if(job.state==='success'&&job.plan.pipeline==='group-v7-market'&&typeof nextStepHTML==='function'){
     slot.insertAdjacentHTML('beforeend',nextStepHTML('group-v7-market',{run_id:job.run_id}));
     bindNextStep(slot.lastElementChild,{run_id:job.run_id});

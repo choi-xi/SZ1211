@@ -134,6 +134,8 @@ def main() -> int:
         tools = call("/api/agent/tools")
         check("工具已注册", tools["count"] >= 9,
               " / ".join(t["name"] for t in tools["tools"]))
+        check("模型没有提交/执行类工具", not any(t["name"].endswith("_submit") for t in tools["tools"]),
+              "确认与执行只走公共任务服务")
 
         print("\n8) 状态接口（前端据此决定对话区是否可用）")
         st = call("/api/agent/status")

@@ -95,6 +95,80 @@ def run() -> int:
     except ValueError as e:
         check("空任务被拒绝", "question" in str(e), str(e))
 
+    print("\n6) 请求不带起止年份（表单缺省）→ 不崩溃，年份由模型抽取")
+    fake = FakeClient('{"start_year":2000,"end_year":2023,"region_id":"all","reason":"用户只说比较2000与2023"}')
+    plan = planner.ai_plan("比较 2000 和 2023 年建设用地", None, None, "all", client=fake)
+    check("不抛异常并采用模型年份", (plan["start_year"], plan["end_year"]) == (2000, 2023),
+          f"{plan['start_year']}–{plan['end_year']}")
+    check("不留多余回退警告", not any("回退" in w for w in plan["warnings"]), "warnings 干净")
+
+    print("\n7) 请求不带年份且模型失败 → 按可选年份首末回退并留痕，不伪装 AI")
+    fake = FakeClient(RuntimeError("network down"))
+    plan = planner.ai_plan("随便看看变化", None, None, "all", client=fake)
+    check("origin 为 fallback", plan["origin"] == "fallback_form", plan["origin"])
+    check("回退到首末观测年", (plan["start_year"], plan["end_year"]) == (min(planner.r.YEARS), max(planner.r.YEARS)),
+          f"{plan['start_year']}–{plan['end_year']}")
+    check("写明回退原因", any("回退" in w for w in plan["warnings"]),
+          next((w for w in plan["warnings"] if "回退" in w), ""))
+
+    print("\n8) 租金参数建议必须通过 make_plan；失败明确回退")
+    fake = FakeClient('{"datasets":["office"],"parameters":{"model":"standard","purpose":"formal"},'
+                      '"reason":"用户要办公标准模板"}')
+    plan = planner.ai_rent_plan("分析办公租金热点，标准模板", {"datasets": ["office"], "parameters": {}},
+                                client=fake)
+    check("标记为 AI 租金规划", plan["origin"] == "deepseek_rent_plan", plan["origin"])
+    check("采用建议的集与参数", plan["datasets"] == ["office"] and
+          plan["parameters"]["model"] == "standard", str((plan["datasets"], plan["parameters"].get("model"))))
+    fake = FakeClient(RuntimeError("network down"))
+    plan = planner.ai_rent_plan("分析办公租金", {"datasets": ["office"], "parameters": {"model": "standard"}},
+                                client=fake)
+    check("调用失败回退本地表单", plan["origin"] == "fallback_form" and plan["model"] is None,
+          plan["origin"])
+    check("回退留痕", any("未使用 AI" in w for w in plan["warnings"]),
+          next((w for w in plan["warnings"] if "未使用 AI" in w), ""))
+
+    print("\n9) 市场/全流程 AI 只能确认固定模板适用性")
+    fake = FakeClient('{"supported":true,"theme":"light","reason":"全市年度市场",'
+                      '"limitations":["仅全市年度"]}')
+    plan = planner.ai_group_plan("分析深圳土地市场阶段", "group-v7-market", "dark", client=fake)
+    check("AI 规划采用建议主题", plan["theme"] == "light", plan["theme"])
+    check("固定模板参数不可被模型改写", plan["pipeline"] == "group-v7-market" and
+          plan["parameters"]["scope"].startswith("全市年度统计"), str(plan["parameters"].get("scope"))[:20])
+    fake = FakeClient('{"supported":false,"reason":"没有区级数据"}')
+    try:
+        planner.ai_group_plan("做区级土地市场迁移", "group-v7-market", "dark", client=fake)
+        check("不适用请求被拒绝", False)
+    except ValueError as e:
+        check("不适用请求被拒绝", "区级" in str(e), str(e)[:50])
+
+    print("\n10) 迁移建议仍由真实迁移校验")
+    source_plan = planner.ai_plan("西部历史规划", 2000, 2023, "west", client=FakeClient(
+        '{"start_year":2000,"end_year":2023,"region_id":"west","reason":"test"}'))
+    source_job = {"run_id": "a" * 32, "state": "success", "plan": source_plan}
+    fake = FakeClient('{"region_id":"east","reason":"迁移到东部"}')
+    tp = planner.ai_transfer_plan(source_job, "把西部方案迁移到东部", "east", client=fake)
+    check("历史迁移建议生效", tp["origin"] == "deepseek_transfer_plan" and
+          tp["migration"]["differences"]["region_id"]["after"] == "east", tp["origin"])
+    fake = FakeClient('{"pipeline":"rent-hotspots-v1","reason":"租金"}')
+    route = planner.ai_route_task("分析租金热点", client=fake)
+    check("任务路由只选注册工作流", route["pipeline"] == "rent-hotspots-v1" and
+          route["origin"] == "deepseek_task_route", route["origin"])
+
+    print("\n11) 无 Key 时 AI 入口明确拒绝，不伪装模型规划")
+    from unittest.mock import patch
+    with patch.object(planner, "llm_ready", return_value=False):
+        for label, call in (
+            ("历史 AI 规划", lambda: planner.ai_plan("2000到2023", 2000, 2023, "all")),
+            ("租金 AI 规划", lambda: planner.ai_rent_plan("分析办公租金")),
+            ("市场 AI 规划", lambda: planner.ai_group_plan("分析市场", "group-v7-market")),
+            ("任务 AI 路由", lambda: planner.ai_route_task("分析租金")),
+        ):
+            try:
+                call()
+                check(f"{label}被拒绝", False)
+            except ValueError as e:
+                check(f"{label}被拒绝", "API_KEY" in str(e), str(e)[:60])
+
     print("\n" + ("全部通过" if not FAILED else f"有 {len(FAILED)} 项失败：{FAILED}"))
     return 0 if not FAILED else 1
 

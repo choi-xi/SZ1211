@@ -80,13 +80,19 @@ def evidence(job, ev):
         data=ar.centroid_trajectory(); geo(data['geojson'],'12期建设用地几何重心','vector',[{'label':'建设用地几何重心及轨迹','color':'#f0d4a0'}]); metric('首尾位移',data.get('net_km'),'km'); metric('累计路径',data.get('path_km'),'km')
     elif name=='transition_matrix':
         for k,label in [('gain_km2','新增'),('loss_km2','转出'),('net_km2','净增')]: metric(label,d.get(k),'km²')
-    elif name in ('rent_submit','rent_result'):
-        # 租金工作流：把摘要指标和关键产物（Gi*/格网/图件）适配进对话结果，供前端出指标卡、地图与下载链接。
+    elif name in ('rent_result','run_result'):
+        # 已完成运行的真实结果：摘要指标 + 关键产物下载链接 + 可上图图层（租金 Gi* / 历史变化矢量）。
         keep={'gi_star.geojson':'Gi* 热点图层 GeoJSON','grid.csv':'格网统计 CSV','districts.csv':'分区统计 CSV',
               'coverage.csv':'覆盖评估 CSV','gi_map.png':'Gi* 热点图 PNG','grid_map.png':'格网中位租金图 PNG',
-              'distribution.png':'租金分布直方图 PNG'}
+              'distribution.png':'租金分布直方图 PNG',
+              'change.geojson':'建设用地变化矢量 GeoJSON','transitions.csv':'地类转移表 CSV',
+              'centroids.geojson':'重心迁移点位 GeoJSON','summary.json':'运行汇总 JSON',
+              'market_series.csv':'土地市场年度序列 CSV','market_stages.csv':'土地市场阶段统计 CSV',
+              'economy.json':'经济背景指标 JSON','validation.json':'质量校验 JSON',
+              'unified_grid.csv':'统一租金格网 CSV','grid500_gi.csv':'Gi* 检验结果 CSV',
+              'kde_relative.csv':'相对核密度 CSV','member1_handoff.json':'综合分析交接清单 JSON'}
         meta=d.get('datasets') or {}
-        for key,ds in meta.items():
+        for key,ds in meta.items():                       # 租金：逐数据集摘要
             if not isinstance(ds,dict): continue
             lab=ds.get('label') or key; unit=ds.get('unit') or ''
             for k,title,u in (('valid_count',f'{lab}有效样本','条'),('median',f'{lab}中位数',unit),('mean',f'{lab}均值',unit)):
@@ -94,20 +100,60 @@ def evidence(job, ev):
             sc=ds.get('status_counts') or {}
             if isinstance(sc.get('hot'),int): metric(f'{lab}显著高值格',sc['hot'],'个')
             if isinstance(sc.get('testable'),int): metric(f'{lab}可检验格',sc['testable'],'个')
+        # 土地市场/全流程：来自 run_result 的真实摘要
+        market=d.get('market') or {}
+        if isinstance(market,dict) and market:
+            metric('最大年度同比候选节点',market.get('pivot_year'),'年')
+            metric('最大年度同比增幅',market.get('pivot_growth_pct'),'%')
+            for i,phase in enumerate((market.get('phases') or [])[:2],1):
+                metric(f'阶段{i}年均市场金额',phase.get('mean'),'亿元')
+        rent_group=d.get('rent') or {}
+        if isinstance(rent_group,dict):
+            for key,ds in (rent_group.get('summary') or {}).items():
+                if not isinstance(ds,dict): continue
+                lab=ds.get('label') or key
+                for k,title,u in (('locations',f'{lab}位置数','个'),('cells',f'{lab}有样本格','格'),
+                                  ('hot',f'{lab}显著热点','格'),('cold',f'{lab}显著冷点','格'),
+                                  ('moran_I',f'{lab}Moran I','')):
+                    metric(title,ds.get(k),u)
+        st=d.get('stats') or {}                            # 历史：引擎原始统计
+        if st:
+            for k,label in (('start_km2','期初建设用地'),('end_km2','期末建设用地'),('gained_km2','新增'),
+                            ('lost_km2','转出'),('net_km2','净增')): metric(label,st.get(k),'km²')
+            shift=(d.get('centroids') or {}).get('shift_km')
+            if isinstance(shift,(int,float)): metric('重心迁移距离',shift,'km')
+        hist=d.get('history') or {}                        # 全流程中的历史子任务
+        if isinstance(hist,dict) and hist.get('stats'):
+            hs=hist['stats']
+            for k,label in (('start_km2','期初建设用地'),('end_km2','期末建设用地'),('net_km2','净增')):
+                metric(f'历史·{label}',hs.get(k),'km²')
         runs_root=r.RUNS.resolve()
         for raw in ev.get('artifacts') or []:
             try: src=Path(raw).resolve()
             except (TypeError,ValueError): continue
             if not src.is_file() or src.name not in keep or not src.is_relative_to(runs_root): continue
-            key=src.parent.name; ds=meta.get(key) or {}; lab=ds.get('label') or key
-            dst=out/f'{stem}_{key}_{src.name}'; shutil.copyfile(src,dst)
-            url=artifact(dst,f'{lab} · {keep[src.name]}')
-            if src.name=='gi_star.geojson' and not result.get('map'):
+            key=src.parent.name; ds=meta.get(key) or {}; lab=ds.get('label')
+            dst=out/(f'{stem}_{key}_{src.name}' if (lab or src.parent!=runs_root) else f'{stem}_{src.name}'); shutil.copyfile(src,dst)
+            url=artifact(dst,f'{lab} · {keep[src.name]}' if lab else keep[src.name])
+            if result.get('map'): continue
+            if src.name=='gi_star.geojson':
                 legend=ds.get('gi_legend') or []
                 if not legend:
                     try: legend=json.loads((src.parent/'summary.json').read_text(encoding='utf-8')).get('gi_legend') or []
                     except Exception: legend=[]
-                result['map']={'url':url,'kind':'vector','label':f'{lab} · Gi* 热点格','legend':legend}
+                result['map']={'url':url,'kind':'vector','label':f'{lab or key} · Gi* 热点格','legend':legend}
+            elif src.name=='change.geojson':
+                result['map']={'url':url,'kind':'change','label':'建设用地变化（真实运行产物）','legend':[]}
+    elif name in ('land_plan','rent_plan','rent_migration'):
+        # 计划类工具：只出可审核的计划卡片，确认与执行在「连续执行」由真实前端操作完成。
+        pc=d.get('plan') or {}
+        result['plan_card']={'plan_id':d.get('plan_id') or pc.get('plan_id'),
+                             'pipeline':d.get('pipeline') or pc.get('pipeline'),
+                             'plan':pc,
+                             'corrections':d.get('corrections') or pc.get('corrections') or [],
+                             'migration':d.get('migration') or pc.get('migration'),
+                             'requires_confirmation':True,
+                             'confirm_endpoint':d.get('confirm_endpoint') or '/api/runs'}
     # Raw local result is available as a structured file, not an invented chart.
     p=out/(stem+'_data.json'); r.dump(p,clean(d)); artifact(p,'结构化工具结果 JSON')
     return clean(result)

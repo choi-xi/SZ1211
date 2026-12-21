@@ -13,6 +13,10 @@ def execute(plan, directory, emit):
     pipeline = plan.get("pipeline")
     if pipeline not in REGISTRY:
         raise ValueError(f"未知工作流：{pipeline}")
+    import plan_meta
+    problems = plan_meta.verify_plan_inputs(plan)
+    if problems:
+        raise ValueError("输入数据、模型或代码已变化，计划已失效：" + "；".join(problems))
     _, module = REGISTRY[pipeline]
     result=import_module(module).run_workflow(plan, directory, emit)
     if pipeline=="land-change-v1":

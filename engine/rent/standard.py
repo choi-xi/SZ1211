@@ -11,6 +11,7 @@ import shutil
 
 import numpy as np
 import pandas as pd
+from rasterio.warp import transform_geom
 
 from . import datasets, export
 
@@ -31,11 +32,12 @@ def _legend(breaks):
             for label, color in zip(labels, PALETTE[:len(labels)])]
 
 
-def _source(kind, count):
+def _source(kind, count, version=None, metadata_version=None):
     return {"metadata": {
         "dataset": kind, "label": CN[kind] + " · 标准化租金数据", "period": PERIOD[kind],
         "crs": datasets.CONFIG["display_crs"], "unit": datasets.UNIT,
         "pending": [], "sample_definition": "经纬度六位小数同址归并，每位置等权，同址取中位数",
+        "version": version, "metadata_version": metadata_version,
     }, "quality": {"valid_count": int(count)}}
 
 
@@ -43,10 +45,13 @@ REF = Path(__file__).resolve().parents[2] / "data/group_v7_reference"
 
 
 def source(kind):
-    """Plan-time source descriptor for the unified standard data."""
-    pts = pd.read_csv(REF / "unified_points.csv", usecols=["kind"])
+    """Plan-time source descriptor for the unified standard data (content-versioned)."""
+    blob = (REF / "unified_points.csv").read_bytes()
+    version = datasets.digest(blob)
+    import io
+    pts = pd.read_csv(io.BytesIO(blob), usecols=["kind"])
     count = int((pts.kind == kind).sum())
-    return _source(kind, count)
+    return _source(kind, count, version, version)
 
 
 def _describe(values):
@@ -152,9 +157,11 @@ def compute(plan, run_dir, emit):
         for cell in grid_rows:
             half = params["scale_m"] / 2
             x, y = cell["x"], cell["y"]
-            geom = {"type": "Polygon", "coordinates": [[
+            proj_geom = {"type": "Polygon", "coordinates": [[
                 [x - half, y - half], [x + half, y - half],
                 [x + half, y + half], [x - half, y + half], [x - half, y - half]]]}
+            geom = transform_geom(datasets.CONFIG["projection"], datasets.CONFIG["display_crs"],
+                                  proj_geom, precision=8)
             props = {k: cell[k] for k in ("grid_id", "n", "median", "status")}
             props["label"] = (f'{cell["median"]:.2f} {datasets.UNIT} · {cell["n"]} 条'
                               if cell["median"] is not None else "无有效样本")
@@ -180,8 +187,9 @@ def compute(plan, run_dir, emit):
                     shutil.copyfile(src, dest / f"{target}{suffix}.png")
 
         kind_summary = validation["summary"].get(kind, {})
+        source = _source(kind, n_locations)
         summary = {
-            "run_id": run_dir.name, "metadata": _source(kind, n_locations),
+            "run_id": run_dir.name, "metadata": source["metadata"],
             "input_quality": {"valid_count": n_locations},
             "parameters": dict(params, purpose="formal", model="standard"),
             "grid_reference": {"crs": "EPSG:32650", "origin_m": [0, 0]},

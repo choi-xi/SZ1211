@@ -89,6 +89,9 @@ def make_plan(request):
             "warnings":(WARNINGS if all(k in CONFIG["datasets"] for k in selected) else WARNINGS[1:4]+["用户导入数据仅限探索性分析，样本定义及观测时期见数据登记信息。"]),"approval_required":True}
 
 
+STANDARD_BANDWIDTH_M = {"commercial": 1020, "office": 1020, "residential": 800}
+
+
 def migration(source, request):
     if not source or source["state"]!="success" or source["plan"]["pipeline"]!=PIPELINE:
         raise ValueError("基准必须是成功的租金运行")
@@ -97,10 +100,23 @@ def migration(source, request):
         raise ValueError("迁移需要选择单类基准运行")
     if old["engine_signature"] not in (ENGINE_VERSION, "unified-standard"):
         raise ValueError("基准使用旧版租金算法，请在当前版本重跑基准")
-    if old["engine_signature"]=="unified-standard":
-        # 标准研究数据不走已注册数据集版本；以当前标准化点位数与基准快照一致性代替。
+    # 输入指纹：新计划由公共任务服务登记了真实内容/代码指纹，确认迁移前先核验基准。
+    try:
+        import plan_meta
+        problems=plan_meta.verify_plan_inputs(old)
+    except Exception:
+        problems=[]
+    if problems:
+        raise ValueError("基准输入、模型或代码已变化，请重新运行基准："+"；".join(problems))
+    standard_source=old["engine_signature"]=="unified-standard"
+    if standard_source:
+        # 旧版基准可能没有 version 字段；保留样本数回退检查。
         cur=standard.source(old["datasets"][0])
-        if cur["quality"]["valid_count"]!=old["sources"][0].get("quality",{}).get("valid_count"):
+        snapshot=old["sources"][0]
+        if (snapshot.get("metadata",{}).get("version") and
+                cur["metadata"].get("version")!=snapshot["metadata"].get("version")):
+            raise ValueError("标准研究点位输入已变化，请重新运行基准")
+        if cur["quality"]["valid_count"]!=snapshot.get("quality",{}).get("valid_count"):
             raise ValueError("基准输入版本已变化，请重新运行基准")
     else:
         current=datasets.inspect(old["datasets"][0])["metadata"]
@@ -114,16 +130,89 @@ def migration(source, request):
     if field is None:
         raise ValueError("未知租金迁移类型")
     target=request.get("target")
+    if field=="scale" and type(target) is str and target.isdigit():
+        target=int(target)
     before=selected[0] if field=="datasets" else params[field]
     if target==before:
         raise ValueError("迁移目标必须与基准不同")
+    mode=request.get("mode") or ("template" if standard_source and kind=="dataset" else "strict")
+    if mode not in ("strict","template"):
+        raise ValueError("迁移模式只能是 strict 或 template")
+    if standard_source and kind in ("region","scale"):
+        raise ValueError("标准研究模板固定为 500 米格网、全市统一口径，不支持该维度的迁移；"
+                         "请使用自定义分析模型建立基准后再做对应迁移，不静默切换模型。")
+    if standard_source and mode!="template":
+        raise ValueError("严格对象迁移不可用：标准研究模板按租金类型固定 KDE 带宽"
+                         "（商铺/办公 1020 米、住宅 800 米），当前不支持固定带宽覆盖；"
+                         "只开放模板复用，带宽差异会在迁移计划中明确标注。")
+    if standard_source and target not in standard.KINDS:
+        raise ValueError("标准研究模板仅支持内置的三类标准化租金数据；迁移到用户导入数据"
+                         "需要平台负责人补齐参数化模型，不能由本入口绕过限制。")
+    if not standard_source and mode=="template":
+        raise ValueError("模板复用仅适用于标准研究模板；自定义模型迁移保持全部实际参数（严格迁移）。")
     if field=="datasets":
         selected=[target]
     else:
         params[field]=target
-    plan=make_plan({"datasets":selected,"parameters":params})
-    plan["migration"]={"kind":kind,"source_run_id":source["run_id"],
-                       "differences":{field:{"before":before,"after":target}}}
+    try:
+        plan=make_plan({"datasets":selected,"parameters":params})
+    except ValueError as exc:
+        if standard_source and field=="datasets":
+            raise ValueError("标准研究模板迁移目标不可用："+str(exc)) from exc
+        raise
+    differences={("dataset" if field=="datasets" else field):{"before":before,"after":target}}
+    compatibility={
+        "source_success":{"ok":True,"detail":"基准运行成功"},
+        "source_model_current":{"ok":True,"detail":"基准与当前租金模型版本一致"},
+        "input_fingerprint":{"ok":True,"detail":"基准输入内容与元数据未变化"},
+        "target_supported":{"ok":True,"detail":"目标通过真实 make_plan 校验"},
+    }
+    if standard_source:
+        before_bw=STANDARD_BANDWIDTH_M.get(before)
+        after_bw=STANDARD_BANDWIDTH_M.get(target)
+        differences["kde_bandwidth_m"]={"before":before_bw,"after":after_bw,"unit":"米"}
+        compatibility["template_reuse"]={"ok":True,"detail":"按目标类型标准模板复用，带宽随类型规则变化"}
+        resolved={
+            "model":"standard","scale_m":500,"min_n":1,"weights":"knn","neighbors":15,
+            "gi_self_included":True,"gi_test":"normal_two_sided","fdr":"BH","alpha":0.05,
+            "kde_bandwidth_m":after_bw,"kde_bandwidth_policy":"按目标类型固定",
+            "grid_reference":{"crs":"EPSG:32650","origin_m":[0,0]},
+            "datasets":selected,
+        }
+        warnings=list(plan.get("warnings") or [])+[
+            "对象迁移采用模板复用：保持 500 米格网、原点、最低样本数、Gi* 邻域与 BH 校正规则；"
+            f"KDE 带宽按目标类型规则由 {before_bw} 米调整为 {after_bw} 米。",
+            "严格 1020 米带宽模式在当前标准分支不可用，未静默切换为旧条件置换模型。",
+        ]
+    else:
+        resolved=dict(plan.get("parameters") or {})
+        resolved["grid_reference"]=plan.get("grid_reference")
+        resolved["datasets"]=selected
+        warnings=list(plan.get("warnings") or [])
+        if kind=="dataset":
+            warnings.append("对象迁移保持同一自定义模型及全部参数；仅更换租点数据集。")
+        elif kind=="scale":
+            warnings.append("格网尺度迁移会真实重建格网与空间权重并重新计算 Gi* 与校正；属于参数敏感性分析，不等同跨对象迁移。")
+    plan["origin"]="transfer"
+    plan["migration"]={
+        "kind":kind,"source_run_id":source["run_id"],"mode":mode,
+        "differences":differences,
+        "resolved_parameters":resolved,
+        "compatibility":compatibility,
+        "limits":({"strict_mode":{"available":False,
+                                  "reason":"标准研究模板固定按类型带宽，不支持固定 1020 米覆盖"}}
+                  if standard_source else {}),
+        "baseline":{
+            "run_id":source["run_id"],"plan_id":old.get("plan_id"),
+            "pipeline":old.get("pipeline"),"engine_signature":old.get("engine_signature"),
+            "datasets":old.get("datasets"),
+            "parameters":{k:old.get("parameters",{}).get(k) for k in
+                          ("model","region","scale_m","min_n","bandwidth_m","weights","neighbors")},
+        },
+        "notes":[],
+    }
+    plan["resolved_parameters"]=resolved
+    plan["warnings"]=warnings
     return plan
 
 

@@ -19,10 +19,7 @@
 
 from __future__ import annotations
 
-import copy
 import sys
-import threading
-import uuid
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -36,10 +33,7 @@ from proj_fix import fix_proj            # noqa: E402
 fix_proj(verbose=False)                  # 进程内修 PROJ 冲突，见 engine/proj_fix.py
 
 import research as r                     # noqa: E402
-
-PLANS: dict = {}
-RUNS: dict = {}
-LOCK = threading.RLock()
+import task_service                      # noqa: E402  公共计划登记/确认/执行，agent 不另造任务目录
 
 DATASET_ID = "land-change-v1"
 
@@ -122,17 +116,16 @@ def handle_get(query_path: str, query: dict) -> dict:
 
     if query_path.startswith("/api/agent/runs/"):
         rid = query_path[len("/api/agent/runs/"):].strip("/")
-        with LOCK:
-            job = copy.deepcopy(RUNS.get(rid))
-        if job is None:
-            f = r.RUNS / rid / "job.json"
-            if len(rid) == 32 and all(c in "0123456789abcdef" for c in rid) and f.is_file():
-                import json
-                job = json.loads(f.read_text(encoding="utf-8"))
+        job = task_service.find_job(rid)
         if job is None:
             return {"error": "运行不存在"}
-        return {"run_id": rid, "state": job.get("state"), "events": job.get("events", []),
-                "result": job.get("result"), "message": job.get("message"),
+        result = job.get("result")
+        if isinstance(result, dict) and "stats" in result and "metrics" not in result:
+            result = _adapt_result(rid, job.get("plan") or {}, result)   # 公共执行器存的是引擎原始结果
+        events = [(_normalize_event(e) if isinstance(e, dict) and "step" in e else e)
+                  for e in (job.get("events") or [])]
+        return {"run_id": rid, "state": job.get("state"), "events": events,
+                "result": result, "message": job.get("message"),
                 "plan": job.get("plan")}
 
     return {"error": "未知 agent 接口"}
@@ -148,9 +141,8 @@ def post_plan(body: dict) -> dict:
         start, end = int(start), int(end)
     except (TypeError, ValueError):
         raise ValueError("start_year / end_year 必须是整数")
-    plan = r.make_plan(start, end, region, question=str(body.get("question", ""))[:2000])
-    with LOCK:
-        PLANS[plan["plan_id"]] = plan
+    plan = task_service.register_plan(
+        r.make_plan(start, end, region, question=str(body.get("question", ""))[:2000]))
     return {
         "plan_id": plan["plan_id"],
         "dataset_id": plan["dataset_id"],
@@ -166,48 +158,8 @@ def post_plan(body: dict) -> dict:
 
 
 def post_runs(body: dict) -> dict:
-    """确认后启动后台执行，返回 run_id；未确认一律拒绝。"""
-    with LOCK:
-        plan = copy.deepcopy(PLANS.get(body.get("plan_id")))
-    if plan is None:
-        raise ValueError("计划不存在，请先调用 /api/agent/plan")
-    if body.get("confirmed") is not True:
-        raise ValueError("必须人工确认（confirmed:true）后才能执行")
-    plan["approval"] = {"confirmed": True, "time": _now(), "corrections": plan["corrections"]}
-    return {"run_id": _launch(plan)}
-
-
-def _launch(plan: dict) -> str:
-    rid = uuid.uuid4().hex
-    job = {"run_id": rid, "state": "running", "plan": plan, "events": []}
-    with LOCK:
-        RUNS[rid] = job
-
-    def emit(ev):
-        with LOCK:
-            job["events"].append(_normalize_event(ev))
-
-    def worker():
-        d = r.RUNS / rid
-        try:
-            d.mkdir(parents=True, exist_ok=True)
-            r.dump(d / "plan.json", plan)
-            raw = r.run_workflow(plan, d, emit)
-            result = _adapt_result(rid, plan, raw)
-            r.dump(d / "agent_result.json", result)
-            with LOCK:
-                job.update(state="success", result=result)
-        except Exception as exc:                      # noqa: BLE001
-            with LOCK:
-                job.update(state="error", message=f"{type(exc).__name__}: {exc}")
-        finally:
-            import json
-            with LOCK:
-                (d / "job.json").write_text(
-                    json.dumps(job, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
-
-    threading.Thread(target=worker, daemon=True).start()
-    return rid
+    """确认后启动后台执行，返回 run_id；未确认、已消费、过期一律由公共任务服务拒绝。"""
+    return {"run_id": task_service.confirm_and_launch(body.get("plan_id"), body.get("confirmed"))}
 
 
 def post_chat(body: dict) -> dict:

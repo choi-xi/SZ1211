@@ -95,12 +95,18 @@ def migration(source, request):
     old=source["plan"]
     if len(old["datasets"])!=1:
         raise ValueError("迁移需要选择单类基准运行")
-    if old["engine_signature"]!=ENGINE_VERSION:
+    if old["engine_signature"] not in (ENGINE_VERSION, "unified-standard"):
         raise ValueError("基准使用旧版租金算法，请在当前版本重跑基准")
-    current=datasets.inspect(old["datasets"][0])["metadata"]
-    snapshot=old["sources"][0]["metadata"]
-    if any(current[k]!=snapshot.get(k) for k in datasets.VERSIONS):
-        raise ValueError("基准输入版本已变化，请重新运行基准")
+    if old["engine_signature"]=="unified-standard":
+        # 标准研究数据不走已注册数据集版本；以当前标准化点位数与基准快照一致性代替。
+        cur=standard.source(old["datasets"][0])
+        if cur["quality"]["valid_count"]!=old["sources"][0].get("quality",{}).get("valid_count"):
+            raise ValueError("基准输入版本已变化，请重新运行基准")
+    else:
+        current=datasets.inspect(old["datasets"][0])["metadata"]
+        snapshot=old["sources"][0]["metadata"]
+        if any(current[k]!=snapshot.get(k) for k in datasets.VERSIONS):
+            raise ValueError("基准输入版本已变化，请重新运行基准")
     params=old["parameters"].copy()
     selected=old["datasets"].copy()
     kind=request.get("kind")

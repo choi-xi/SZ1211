@@ -26,9 +26,12 @@ const agentScrollIdleMs=1000;
 const agentScrollByFlow=new WeakMap();
 
 function bindAgentScroll(flow){
-    const state={manualAt:-Infinity,scrollTop:flow.scrollTop};
+    const state={manualAt:-Infinity,scrollTop:flow.scrollTop,animation:0};
     agentScrollByFlow.set(flow,state);
-    const markManual=()=>{state.manualAt=performance.now()};
+    const markManual=()=>{
+        if(state.animation){cancelAnimationFrame(state.animation);state.animation=0}
+        state.manualAt=performance.now();
+    };
     flow.addEventListener('wheel',markManual,{passive:true});
     flow.addEventListener('touchmove',markManual,{passive:true});
     flow.addEventListener('keydown',event=>{
@@ -39,6 +42,22 @@ function bindAgentScroll(flow){
         if(Math.abs(flow.scrollTop-state.scrollTop)>1)markManual();
         state.scrollTop=flow.scrollTop;
     },{passive:true});
+}
+
+function animateAgentScroll(flow,state,to){
+    if(state.animation)cancelAnimationFrame(state.animation);
+    const from=flow.scrollTop,distance=to-from;
+    if(Math.abs(distance)<1||matchMedia('(prefers-reduced-motion: reduce)').matches){
+        flow.scrollTop=to;state.scrollTop=flow.scrollTop;state.animation=0;return;
+    }
+    const start=performance.now(),duration=Math.min(450,Math.max(220,Math.abs(distance)*.35));
+    const step=now=>{
+        const progress=Math.min(1,(now-start)/duration);
+        flow.scrollTop=from+distance*(1-(1-progress)**3);
+        state.scrollTop=flow.scrollTop;
+        state.animation=progress<1?requestAnimationFrame(step):0;
+    };
+    state.animation=requestAnimationFrame(step);
 }
 
 function updateAgentChat(flow,html){
@@ -68,10 +87,12 @@ function updateAgentChat(flow,html){
         const end=current.at(-1).parentElement.getBoundingClientRect().bottom;
         const spacer=Math.max(0,flow.clientHeight-(end-target.getBoundingClientRect().top));
         flow.style.setProperty('--ai-scroll-tail',spacer+'px');
-        flow.scrollTop=targetTop;
+        animateAgentScroll(flow,state,targetTop);
     }else{
         const anchor=visible&&current.find(el=>el.dataset.chatBlock===visible.dataset.chatBlock);
         flow.scrollTop=anchor?flow.scrollTop+anchor.getBoundingClientRect().top-flowTop-visibleOffset:scrollTop;
+        if(state.animation){cancelAnimationFrame(state.animation);state.animation=0}
+        state.scrollTop=flow.scrollTop;
     }
     state.scrollTop=flow.scrollTop;
 }

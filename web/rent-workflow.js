@@ -13,10 +13,34 @@ function workflowSelector(){
     const options=catalog.workflows.filter(w=>!hiddenWorkflows.has(w.id)).map(w=>[w.id,w.label]);
     const flowKey=mode==="transfer"?"__transfer__":workflowKind;
     root.insertAdjacentHTML("afterbegin",
-        `<div class="form"><label>工作流<select id="workflow-kind">${rentOptions(options,workflowKind)}</select></label></div>`+
+        `<div class="form"><details class="runs-manage" id="runs-manage"><summary>最近研究运行 · 自动保留最近 5 次（可固定）</summary><div id="runs-manage-body" class="muted">正在读取…</div></details><label>工作流<select id="workflow-kind">${rentOptions(options,workflowKind)}</select></label></div>`+
         (typeof flowIntroHTML==="function"?flowIntroHTML(flowKey):""));
     $("workflow-kind").onchange=event=>{workflowKind=event.target.value;setMode(mode)};
     if(typeof bindFlowIntro==="function")bindFlowIntro(root);
+    if(typeof renderRunsManage==="function")renderRunsManage();
+}
+/* 最近研究运行管理：固定/取消固定、删除未受保护运行、下载；受保护项显示原因。 */
+const RUNS_STATE={success:"成功",error:"失败",running:"运行中",unknown:"无记录"};
+async function renderRunsManage(){
+    const body=$("runs-manage-body");if(!body)return;
+    try{
+        const m=await api("/api/runs/manage");
+        if(!$("runs-manage-body"))return;
+        const rows=m.rows||[];
+        if(!rows.length){body.innerHTML='<p class="muted">暂无运行记录。</p>';return}
+        const deletable=new Set(m.deletable||[]);
+        body.innerHTML=rows.map(r=>{
+            const label=(catalog.workflows.find(w=>w.id===r.pipeline)?.label)||r.pipeline||"—";
+            const time=r.finished_at?new Date(r.finished_at*1000).toLocaleString("zh-CN",{hour12:false}):"—";
+            const ops=`<span class="runs-ops"><button class="mini-action" data-pin="${r.run_id}" data-pin-to="${r.pinned?"0":"1"}">${r.pinned?"取消固定":"固定保留"}</button>${deletable.has(r.run_id)?`<button class="mini-action" data-del="${r.run_id}">删除</button>`:""}<a class="mini-action" href="/runs/${r.run_id}/archive.zip" download>下载</a></span>`;
+            return `<div class="runs-row${r.protected?" protected":""}"><code title="${r.run_id}">${r.run_id.slice(0,8)}</code><span>${esc(label)}</span><b class="${r.state}">${RUNS_STATE[r.state]||esc(r.state)}</b><span class="muted">${time}</span>${r.protected?`<small class="muted">已保护 · ${esc(r.reason)}</small>`:""}${ops}</div>`;
+        }).join("")+(m.auto_cleanup_enabled?"":'<p class="muted">自动清理未启用：删除需逐次确认；固定、已发布、导入数据、Agent 记录与被引用成果不会被删除。</p>');
+        body.querySelectorAll("[data-pin]").forEach(b=>b.onclick=async()=>{try{await api("/api/runs/pin",{run_id:b.dataset.pin,pinned:b.dataset.pinTo==="1"});renderRunsManage()}catch(e){toast(errorHint(e))}});
+        body.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+            const n=(m.deletable||[]).length;
+            if(!confirm(`将删除超出最近 ${m.keep_normal} 次的未受保护运行（本次共 ${n} 次），并启用后续自动清理。固定、已发布、导入与被引用成果不受影响。是否继续？`))return;
+            try{const res=await api("/api/runs/cleanup",{confirm:true});toast(res.message||"已清理",true);renderRunsManage()}catch(e){toast(errorHint(e))}});
+    }catch(e){body.innerHTML=note("运行列表读取失败："+errorHint(e))}
 }
 function rentOptions(entries, selected){
     return entries.map(([key,label])=>`<option value="${esc(key)}" ${String(key)===String(selected)?"selected":""}>${esc(label)}</option>`).join("");
@@ -115,7 +139,7 @@ function rentTransferForm(baselines){
     if(rentTarget)renderRentJob(rentTarget,true);
 }
 function lockRentForm(locked){
-    document.querySelectorAll("#workflow-kind,#rent-form input,#rent-form select,#rent-form button,#rent-approve")
+    document.querySelectorAll("#workflow-kind,#rent-form input,#rent-form select,#rent-form button,#plan-confirm,#plan-back")
         .forEach(element=>element.disabled=locked);
 }
 async function prepareRentPlan(path,body,transfer){
@@ -126,15 +150,13 @@ async function prepareRentPlan(path,body,transfer){
     try{
         const p=rentPlan=await api(path,body), a=p.parameters;
         $("rent-plan").innerHTML=`<div class="plan"><h3>人工确认</h3>
-            <p>${p.sources.map(s=>esc(s.metadata.label+" · "+s.metadata.period+" · "+s.quality.valid_count+" 条")).join("<br>")}</p>
-            <p>${esc(rentConfig.regions[a.region])} · ${a.scale_m} 米 · 最少 ${a.min_n} 条 · 带宽 ${a.bandwidth_m} 米 · ${a.permutations} 次置换</p>
-            <p>${a.weights==="distance"?"固定距离 "+a.radius_m+" 米":"最近邻 "+a.neighbors+" 格"} · α ${a.alpha} · ${a.purpose==="formal"?"正式":"探索性"}</p>
-            ${p.migration?note(Object.entries(p.migration.differences).map(([k,v])=>k+" "+v.before+" → "+v.after).join("、")):""}
+            ${p.migration?note("迁移差异："+Object.entries(p.migration.differences).map(([k,v])=>k+" "+v.before+" → "+v.after).join("、")):""}
+            ${planPreviewHTML(p,"rent-hotspots-v1",{origin:transfer?"迁移复用（保持基准模型参数，更换目标）":"本地确定性规划"})}
             <details><summary>数据版本、局限及完整参数</summary>${p.sources.map(s=>note(s.metadata.pending.join(" "))).join("")}
-            <pre class="workflow-trace">${esc(JSON.stringify({parameters:a,versions:p.sources.map(s=>s.metadata.version)},null,2))}</pre></details>
-            <button type="button" class="primary" id="rent-approve">确认并执行</button></div>`;
+            <pre class="workflow-trace">${esc(JSON.stringify({parameters:a,versions:p.sources.map(s=>s.metadata.version)},null,2))}</pre></details></div>`;
         scrollLatestWorkflowContent($("rent-plan"),update);
-        $("rent-approve").onclick=()=>executeRentPlan(p,transfer);
+        $("plan-confirm").onclick=()=>executeRentPlan(p,transfer);
+        $("plan-back").onclick=()=>{rentPlan=null;$("rent-plan").innerHTML=""};
     }catch(error){$("rent-plan").innerHTML=note(error.message);scrollLatestWorkflowContent($("rent-plan"),update)}
     finally{busy=false;lockRentForm(false)}
 }
@@ -151,7 +173,13 @@ async function executeRentPlan(p,transfer){
             renderRentJob(job,transfer,true);
         });
         if(job.state==="success")await showRentJobMap(job,job.plan.datasets[0],"gi_star");
-    }catch(error){$("rent-run").insertAdjacentHTML("afterbegin",note(error.message+(id?" · "+id:"")))}
+    }catch(error){
+        const slot=$("rent-run");
+        const msg=error.message+(id?" · "+id:"");
+        slot.insertAdjacentHTML("afterbegin",note(msg));
+        scrollLatestWorkflowContent(slot);
+        if(/计划|失效|确认/.test(msg)){rentPlan=null;const planSlot=$("rent-plan");if(planSlot)planSlot.innerHTML="";slot.insertAdjacentHTML("beforeend",note("原研究计划已失效或不存在（可能因修改参数、超过有效期或服务重启）。请重新生成研究计划后再执行。"))}
+    }
     finally{busy=false;lockRentForm(false)}
 }
 function rentArtifact(run,relative){
@@ -169,10 +197,9 @@ function rentDatasetBar(job,dataset,latest){
     else{name=steps.find(n=>!get(n)||get(n).state!=="success")||steps[0];text="等待"}
     return `<div class="step rent-ds ${state}"><span>·</span><span>${esc(label+" · "+rentConfig.steps[name])}</span><span class="state">${text}</span></div>`;
 }
-/* 连续执行刷新出新内容时立即滚到最新内容；内容没变化（空闲轮询）则不动 */
-function rentScrollIfNew(slot,previous){
+function rentScrollIfNew(slot,previous,target=slot,update){
     if(slot.innerHTML===previous)return;
-    scrollLatestWorkflowContent(slot);
+    scrollLatestWorkflowContent(target,update);
 }
 function renderRentJob(job,transfer,follow=false){
     const slot=$("rent-run"), previous=slot.innerHTML, latest=new Map(job.events.map(event=>[event.dataset+"/"+event.step,event]));
@@ -213,7 +240,7 @@ function renderRentJob(job,transfer,follow=false){
     if(transfer&&job.transfer_from){
         slot.insertAdjacentHTML("beforeend",'<details open><summary>基准与迁移对照</summary><div data-rent-compare></div></details>');
         const container=slot.querySelector("[data-rent-compare]");
-        const comparePrev=container.innerHTML;
+        const update=beginWorkflowPanelUpdate();
         api("/api/runs/"+job.transfer_from).then(base=>{
             if(!container.isConnected||!base.result)return;
             const a=Object.values(base.result.datasets)[0].summary,b=Object.values(job.result.datasets)[0].summary;
@@ -225,10 +252,10 @@ function renderRentJob(job,transfer,follow=false){
                 ${row("显著热点",a.status_counts.hot||0,b.status_counts.hot||0)}${row("显著冷点",a.status_counts.cold||0,b.status_counts.cold||0)}
                 </tbody></table><button type="button">查看基准 Gi* 地图</button>`;
             container.querySelector("button").onclick=()=>showRentJobMap(base,base.plan.datasets[0],"gi_star");
-            if(follow)rentScrollIfNew(container,comparePrev);
+            if(follow)scrollLatestWorkflowContent(container.closest("details"),update);
         }).catch(error=>{if(container.isConnected)container.textContent=error.message});
     }
-    if(follow)rentScrollIfNew(slot,previous);
+    if(follow)rentScrollIfNew(slot,previous,slot.querySelector("section.plan")||slot);
 }
 const RENT_PUBLISH_CHECKS={run_success:"运行状态成功",pipeline_match:"工作流匹配",batch_complete:"三类成果齐备",
     artifacts_present:"成果文件齐全",parameters_identical:"参数与格网一致",version_traceable:"数据与算法版本可追溯（需为当前引擎版本的运行）",
@@ -245,13 +272,14 @@ async function renderRentPublish(job){
     }
     if(rentPublishCheckFor===job.run_id)return;
     rentPublishCheckFor=job.run_id;
+    const update=beginWorkflowPanelUpdate();
     try{
         const gate=await api("/api/rent/publish-check?run_id="+encodeURIComponent(job.run_id));
-        if(rentPublishCheckFor!==job.run_id||!$("rent-publish"))return;
+        if(rentPublishCheckFor!==job.run_id||!box.isConnected)return;
         const failed=Object.entries(gate.checks).filter(([,ok])=>!ok).map(([k])=>RENT_PUBLISH_CHECKS[k]||k);
-        if(failed.length){box.innerHTML=note("发布核查未通过："+failed.join("、"));rentScrollIfNew(box,prev);return}
+        if(failed.length){box.innerHTML=note("发布核查未通过："+failed.join("、"));rentScrollIfNew(box,prev,box,update);return}
         box.innerHTML=`<div class="row"><button id="rent-publish-confirm" class="primary">发布到租金格局</button><button id="rent-publish-go" class="primary">发布并跳转租金格局</button></div>`;
-        rentScrollIfNew(box,prev);
+        rentScrollIfNew(box,prev,box,update);
         const doPublish=async go=>{
             const button=$("rent-publish-confirm"),goButton=$("rent-publish-go");
             button.disabled=true;if(goButton)goButton.disabled=true;

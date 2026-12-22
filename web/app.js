@@ -6,6 +6,8 @@ const num=(n,d=0)=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFracti
 const labels={inspect_data:"检查数据与区域",detect_change:"检测建设用地变化",calculate_centroids:"计算空间重心",calculate_transitions:"统计土地转移",validate_results:"校验面积与输出",export_report:"导出研究成果"};
 let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,districtLayer=null,showBoundary=true,showDistricts=false,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
 let signalTimer=null;
+const signalSnapshotLayers=new Map(),signalSnapshotTasks=new Map();
+let signalSnapshotGeneration=0;
 const initialForm={start:2000,end:2023,region:"west",question:"分析深圳西部样区2000—2023年建设用地变化，计算重心及转移矩阵。",mode:"local"};
 let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
@@ -812,6 +814,66 @@ function setTicker(open){open?openTicker():closeTicker()}
 function setSignalPlayButton(on){const b=$("sig-auto");if(b){b.textContent=on?"Ⅱ":"▶";b.setAttribute("aria-label",on?"暂停手机信令播放":"自动播放手机信令")}}
 function stopSignalPlay(){if(signalTimer){clearTimeout(signalTimer);signalTimer=null}setSignalPlayButton(false)}
 function hideSignalTimeline(){stopSignalPlay();document.body.classList.remove("signal-timeline");const t=$("signal-timeline");if(t)t.hidden=true}
+function clearSignalSnapshots(){
+    signalSnapshotGeneration++;
+    const old=new Set(signalSnapshotLayers.values());
+    for(const l of old){try{if(viewer&&viewer.dataSources.contains(l))viewer.dataSources.remove(l,true)}catch(_){}}
+    activeLayers=activeLayers.filter(l=>!old.has(l));
+    signalSnapshotLayers.clear();signalSnapshotTasks.clear();
+}
+function ensureSignalSnapshotLayer(art){
+    if(!viewer)return Promise.reject(Error("Cesium 未就绪"));
+    if(signalSnapshotLayers.has(art.url))return Promise.resolve(signalSnapshotLayers.get(art.url));
+    if(signalSnapshotTasks.has(art.url))return signalSnapshotTasks.get(art.url);
+    const token=signalSnapshotGeneration;
+    const task=(async()=>{
+        const fc=await geo(art.url);
+        if(token!==signalSnapshotGeneration||!viewer)throw Error("snapshot stale");
+        const layer=await cesiumLayer(fc,"centers",true);
+        if(token!==signalSnapshotGeneration||!viewer){try{if(viewer&&viewer.dataSources.contains(layer))viewer.dataSources.remove(layer,true)}catch(_){}throw Error("snapshot stale")}
+        layer.show=false;
+        if(!viewer.dataSources.contains(layer))await viewer.dataSources.add(layer);
+        signalSnapshotLayers.set(art.url,layer);signalSnapshotTasks.delete(art.url);
+        return layer;
+    })().catch(e=>{if(token===signalSnapshotGeneration)signalSnapshotTasks.delete(art.url);throw e});
+    signalSnapshotTasks.set(art.url,task);return task;
+}
+// Atomic day swap: the old observation layer stays visible while the new one is parsed/built,
+// then both toggle in the same frame.  Cached days are reused, so slider/auto-play never rebuilds.
+async function showSignalSnapshot(art,legendItems,title,isCurrent){
+    if(!cesiumReady||!viewer){
+        groupLegend=legendItems||[];groupLegendTitle=title||art.label;
+        return renderMap("maps/boundary.geojson","group",art.url,false);
+    }
+    const layer=await ensureSignalSnapshotLayer(art);
+    if(isCurrent&&!isCurrent())return false;
+    if(!viewer.dataSources.contains(layer)){layer.show=false;await viewer.dataSources.add(layer)}
+    if(isCurrent&&!isCurrent())return false;
+    const cached=new Set(signalSnapshotLayers.values());
+    for(const l of activeLayers){if(l!==layer&&!cached.has(l)){try{viewer.dataSources.remove(l,true)}catch(_){}}}
+    for(const l of cached)l.show=(l===layer);
+    layer.show=true;
+    activeLayers=[layer];
+    groupLegend=legendItems||[];groupLegendTitle=title||art.label;legend("group");
+    if(boundaryLayer)boundaryLayer.show=showBoundary;
+    if(districtLayer)districtLayer.show=showDistricts;
+    $("fallback").hidden=true;$("map-state").textContent="CesiumJS · 手机信令实际观测";
+    viewer.scene.requestRender();
+    return true;
+}
+function preloadSignalSnapshots(arts,isCurrent){
+    if(!arts||!arts.length)return;
+    const gen=signalSnapshotGeneration;
+    const run=async()=>{
+        for(const a of arts){
+            if(gen!==signalSnapshotGeneration||(isCurrent&&!isCurrent()))return;
+            if(signalSnapshotLayers.has(a.url))continue;
+            try{await ensureSignalSnapshotLayer(a)}catch(_){ if(gen!==signalSnapshotGeneration)return; }
+            await new Promise(r=>setTimeout(r,90));
+        }
+    };
+    setTimeout(run,650);
+}
 function updateTimeline(selected){
     $("ht-year-num").textContent=catalog.years[selected];$("slider-ht").value=selected;
     [...$("ht-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===selected);b.setAttribute("aria-current",i===selected?"true":"false")})
@@ -824,7 +886,9 @@ function setYear(i){
 }
 function setMode(m){
     if(busy){toast("运行期间请等待本次任务结束");return}
+    if(m==="composite"&&new URLSearchParams(location.search).get("explore")!=="1"){location.href="/composite.html";return}
     hideSignalTimeline();
+    clearSignalSnapshots();
     if(mode==="workflow" && m!==mode)saveForm();
     if(!["history","market"].includes(m))stopPlay();
     groupGeneration++;matrixGeneration++;mapToken++;
@@ -937,7 +1001,7 @@ async function init(){
         $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none";$("legend-toggle").setAttribute("aria-pressed",String(showLegend))};
         $("ticker-close").onclick=closeTicker;
         $("ticker-toggle").onclick=()=>setTicker(!tickerOpen);
-        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");syncBoundaryUI();syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});
+        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");syncBoundaryUI();syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});const _qm=new URLSearchParams(location.search).get("mode");if(_qm&&["rent","market","composite","agent"].includes(_qm))await setMode(_qm);
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
 
@@ -996,11 +1060,9 @@ function marketResearchPanel(y){
     return `<h3>土地市场阶段分析${qm("L05;L08")}</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 研究整理值口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均市场金额 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地市场金额三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地市场金额指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>`;
 }
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
-function groupTabs(id){return `<div class="research-tabs cq-module-tabs">${["composite","commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
+function groupTabs(id){if(id==="composite")return "";return `<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
 function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{
     const v=b.dataset.group;
-    if(v==="composite"){if(mode!=="composite")setMode("composite");return}
-    if(mode==="composite"){groupMode=v;setMode("rent");return}
     groupMode=v;showGroup(v);
 })}
 function compositeMd(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
@@ -1245,6 +1307,138 @@ async function renderComposite(d,gen,refresh){
     const refreshBtn=$("group-refresh");if(refreshBtn)refreshBtn.onclick=()=>showGroup("composite",{refresh:true});
 }
 
+async function renderCompositeExplorer(d,gen,refresh){
+    const meta=d.metadata,ui=meta.composite_ui||{};
+    const signalRows=((ui.signal_layers&&ui.signal_layers.dates)||[]).map(x=>({...x,art:d.artifacts.find(a=>a.path===x.layer)})).filter(x=>x.art).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const signalDaily=signalRows.map(x=>x.art),signalDailyPaths=new Set(signalDaily.map(a=>a.path));
+    const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path))&&!signalDailyPaths.has(a.path));
+    const g1=maps.filter(a=>/^layers\/(grid500_|hotspots_)/.test(a.path));
+    const g2=maps.filter(a=>a.path.startsWith("layers/hotspot_points_"));
+    const gSig=maps.filter(a=>a.path.startsWith("layers/signal_"));
+    const g3=maps.filter(a=>!g1.includes(a)&&!g2.includes(a)&&!gSig.includes(a));
+    const opts=(arr,sel=-1)=>arr.map(a=>`<option value="${maps.indexOf(a)}"${maps.indexOf(a)===sel?" selected":""}>${esc(a.label)}</option>`).join("");
+    const sigOpts=gSig.map(a=>`<option value="${maps.indexOf(a)}">${esc(a.label)}</option>`).join("");
+    const layerSelect=`<label for="group-layer">研究图层</label><select id="group-layer">${signalRows.length?`<optgroup label="手机信令 · 实际观测（7 天，底部时间条）"><option value="signal-time">手机信令 7 天实际观测 · 按日切换（1 km 聚合）</option></optgroup>`:""}${sigOpts?`<optgroup label="手机信令 · 分析图层（7 天汇总）">${sigOpts}</optgroup>`:""}<optgroup label="租金格网与格级热点（主口径 · 随 n 过滤）">${opts(g1,maps.indexOf(g1[0]))}</optgroup>${g2.length?`<optgroup label="点级 Gi*（位置层敏感性）">${opts(g2)}</optgroup>`:""}${g3.length?`<optgroup label="综合图层">${opts(g3)}</optgroup>`:""}</select>`;
+    const nOptions=(ui.n_options||[1,2,3,4,5]).map(v=>`<option value="${v}"${v===Number(ui.n_default||1)?" selected":""}>n = ${v}${v===1?" · 默认":v===3?" · 原门槛对照":""}</option>`).join("");
+    const nSelect=`<label for="composite-n">样本门槛 n</label><select id="composite-n">${nOptions}</select>`;
+    $("panel-content").innerHTML=`
+        <div class="cxe-head"><div><span class="cxe-kicker">综合分析 · 地图探索</span><h3>把结论放到地图上</h3></div><a class="cxe-back" href="/composite.html">← 返回综合分析大屏</a></div>
+        <p class="cxe-lead">选一个图层查看空间。切到 <b>手机信令 · 实际观测</b> 后，底部出现 7 天时间条，可逐日查看实际活动热力与重心迁移。</p>
+        <div class="cxe-field">${layerSelect}</div>
+        <div id="cxe-nwrap" class="cxe-nwrap"><div class="cxe-field">${nSelect}</div><div id="composite-n-stats" class="cq-nstats"><small>正在读取 n 阈值数据…</small></div></div>
+        <div class="cxe-note" id="cxe-note"></div>
+        <button type="button" class="cxe-signal-open" id="cxe-signal-open">▶ 打开手机信令 7 天时间条</button>
+        <div class="cxe-quick"><span>大屏直达</span><a href="/composite.html#space">空间格局</a><a href="/composite.html#signal">手机信令</a><a href="/composite.html#land">活动 × 土地</a><a href="/composite.html#method">方法与边界</a></div>
+        <p class="cxe-foot">完整结论、图表、全部图件与成果下载，请回到 <a href="/composite.html">综合分析大屏</a>。</p>`;
+    mapTitle("综合分析 · 地图探索",d.name,meta.period);
+    const layerSel=$("group-layer"),nsel=$("composite-n"),nbox=$("composite-n-stats"),nwrap=$("cxe-nwrap");
+    let currentN=Number(ui.n_default||1),selection=0,sweep=null,sigDay=0,sigBound=false,migrationZoom=false;
+    function showN(rec){
+        if(!rec)return;
+        const m=rec.moran||{};
+        const one=k=>{const z=m[k];return z?`Moran ${z.I.toFixed(3)}`:"—";};
+        nbox.innerHTML=[["commercial","商铺"],["office","办公"],["residential","住宅"]].map(([k,lab])=>`<div class="cq-ncard"><small>${lab} · n≥${rec.n}</small><strong>${rec.cells[k]} 格</strong><span>${one(k)}</span></div>`).join("")+`<div class="cq-ncard cq-ncommon"><small>三类共同</small><strong>${rec.common} 格</strong><span>${rec.n===1?"主口径":"筛选后"}</span></div>`;
+    }
+    function isG1Layer(){const a=maps[Number(layerSel.value)];return !!a&&g1.includes(a)}
+    function syncN(){
+        const rent=isG1Layer();
+        nwrap.hidden=!rent;
+        const sigBtn=$("cxe-signal-open");if(sigBtn)sigBtn.hidden=(layerSel.value==="signal-time");
+        const v=layerSel.value,a=maps[Number(v)];
+        let text="主口径：先 500 m 格网，再做格级 Gi*（k=15，BH）。点级 Gi* 仅位置层敏感性，不与格级混算。";
+        if(v==="signal-time")text="实际观测：500 m 日表聚合到 1 km；1 km 热力为当日去重活动点。拖动底部时间条可逐日查看；重心为 500 m 活动点加权。";
+        else if(a&&a.path.includes("signal_rhythm"))text="7 天 24h 份额 K-Means k=4 四类节律，7 天汇总、500 m；不随 n 变化。";
+        else if(a&&a.path.includes("signal_7day_activity"))text="7 天去重活动强度（500 m，五分位），7 天汇总；不随 n 变化。";
+        else if(a&&a.path.includes("signal_migration"))text="逐日活动重心 + 迁移路径；切换该层自动放大到 2.3 km 范围。逐日数值看大屏“手机信令”。";
+        else if(a&&a.path.includes("signal_land"))text="1 km 活动 × 建设变化（Albers 坐标校正），737 个有效单元；7 天汇总。";
+        else if(a&&g2.includes(a))text="点级 Gi*：位置层敏感性，不随 n 过滤，不与格级热点相加。";
+        else if(a&&g3.includes(a))text="综合比较/重心类图层；不随 n 过滤。";
+        const note=$("cxe-note");if(note)note.textContent=text;
+    }
+    function sigLegend(a){return (a.legend&&a.legend.length)?a.legend:((ui.signal_layers&&ui.signal_layers.activity_legend)||[{label:a.label,color:"#f1d7a5"}])}
+    async function selectMap(value){
+        const request=++selection,isSignal=value==="signal-time";
+        if(isSignal){
+            const a=signalDaily[sigDay];if(!a)return;
+            if(migrationZoom){flyToTopView(.8);migrationZoom=false}
+            const sd=signalRows[sigDay];
+            const title=`手机信令 7 天实际观测 · ${sd.date} ${sd.weekday}（1 km 聚合 · ${(sd.points/10000).toFixed(1)} 万点 · 去重）`;
+            const ok=await showSignalSnapshot(a,sigLegend(a),title,()=>gen===groupGeneration&&request===selection&&mode==="composite");
+            if(gen!==groupGeneration||request!==selection)return;
+            if(!ok){toast("手机信令图层未加载完成，保留上一天");return}
+            syncN();activateSignalTimeline();
+            preloadSignalSnapshots(signalDaily.filter(x=>x!==a),()=>gen===groupGeneration&&request===selection&&mode==="composite"&&layerSel.value==="signal-time");
+            return;
+        }
+        const a=maps[Number(value)];if(!a)return;
+        for(const l of signalSnapshotLayers.values())l.show=false;
+        const fc=await geo(a.url);if(gen!==groupGeneration||request!==selection)return;
+        let pick=[],hasN=false;
+        if(g1.includes(a))for(const f of fc.features||[]){const p=f.properties||{};const v=Number.isFinite(Number(p.n))?Number(p.n):Number.isFinite(Number(p.n_points))?Number(p.n_points):null;if(v!==null){hasN=true;if(v<currentN)continue}pick.push(f)}
+        const key="__cxe_n"+currentN+"__:"+a.url;
+        if(hasN)geoCache.set(key,Promise.resolve({...fc,features:pick}));
+        groupLegend=(a.legend&&a.legend.length)?a.legend:[{label:a.label,color:"#f1d7a5"}];
+        groupLegendTitle=a.label+(hasN?`（当前 n≥${currentN}，${pick.length} 格）`:"");
+        const ok=await renderMap("maps/boundary.geojson","group",hasN?key:a.url,false);
+        if(gen!==groupGeneration||request!==selection)return;
+        if(!ok){toast("研究图层未加载完成，保留上次地图");return}
+        const isMig=a.path.includes("signal_migration_centroids");
+        if(isMig){
+            const pts=(fc.features||[]).filter(f=>f.geometry&&f.geometry.type==="Point").map(f=>f.geometry.coordinates);
+            if(pts.length){const bb=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];flyToBounds(bb,2.8,.9)}
+            migrationZoom=true;
+            toast("已放大到 7 天活动重心范围；逐日数值看大屏“手机信令”");
+        }else if(migrationZoom){flyToTopView(.8);migrationZoom=false}
+        hideSignalTimeline();syncN();
+    }
+    function updateSigUi(){
+        const sd=signalRows[sigDay];if(!sd)return;
+        $("sig-date").textContent=sd.date;
+        $("sig-weekday").textContent=`${sd.weekday} · ${(sd.points/10000).toFixed(1)} 万点`;
+        $("sig-shift").textContent=sigDay?`重心较前日 +${Number(sd.shift_km).toFixed(2)} km`:"迁移起点";
+        $("sig-slider").value=sigDay;
+        [...$("sig-dots").children].forEach((b,i)=>{b.classList.toggle("active",i===sigDay);b.setAttribute("aria-current",i===sigDay?"true":"false")});
+    }
+    function bindSignalControls(){
+        if(sigBound||!signalRows.length)return;sigBound=true;
+        $("sig-dots").innerHTML=signalRows.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.date} ${s.weekday}">${s.date.slice(5)}</button>`).join("");
+        $("sig-dots").onclick=e=>{const b=e.target.closest("button");if(b){stopSignalPlay();showSigDay(Number(b.dataset.i))}};
+        $("sig-slider").max=signalRows.length-1;
+        $("sig-slider").oninput=e=>{stopSignalPlay();showSigDay(Number(e.target.value))};
+        $("sig-prev").onclick=()=>{stopSignalPlay();showSigDay((sigDay-1+signalRows.length)%signalRows.length)};
+        $("sig-next").onclick=()=>{stopSignalPlay();showSigDay((sigDay+1)%signalRows.length)};
+        $("sig-auto").onclick=()=>{
+            if(signalTimer){stopSignalPlay();return}
+            setSignalPlayButton(true);
+            const tick=async()=>{signalTimer=null;if(!document.body.classList.contains("signal-timeline"))return;await showSigDay((sigDay+1)%signalRows.length);if(!document.body.classList.contains("signal-timeline"))return;signalTimer=setTimeout(tick,Number($("sig-speed").value)||800)};
+            signalTimer=setTimeout(tick,Number($("sig-speed").value)||800);
+        };
+        $("sig-speed").onchange=()=>{if(signalTimer){clearTimeout(signalTimer);signalTimer=null;$("sig-auto").onclick()}};
+    }
+    function activateSignalTimeline(){
+        bindSignalControls();
+        document.querySelectorAll("#signal-timeline button,#signal-timeline input,#signal-timeline select").forEach(el=>el.disabled=false);
+        document.body.classList.add("signal-timeline");$("signal-timeline").hidden=false;updateSigUi();
+    }
+    async function showSigDay(i){
+        sigDay=Math.max(0,Math.min(signalRows.length-1,i));
+        updateSigUi();
+        layerSel.value="signal-time";
+        await selectMap("signal-time");
+    }
+    layerSel.onchange=()=>selectMap(layerSel.value).catch(e=>toast(e.message));
+    nsel.onchange=async()=>{
+        currentN=Number(nsel.value);
+        if(sweep)showN(sweep.sweep.find(x=>x.n===currentN));
+        await selectMap(layerSel.value).catch(e=>toast(e.message));
+    };
+    $("cxe-signal-open").onclick=()=>{if(!signalDaily.length){toast("当前没有实际手机信令图层");return}layerSel.value="signal-time";showSigDay(sigDay).catch(e=>toast(e.message))};
+    const nArt=d.artifacts.find(a=>a.path===(ui.n_sweep||"tables/n_sweep.json"));
+    try{if(nArt){sweep=await (await fetch(nArt.url)).json();showN(sweep.sweep.find(x=>x.n===currentN))}}catch(e){nbox.innerHTML=note("n 阈值数据读取失败："+e.message)}
+    syncN();
+    await selectMap(layerSel.value);
+}
+
 async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
     stopRentClusters();groupLegendTitle="";removeRentKde();removeRentLightbox();rentClusterStrip(false);
     groupMode=id;const gen=++groupGeneration;groupLegend=[];
@@ -1288,7 +1482,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             bindRentSource(pub,id);
         }else{
             const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
-            if(id==="composite"&&meta.composite_ui){await renderComposite(d,gen,refresh);return}
+            if(id==="composite"&&meta.composite_ui){await renderCompositeExplorer(d,gen,refresh);return}
             const points=maps.find(a=>a.path==="layers/points.geojson");
             const thresholds=meta.rent_thresholds;
             const clusterReady=!!points&&id!=="composite"&&Array.isArray(thresholds)&&[4,5].includes(thresholds.length)&&thresholds.every((n,i)=>Number.isFinite(n)&&(i===0||n>thresholds[i-1]));

@@ -110,31 +110,32 @@ member1_composite_handoff/
 │   ├── 深圳城市功能空间格局综合分析汇报_v3_带宽优选.pptx  （16:9，20 页；上一版：统一格网 + 按类型选带宽）
 │   ├── 深圳城市功能空间格局综合分析汇报_v2_统一KDE.pptx  （16:9，20 页；上一版：800m 共同带宽，存档）
 │   ├── 深圳城市功能空间格局综合分析汇报.pptx  （16:9，19 页；最早原版，保留）
-│   ├── platform_composite_top.png / platform_composite_mid.png / platform_composite_signal_timeline.png / platform_composite_migration.png  平台综合分析新版截图（首屏 / 手机信令专题 / 7 天时间条 / 迁移放大）
+│   ├── platform_composite_board_top/signal/land.png   v4 综合分析全屏大屏截图（首屏 / 手机信令 / 活动×土地）
+│   ├── platform_composite_explorer.png / platform_composite_explorer_signal.png   v4 轻量地图探索（默认 / 7 天时间条）
+│   ├── platform_composite_top.png / platform_composite_mid.png / platform_composite_signal_timeline.png / platform_composite_migration.png   v3 平台截图（存档）
 │   └── ppt_preview/, ppt_QA.md     汇报渲染检查证据
 └── audit/                          自审脚本与输出
 ```
 
 汇报版本说明：**v8_手机信令图层 为最新**（16:9，**24 页**；在 v7 后新增 P13 手机信令图层专页：7 天实际观测底部时间条、活动重心迁移、4 个信令分析层；平台 86 artifacts / 24 图层；原 v7 的 23 页数据与结论不动，仅页码顺延）。`v7_先格网后热点`（23 页）、`v6_统一k15`（23 页）、`v5_手机信令7天`（23 页）、`v4_全样本n1`（20 页）、`v3_带宽优选`（20 页）、`v2_统一KDE`（20 页）与原始 19 页 `...汇报.pptx` 均保留；更新时旧版曾被 PowerPoint 打开，故新版本另存新名、未覆盖任何历史版本；`src/16_build_ppt.py` 默认输出 v8。
 
-**平台“综合分析”UI（2026-12-20 v3.2，并入 2026-12-20 远端新源后）**：`sz1211/web/app.js::renderComposite` + `app.css` 的 `.cq-*`。
-- 顶部 **模块 tabs**：综合分析 / 商铺租金 / 办公租金 / 住宅租金，可在综合分析、三个租金专题与统一发布成果之间直接切换；另设“关联入口”直达 3 个租金模块和 **AI 租金热点分析（工作流B）**。
-- 页面结构：“一句话结论 → **5 个核心数字**（含格级热点 61/110/308、手机信令 147.5 万点/日）→ 研究图层（含手机信令实际/分析图层、格级主口径、点级敏感性）+ 样本门槛 n → n 统计卡 → 四条判断 → **5 个内容 tab：核心发现（10）/ 手机信令（8）/ 证据图件（19）/ 成果下载（85）/ 方法与来源**”。
-- **核心发现不再逐条平铺**：顶部 4 个“重点数字”卡（Moran、格级热点、手机信令、活动×土地），下方按 5 组主题排版（空间格局 / 格级热点 / **手机信令×三类租金×1 km 土地** / 建成环境与土地 / 方法与稳健性）；每组配大号统计卡、2 幅关键图与精炼结论，手机信令主题以金色高亮。
-- **手机信令独立专题**：4 个统计卡（147.5 万/日、18 时峰、4.18 天·38.6%、.343/.312/−.127）＋全部 8 幅信令图（逐时/逐日相关、24h 节律、节律地图/曲线、1 km 活动与相关），并附 3 条信令结论与“查看全部图件”跳转；
-- **手机信令迁移（新增）**：研究图层新增“手机信令 · 实际观测 7 天（按日切换）”。切到该层后，**底部时间条**显示 2024-06-14—20 的 7 天实际观测：日期大字、星期/当日点数、重心较前日位移、7 个日期点、滑杆、上一日/下一日/自动播放/速度；切换日期即换当日 1 km 热力（500 m 去重日表合并到 1 km 展示；7 天合计 10,327,936 点）。同时新增 **4 个分析图层**：500 m 7 天活动节律类型（KMeans k=4，343/703/645/17 格）、500 m 7 天活动强度（五分位）、逐日活动重心迁移（自动放大到 2.3 km 范围，起终点标注）、1 km 活动×建设变化（Albers 坐标校正）。手机信令专题内含**迁移放大轨迹 SVG**（点击逐日日期可切回该日实际观测）与 5 个图层快捷入口。
-- 证据图件：核心证据 5 幅 + **全部 19 幅**（按“7天信令”“格局/热点/KDE”“建成环境”“土地背景”分组），每幅都能在成果下载中找到同名文件；
-- 成果下载：按 **研究图层 24 / 图件 19 / 数据表 40 / 摘要与交互 2** 分组列出 85 项可用成果（全部 86 个 artifacts，其中 `n_sweep.json` 作为 n 控件交互数据使用、不重复列出）；新增 11 个信令图层（7 逐日 + 4 分析）；
-- 方法与来源：5 步数据链路、与“租金格局 / 统一发布成果 / AI 租金热点分析”的口径边界说明、来源/方法/单位/局限；
-- `n` 下拉默认 1，切换后实时更新三类型格数、共同格数、500m Moran，并按 `n` 过滤 500m 格网与格级 Gi* 热点图层（显示 n=1 主口径热点在当前样本内的子集，不重算 Gi*；点级 Gi* 图层不随 n 过滤）。
+**平台“综合分析”UI（2026-12-22 v4：大屏与租金格局拆开、手机信令不闪、紧凑地图探索）**
+- **拆分**：`综合分析` 成为独立全屏大屏 `web/composite.html`（815 行）+ `composite-dashboard.css/js`（独立设计系统），从 `index.html` 顶部“综合分析”进入；`租金格局` 只剩 `商铺租金 / 办公租金 / 住宅租金` 三个 tab，不再嵌综合 tab。导航互链：大屏可直达租金格局/土地市场/空间演变/AI 助手；各模块可回大屏。
+- **全屏大屏（不再挤边栏）**：`Hero`（“办公与住宅，热点最亲近。”+ 5 个大 KPI + 7 天热力大图 + 双 CTA）→ `四条判断`（H1/H3 部分支持、H2 不支持、H4 支持）→ `01 空间格局`（三张自绘 500m 格级热点地图、Jaccard 水平条、自绘多尺度 Moran 柱图）→ `02 手机信令·7 天迁移`（交互 Canvas 1km 活动热力 + 日期滑块/播放、重心迁移放大轨迹、自绘 24h 活动—租金折线、7 天柱状图、四类节律）→ `03 活动×土地 / 建成环境`（土地调节矩阵、自绘建成环境点图）→ `04 方法与边界`（5 步链路、3 条口径边界、可折叠局限）→ `证据库`（19 幅图件 lightbox + 85 项成果抽屉：搜索/筛选/下载）。正文字号提高、留白与章节层级拉开；不再用 9–10px 微字堆满。
+- **大屏手机信令无闪**：7 个逐日 1km 图层首日先绘、其余异步预载到 7 个离屏 Canvas；单可见 Canvas 用 `requestAnimationFrame` 整帧 ~300ms 交叉淡入，日期 tick/滑杆/播放/键盘同步；预载状态显示“7 天图层已预载 · 切换无闪”。实测首日就绪 ~1.06s、7 天预载 ~1.9s（1440×900）。
+- **地图探索（轻量侧栏）**：`web/app.js::renderCompositeExplorer`，入口 `/index.html?mode=composite&explore=1`；只保留图层选择、n 阈值（仅租金格网层显示）、信号 7 天时间条与“返回大屏”，无长文/表格，侧栏不再长滚动；`研究图层` 仍含 7 个逐日实际观测 + 4 个信令分析层 + 租金格网/热点/点级敏感性/综合层。
+- **手机信令切日不闪（地图探索）**：`showSignalSnapshot` 使用 `signalSnapshotLayers` 逐日缓存；新一天 GeoJSON 解析/建层期间旧图层保持显示，完成后同一帧切换显示层；预载其余 6 天。`clearSignalSnapshots` 在离开模块时清理。Selenium 连点/自动播放采样：首日后可见数据层数始终为 1、无空白帧。
+- **完整数据仍在**：大屏证据库 19 幅图、85 项公开成果（86 artifacts 扣内部 `n_sweep.json`）；新增 11 个信令图层（7 逐日实际观测 + 4 个分析层：节律类型、7 天活动强度、重心迁移、1 km 活动×土地）；大屏/地图探索均可访问。`n` 默认 1，只对租金格网层生效；点级 Gi* 仍只作位置层敏感性。
 
-**2026-12-20 远端新源合并**：已把 `origin/main`（`cf10127`，含 PR #9–#11：租金工作流B、连续执行/迁移更新、6 号租金工具与界面样式）合并入 `feature/member1-composite`（merge `7e41004`）；v1–v8 与 composite 数据不变。合并后 `tests/test_map_agent.py` 全过；`tests/test_rent_workflow.py` 6 项中 5 项通过，唯一一项需本地 `data/rent_results/{member3,4,5}_handoff` 的清洗数据（Git 不携带、当前工作区未解压），不影响综合分析模块。综合分析与新租金模块之间已通过顶部模块 tabs、关联入口和口径说明打通。
+**2026-12-20 远端新源合并**：已把 `origin/main`（`cf10127`，含 PR #9–#11：租金工作流B、连续执行/迁移更新、6 号租金工具与界面样式）合并入 `feature/member1-composite`（merge `7e41004`）；v1–v8 与 composite 数据不变。合并后 `tests/test_map_agent.py` 全过；`tests/test_rent_workflow.py` 6 项中 5 项通过，唯一一项需本地 `data/rent_results/{member3,4,5}_handoff` 的清洗数据（Git 不携带、当前工作区未解压），不影响综合分析模块。v4 起综合分析与租金格局已拆为独立页面，通过顶部导航与大屏内链接互相进入（`/index.html?mode=rent`、`/index.html?mode=composite&explore=1`）；三个租金 tab 与综合分析不再混排。
 
 **平台性能修复（随 11 个信令图层加入）**：`engine/group_results.py::load` 增加按 manifest 与各 artifact 的 mtime/size 指纹自失效的校验缓存，`engine/server.py` 启动时预热 `gr.catalog()`，避免每次 `/api/group-results` 或图片请求都重复全量校验所有 GeoJSON（86 artifacts 时约 6–9 s/次 → 约 0.2 s/次）。
 
 平台接入副本：`sz1211/data/group_results/composite/`（同一内容：manifest.json、metadata.json、metrics.csv、
 centers.geojson、hotspots.geojson、overlap.geojson、summary.json、composite_tools.py、layers/、tables/、figs/、
 config/、README.md、example_call.py）。
+
+平台大屏文件（v4，2026-12-22）：`sz1211/web/composite.html`、`composite-dashboard.css`、`composite-dashboard.js`、`composite-assets/`（9 个：自绘深色热点/热力底图、报告图版、README 同文副本；`/group-results/composite/README.md` 静态路由 404，因此页内链接用 `/composite-assets/README.md`）。地图探索在 `web/app.js::renderCompositeExplorer`；手机信令无闪切换在 `showSignalSnapshot` / `signalSnapshotLayers` / `ensureSignalSnapshotLayer`；`web/index.html` 顶部“综合分析”改为进入大屏。`composite-dashboard.js` 仍只读 `/api/group-results`，未新增伪造数据；7 天逐日 1 km 图层与 4 个分析图层沿用此前 86 artifacts。
 
 ---
 

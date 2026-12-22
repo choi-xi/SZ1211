@@ -241,6 +241,7 @@ Jaccard 0.118/0.053/0.126（与报告一致）。`historical_change_path` 仅为
   `tables/n_sweep.json` 已注册，`metadata.composite_ui` 提供 n 默认值/选项与精选图表；`tests/test_composite_results.py` 全过。
 - 报告：`docx_cn.py verify` 退出码 0（OMML 3 个；无字面星号/项目符号/页眉页脚/页码；全部图溯源）。
 - 独立复核：`src/audit_deliverables.py` → **AUDIT PASS 93/93**（含先格网后热点主口径、k=15 统一邻域、KDE 按类型选带、CV/bootstrap、n=1–5 sweep、7 天时序×土地、平台 UI / 信令图层时间条与 v3–v8 PPT 检查；见 `audit/audit_report.md` 与 `audit_results.json`）。
+- 平台 v4 前端验收：`audit/dashboard_selenium_test.py`（Selenium，1700×1200 / 1440×900 / 390×844 等 15 档宽度）→ **93/93 PASS，0 failed，约 98 s**；覆盖大屏锚点/吸顶导航、7 天信令滑块/播放/无空白帧、1km 悬停、图库 lightbox、成果库搜索/筛选/Esc、移动端菜单、`?mode=` 联动与无横向溢出；结果见 `audit/dashboard_selenium_report.json`。地图探索另以 `_work/test_signal_noblank.py` 采样：首日后快速连点/自动播放期间可见数据层恒为 1、无空白帧。
 - 汇报：**24 页 16:9 最新版 `_v8_手机信令图层`**（新增 P13；v7/v6/v5/v4/v3/v2 存档、原 19 页保留）；`report/ppt_QA.md` 记录逐页渲染检查（0 溢出/遮挡/越界）；`report/ppt_preview/` 为 24 页 PNG + contact_sheet。
 
 ## 7. 已知限制（要点）

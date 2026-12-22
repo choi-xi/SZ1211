@@ -613,9 +613,11 @@
   function renderFrame(now) {
     signal.raf = 0;
     if (!signal.ctx) return;
-    const { w, h } = signal.size;
+    const { w, h, dpr } = signal.size;
     const ctx = signal.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Draw in CSS pixel coordinates; the backing store is cssW*dpr × cssH*dpr.
+    // (Drawing at identity when dpr>1 squeezed the heat layer into the top-left.)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const tr = signal.transition;
     if (tr && signal.cache[tr.from] && signal.cache[tr.to]) {
@@ -632,7 +634,8 @@
       const c = signal.cache[signal.visibleDay];
       if (c) ctx.drawImage(c, 0, 0, w, h);
     }
-    if (signal.overlay) ctx.drawImage(signal.overlay, 0, 0);
+    // overlay was rasterised at device resolution; draw it into the CSS-pixel frame
+    if (signal.overlay) ctx.drawImage(signal.overlay, 0, 0, w, h);
     if (signal.data[currentDay]) drawCentroids(ctx, w, h, currentDay);
     if (signal.transition) requestFrame();
   }
@@ -918,9 +921,10 @@
     if ('ResizeObserver' in window) {
       const ro = new ResizeObserver(debounce(() => { applyCanvasSize(false); }, 140));
       ro.observe($('#signalStage'));
-    } else {
-      window.addEventListener('resize', debounce(() => { applyCanvasSize(false); }, 180), { passive: true });
     }
+    // Also catches DPR changes (browser zoom / moving to another monitor) even
+    // when the stage's CSS size happens to stay the same.
+    window.addEventListener('resize', debounce(() => { applyCanvasSize(false); }, 180), { passive: true });
     applyCanvasSize(true);
     loadSignalMap();
   }
@@ -931,7 +935,8 @@
   const store = {
     gallery: [], artifacts: [], visible: [], notes: {}, loaded: false, loading: false,
     lbIndex: 0, lbReturn: null, archiveReturn: null,
-    archiveFilter: 'all', archiveQuery: ''
+    archiveFilter: 'all', archiveQuery: '',
+    exportReturn: null, mapReturn: null, mapScrollY: 0, mapLayer: '', mapCtx: '', mapTitle: ''
   };
 
   function openLightbox(index, trigger) {
@@ -976,7 +981,9 @@
   function syncModalLock() {
     const lb = $('#lightbox');
     const ar = $('#archiveDialog');
-    const any = (lb && lb.open) || (ar && ar.open);
+    const ex = $('#exportDialog');
+    const mp = $('#mapDialog');
+    const any = (lb && lb.open) || (ar && ar.open) || (ex && ex.open) || (mp && mp.open);
     document.body.classList.toggle('modal-open', !!any);
   }
 
@@ -1000,6 +1007,11 @@
       toggle.setAttribute('aria-expanded', 'false');
       toggle.textContent = `展开全部 ${store.gallery.length} 幅`;
     }
+    // Lazy first; once the page is idle, warm the remaining gallery images so
+    // expanding the gallery or printing the reading edition never shows gaps.
+    const warm = () => { $$('#galleryGrid img').forEach((img) => { if (img.loading === 'lazy') img.loading = 'eager'; }); };
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
+    else setTimeout(warm, 1500);
   }
 
   function typeLabel(type) { return TYPE_LABELS[type] || type; }
@@ -1222,6 +1234,276 @@
   }
 
   /* ------------------------------------------------------------------------
+     Export dialog: reading-edition print + 53-page report + summary downloads
+     ------------------------------------------------------------------------ */
+  let printSnapshot = null;
+
+  function preparePrint() {
+    if (printSnapshot) return;
+    const details = $$('details');
+    const grid = $('#galleryGrid');
+    const summarySpans = $$('.limit-details summary span');
+    printSnapshot = {
+      details: details.map((el) => ({ el, open: el.open })),
+      galleryExpanded: !!(grid && grid.classList.contains('is-expanded')),
+      summarySpans: summarySpans.map((el) => ({ el, text: el.textContent }))
+    };
+    details.forEach((el) => { el.open = true; });
+    summarySpans.forEach((el) => { el.textContent = el.textContent.replace(/^展开\s*/, ''); });
+    if (grid) grid.classList.add('is-expanded');
+    // Warm any remaining lazy images immediately; the print button awaits them.
+    $$('#galleryGrid img').forEach((img) => { img.loading = 'eager'; });
+    document.body.classList.add('print-prep');
+  }
+
+  function restorePrint() {
+    const snap = printSnapshot;
+    if (!snap) return;
+    snap.details.forEach((x) => { x.el.open = x.open; });
+    snap.summarySpans.forEach((x) => { x.el.textContent = x.text; });
+    const grid = $('#galleryGrid');
+    if (grid) grid.classList.toggle('is-expanded', snap.galleryExpanded);
+    const toggle = $('#galleryToggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(snap.galleryExpanded));
+      toggle.textContent = snap.galleryExpanded ? '收起图件' : `展开全部 ${store.gallery.length || 19} 幅`;
+    }
+    document.body.classList.remove('print-prep');
+    printSnapshot = null;
+  }
+
+  function waitForImages(timeout = 6000) {
+    const imgs = $$('img').filter((img) => img.getAttribute('src'));
+    const waits = imgs.map((img) => new Promise((resolve) => {
+      if (img.complete) { resolve(); return; }
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', resolve, { once: true });
+    }));
+    return Promise.race([
+      Promise.all(waits),
+      new Promise((resolve) => setTimeout(resolve, timeout))
+    ]);
+  }
+
+  function downloadSummaryMarkdown() {
+    const md = [
+      '# 综合分析 · 研究总览｜智析鹏城',
+      '',
+      '> 办公与住宅，热点最亲近。',
+      '> 先 500 m 格网、后格级 Gi*：办公—住宅热点重叠最高（J=.133），商办并不更高，H2 不支持；7 天时序显示办公上午、商业下午最同步，周末减弱；活动—租金关系还受土地建设状态调节。',
+      '',
+      '## 关键读数',
+      '',
+      '| 指标 | 数值 | 口径 |',
+      '|---|---|---|',
+      '| 同址位置 | 4,539（商铺 779 / 办公 678 / 住宅 3,082） | 3/4/5 号同址归并 |',
+      '| 500 m 有样本格 | 1,708（526 / 439 / 1,431） | 主口径 n≥1，三类共同 125 格 |',
+      '| 格级热点格 | 61 / 110 / 308 | 商 / 办 / 住，Gi* k=15，BH q<.05 |',
+      '| 办住热点重叠 | J=.133（商办 .075 / 商住 .070） | Jaccard，1,708 格 |',
+      '| 手机信令 | 147.5 万点/日，去重 10,327,936 点 | 2024-06-14—20，1/512 抽样，1 km 聚合 |',
+      '| 小时活动—租金峰值 | 办公 10 时 .343 / 商业 15 时 .312 / 住宅 1 时 −.127 | Spearman ρ |',
+      '| 1 km 活动—租金 | .369 / .368 / .203；新增建设办公 .447；持续非建设住宅 −.153 | Spearman ρ |',
+      '| 建成环境 | 办公—地铁 1500 m .60 / 路网 .47 | Spearman ρ，全部 n≥1 格 |',
+      '',
+      '## 四条判断',
+      '',
+      '- **H1 部分支持**：三类均显著；500 m Moran 办公 .540 / 住宅 .527 / 商业 .196，只有办公高于住宅。',
+      '- **H2 不支持**：Jaccard 办住 .133 > 商办 .075 > 商住 .070；办住重叠最高，商办并不更高。',
+      '- **H3 部分支持**：住宅更分散、绿地相关最高（.35）；商业路网 .35 低于住宅 .39，“更依赖路网”不成立；办公地铁 .60 最强。',
+      '- **H4 支持**：高活动前 20% 的 342 格覆盖热点：办公 60.0% / 商业 47.5% / 住宅 26.6%。',
+      '',
+      '## 方法与边界',
+      '',
+      '- 主口径：统一 500 m 格网 → 格级 Gi*（k=15、含自身、行标准化、双侧 p + BH q<.05）；先格网、后热点；点级 Gi* 仅位置层敏感性，两类热点不可相加。',
+      '- 手机信令：1/512 抽样、模态主格、仅 1 周且周末仅 2 天；时序与土地分析使用去重 10,327,936 点。',
+      '- 1 km 分地类样本有限（非建设办公 n=22、住宅 n=111、商业 n=33），仅作探索性证据；相关不代表因果。',
+      '- 租金为不同年份单期挂牌 / 报价（商铺 2023 / 办公 2024 / 住宅 2025-05），非成交价。',
+      '',
+      '## 来源与延伸阅读',
+      '',
+      '- 在线大屏：http://127.0.0.1:8011/composite.html',
+      '- 完整 53 页正式报告：http://127.0.0.1:8011/composite-assets/member1_composite_report_53p.pdf',
+      '- 数据与图件：成员 1 综合分析成果；本摘要为阅读辅助，统计口径以报告与成果表为准。',
+      ''
+    ].join('\n');
+    const blob = new Blob(['\ufeff' + md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'zhixipengcheng_composite_summary.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    const btn = $('#downloadSummary');
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = '已生成 Markdown 摘要 ✓';
+      setTimeout(() => { btn.textContent = old; }, 1800);
+    }
+  }
+
+  function initExportUI() {
+    const dlg = $('#exportDialog');
+    if (!dlg) return;
+    const close = $('#exportClose');
+    if (close) close.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => {
+      syncModalLock();
+      const rf = store.exportReturn;
+      if (rf && document.contains(rf)) { try { rf.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+    });
+    const open = (trigger) => {
+      if (signal.playing) stopPlay();
+      store.exportReturn = trigger || document.activeElement;
+      if (!dlg.open) dlg.showModal();
+      syncModalLock();
+      setTimeout(() => {
+        const btn = $('#printReportBtn');
+        if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+      }, 70);
+    };
+    $$('[data-open-export]').forEach((btn) => btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      open(btn);
+    }));
+    const printBtn = $('#printReportBtn');
+    if (printBtn) {
+      printBtn.addEventListener('click', async () => {
+        if (printBtn.dataset.busy === '1') return;
+        printBtn.dataset.busy = '1';
+        const old = printBtn.innerHTML;
+        printBtn.textContent = '正在准备打印版…';
+        printBtn.disabled = true;
+        preparePrint();
+        await waitForImages(6000);
+        await new Promise((r) => setTimeout(r, 120));
+        printBtn.disabled = false;
+        printBtn.innerHTML = old;
+        printBtn.dataset.busy = '';
+        window.print();
+      });
+    }
+    const summary = $('#downloadSummary');
+    if (summary) summary.addEventListener('click', downloadSummaryMarkdown);
+    window.addEventListener('beforeprint', preparePrint);
+    window.addEventListener('afterprint', restorePrint);
+  }
+
+  /* ------------------------------------------------------------------------
+     Map verification drawer (iframe embedded explorer, layer + ctx deep links)
+     ------------------------------------------------------------------------ */
+  let mapSlowTimer = 0;
+  let mapReadyTimer = 0;
+
+  function mapExplorerUrl(layer, ctx, embed) {
+    const q = new URLSearchParams();
+    q.set('mode', 'composite');
+    q.set('explore', '1');
+    if (embed) q.set('embed', '1');
+    if (layer) q.set('layer', layer);
+    if (ctx) q.set('ctx', ctx);
+    return '/index.html?' + q.toString();
+  }
+
+  function openMapDialog(opts) {
+    const dlg = $('#mapDialog');
+    if (!dlg) return;
+    if (signal.playing) stopPlay();
+    const layer = opts.layer || 'grid500_commercial';
+    const ctx = opts.ctx || 'hero';
+    const title = opts.title || layer;
+    store.mapLayer = layer;
+    store.mapCtx = ctx;
+    store.mapTitle = title;
+    store.mapReturn = opts.trigger || document.activeElement;
+    store.mapScrollY = window.scrollY || window.pageYOffset || 0;
+    const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+    set('#mapDialogCtx', title);
+    set('#mapFootLayer', `底图图层：${layer} · ctx=${ctx}`);
+    set('#mapFrameLayerHint', `图层：${layer}`);
+    const newLink = $('#mapDialogNew');
+    if (newLink) newLink.href = mapExplorerUrl(layer, ctx, false);
+    const loading = $('#mapFrameLoading');
+    if (loading) loading.hidden = false;
+    const slow = $('#mapFrameSlow');
+    if (slow) slow.hidden = true;
+    clearTimeout(mapSlowTimer);
+    clearInterval(mapReadyTimer);
+    mapSlowTimer = setTimeout(() => {
+      if (dlg.open && loading && !loading.hidden && slow) slow.hidden = false;
+    }, 9000);
+    const frame = $('#mapFrame');
+    if (frame) frame.src = mapExplorerUrl(layer, ctx, true);
+    if (!dlg.open) dlg.showModal();
+    syncModalLock();
+    setTimeout(() => {
+      const c = $('#mapDialogClose');
+      if (c) { try { c.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+    }, 70);
+  }
+
+  function initMapVerifyUI() {
+    const dlg = $('#mapDialog');
+    if (!dlg) return;
+    $$('.map-verify-btn').forEach((el) => el.addEventListener('click', (e) => {
+      e.preventDefault();
+      openMapDialog({ layer: el.dataset.layer, ctx: el.dataset.ctx, title: el.dataset.mapTitle, trigger: el });
+    }));
+    const close = $('#mapDialogClose');
+    if (close) close.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    const frame = $('#mapFrame');
+    if (frame) frame.addEventListener('load', () => {
+      if (!dlg.open) return;
+      let href = '';
+      try { href = frame.contentWindow.location.href || ''; } catch (e) { /* noop */ }
+      if (!href || href === 'about:blank') return;
+      // The platform page loads before the explorer's first layer is painted.
+      // Keep the loading veil until the selected layer has actually rendered.
+      clearInterval(mapReadyTimer);
+      let tries = 0;
+      const check = () => {
+        if (!dlg.open) { clearInterval(mapReadyTimer); return; }
+        tries += 1;
+        let ready = false;
+        try {
+          const w = frame.contentWindow;
+          const doc = w.document;
+          const hasUi = !!doc.querySelector('#group-layer') || !!doc.querySelector('#cxe-note');
+          const state = (doc.querySelector('#map-state') || {}).textContent || '';
+          const busy = /切换中|加载数据/.test(state);
+          const hasCanvas = doc.querySelectorAll('canvas').length > 0;
+          const timelineOk = store.mapLayer !== 'signal-time' || !!doc.querySelector('#signal-timeline:not([hidden])');
+          ready = hasUi && hasCanvas && !busy && timelineOk;
+        } catch (e) { /* cross-origin guard */ }
+        if (ready || tries >= 80) {
+          clearInterval(mapReadyTimer);
+          setTimeout(() => {
+            if (!dlg.open) return;
+            const loading = $('#mapFrameLoading');
+            if (loading) loading.hidden = true;
+            clearTimeout(mapSlowTimer);
+          }, 380);
+        }
+      };
+      mapReadyTimer = setInterval(check, 150);
+    });
+    dlg.addEventListener('close', () => {
+      clearTimeout(mapSlowTimer);
+      clearInterval(mapReadyTimer);
+      const y = store.mapScrollY;
+      syncModalLock();
+      const rf = store.mapReturn;
+      window.setTimeout(() => {
+        if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo(0, y);
+        if (rf && document.contains(rf)) { try { rf.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+      }, 20);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Navigation, scroll UI, reveal
      ------------------------------------------------------------------------ */
   function initNav() {
@@ -1237,7 +1519,7 @@
       e.stopPropagation();
       setOpen(!nav.classList.contains('is-open'));
     });
-    nav.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+    nav.addEventListener('click', (e) => { if (e.target.closest('a, .nav-menu-btn')) setOpen(false); });
     document.addEventListener('click', (e) => {
       if (!nav.classList.contains('is-open')) return;
       if (!nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
@@ -1248,7 +1530,7 @@
         toggle.focus();
       }
     });
-    window.addEventListener('resize', () => { if (window.innerWidth > 920) setOpen(false); }, { passive: true });
+    window.addEventListener('resize', () => { if (window.innerWidth > 1000) setOpen(false); }, { passive: true });
   }
 
   function initScrollUI() {
@@ -1320,6 +1602,8 @@
     safe('signal', initSignalMap);
     safe('archiveUI', initArchiveUI);
     safe('archiveLoad', loadArchive);
+    safe('exportUI', initExportUI);
+    safe('mapVerify', initMapVerifyUI);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

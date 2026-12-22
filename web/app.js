@@ -971,6 +971,7 @@ async function runTransfer(){
 }
 async function init(){
     try{
+        if(new URLSearchParams(location.search).get("embed")==="1")document.body.classList.add("embed");
         [catalog,history,display,researchSummary]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json"),api("/api/research/summary")]);
         qualityIssues=(await geo("research/data_quality_issues.json").catch(()=>null))?.issues||[];
         idx=0;document.body.dataset.mode="history";
@@ -1309,6 +1310,10 @@ async function renderComposite(d,gen,refresh){
 
 async function renderCompositeExplorer(d,gen,refresh){
     const meta=d.metadata,ui=meta.composite_ui||{};
+    const _qs=new URLSearchParams(location.search),_wantLayer=_qs.get("layer")||"",_ctx=_qs.get("ctx")||"";
+    const _isEmbed=_qs.get("embed")==="1";
+    const _ctxLabel={space:"空间格局",signal:"手机信令",land:"活动 × 土地",method:"方法与边界",hero:"研究总览",verdicts:"四条判断",evidence:"证据库"}[_ctx]||"";
+    const _backHref="/composite.html"+( _ctx ? (_ctx==="hero"?"#top":"#"+_ctx) : "" );
     const signalRows=((ui.signal_layers&&ui.signal_layers.dates)||[]).map(x=>({...x,art:d.artifacts.find(a=>a.path===x.layer)})).filter(x=>x.art).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const signalDaily=signalRows.map(x=>x.art),signalDailyPaths=new Set(signalDaily.map(a=>a.path));
     const maps=d.artifacts.filter(a=>a.type==="geojson"&&(!ui.map_layers||ui.map_layers.includes(a.path))&&!signalDailyPaths.has(a.path));
@@ -1322,17 +1327,25 @@ async function renderCompositeExplorer(d,gen,refresh){
     const nOptions=(ui.n_options||[1,2,3,4,5]).map(v=>`<option value="${v}"${v===Number(ui.n_default||1)?" selected":""}>n = ${v}${v===1?" · 默认":v===3?" · 原门槛对照":""}</option>`).join("");
     const nSelect=`<label for="composite-n">样本门槛 n</label><select id="composite-n">${nOptions}</select>`;
     $("panel-content").innerHTML=`
-        <div class="cxe-head"><div><span class="cxe-kicker">综合分析 · 地图探索</span><h3>把结论放到地图上</h3></div><a class="cxe-back" href="/composite.html">← 返回综合分析大屏</a></div>
+        <div class="cxe-head"><div><span class="cxe-kicker">综合分析 · 地图探索${_ctxLabel&&!_isEmbed?" · 来自「"+_ctxLabel+"」":""}</span><h3>把结论放到地图上</h3></div><a class="cxe-back" href="${_backHref}" target="_top">← 返回${_isEmbed?"报告":(_ctxLabel?"「"+_ctxLabel+"」报告":"综合分析大屏")}</a></div>
         <p class="cxe-lead">选一个图层查看空间。切到 <b>手机信令 · 实际观测</b> 后，底部出现 7 天时间条，可逐日查看实际活动热力与重心迁移。</p>
         <div class="cxe-field">${layerSelect}</div>
         <div id="cxe-nwrap" class="cxe-nwrap"><div class="cxe-field">${nSelect}</div><div id="composite-n-stats" class="cq-nstats"><small>正在读取 n 阈值数据…</small></div></div>
         <div class="cxe-note" id="cxe-note"></div>
         <button type="button" class="cxe-signal-open" id="cxe-signal-open">▶ 打开手机信令 7 天时间条</button>
-        <div class="cxe-quick"><span>大屏直达</span><a href="/composite.html#space">空间格局</a><a href="/composite.html#signal">手机信令</a><a href="/composite.html#land">活动 × 土地</a><a href="/composite.html#method">方法与边界</a></div>
-        <p class="cxe-foot">完整结论、图表、全部图件与成果下载，请回到 <a href="/composite.html">综合分析大屏</a>。</p>`;
+        <div class="cxe-quick"><span>大屏直达</span><a href="/composite.html#space" target="_top">空间格局</a><a href="/composite.html#signal" target="_top">手机信令</a><a href="/composite.html#land" target="_top">活动 × 土地</a><a href="/composite.html#method" target="_top">方法与边界</a></div>
+        <p class="cxe-foot">完整结论、图表、全部图件与成果下载，请回到 <a href="/composite.html" target="_top">综合分析大屏</a>。</p>`;
     mapTitle("综合分析 · 地图探索",d.name,meta.period);
     const layerSel=$("group-layer"),nsel=$("composite-n"),nbox=$("composite-n-stats"),nwrap=$("cxe-nwrap");
     let currentN=Number(ui.n_default||1),selection=0,sweep=null,sigDay=0,sigBound=false,migrationZoom=false;
+    if(_wantLayer){
+        if(_wantLayer==="signal-time"&&signalRows.length)layerSel.value="signal-time";
+        else{
+            const key=_wantLayer.replace(/^layers\//,"").replace(/\.geojson$/,"");
+            const wanted=maps.find(a=>a.path===_wantLayer||a.path===`layers/${key}.geojson`||a.path.endsWith("/"+key+".geojson"));
+            if(wanted)layerSel.value=String(maps.indexOf(wanted));
+        }
+    }
     function showN(rec){
         if(!rec)return;
         const m=rec.moran||{};

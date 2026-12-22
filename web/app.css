@@ -513,3 +513,21 @@ body[data-mode="composite"].signal-timeline #legend{bottom:100px}
 .cxe-quick a:hover{border-color:#d0a06e;color:#ffe1af}
 .cxe-foot{font-size:10px;line-height:1.65;color:#8fa9a4;margin:9px 0 0}
 .cxe-foot a{color:#e4c494}
+
+/* 大屏内嵌“地图验证”iframe：隐藏平台头部，让底图/探索面板贴满抽屉 */
+body.embed header{display:none}
+body.embed .panel-nav-wrap,body.embed .panel-heading,body.embed .maptop,body.embed .cxe-foot{display:none}
+body.embed .maptop{top:20px;left:74px}
+body.embed .rail{left:12px}
+body.embed .panel{top:12px;right:12px;bottom:12px}
+body.embed .cxe-quick{display:none}
+body.embed .cxe-head h3{font-size:20px}
+body.embed .cxe-lead{font-size:11.5px;line-height:1.6}
+body.embed .panel-scroll{padding-top:12px}
+body.embed #legend{right:calc(var(--panel-w) + 24px);bottom:92px}
+body.embed #timeline{left:12px;right:calc(var(--panel-w) + 24px);bottom:12px}
+body.embed .map-bottom{right:calc(var(--panel-w) + 24px);bottom:2px}
+@media(max-width:720px){
+  body.embed .maptop{top:14px;left:58px}
+  body.embed .panel{top:8px;right:8px;bottom:8px}
+}

@@ -528,6 +528,14 @@ details.rent-advanced>summary{list-style:none;cursor:pointer;font-size:11px;colo
 details.rent-advanced>summary::-webkit-details-marker{display:none}
 details.rent-advanced>summary:hover{color:#d3eef0}
 details.rent-advanced[open]>summary{margin-bottom:8px;color:#bfe3e6}
+/* AI 辅助规划折叠：复用公共细节框，左侧沿用平台图标，右侧展开/收起箭头 */
+details.ai-assist>summary{display:flex;align-items:center;gap:6px}
+.ai-assist-label{flex:1;display:inline-flex;align-items:center;gap:6px}
+.ai-assist-icon{width:15px;height:15px;flex:none;stroke:#9fd9d2}
+details.ai-assist>summary .flow-caret{color:#79b6bf}
+details.ai-assist[open]>summary .flow-caret{transform:rotate(180deg)}
+details.ai-assist .row>button{flex:1 1 auto;padding:6px 8px;font-size:11px}
+details.ai-assist .mini-action{white-space:normal;overflow-wrap:anywhere}
 .next-step{border:1px solid #3f6f78;border-radius:9px;background:#15323f9c;padding:10px 11px;margin:12px 0 4px}
 .next-step-title{font-size:12px;font-weight:600;letter-spacing:.4px;color:#9fd9d2;margin-bottom:5px}
 .next-step p{font-size:12px;line-height:1.6;color:#cfe0e2;margin:0 0 9px}

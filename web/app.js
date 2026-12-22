@@ -1201,42 +1201,69 @@ function aiInterpretRun(runId){
     setTimeout(start,0);
 }
 function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("建设用地变化 · 运行结果",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
-function saveForm(){if(!$('start-year'))return;form={start:Number($('start-year').value),end:Number($('end-year').value),region:$('region').value,question:$('question').value,mode:$('plan-mode').value}}
+function saveForm(){if(!$('start-year'))return;form={start:Number($('start-year').value),end:Number($('end-year').value),region:$('region').value,question:$('question')?.value??form.question,mode:form.mode}}
 function errorHint(e){const m=String(e?.message||e||"未知错误");if(/401|authentication|invalid api key/i.test(m))return "API Key 无效或认证失败。请检查 engine/agent/.env。";if(/402|insufficient balance/i.test(m))return "DeepSeek 余额不足。请检查开放平台赠金或充值余额。";if(/429|rate limit/i.test(m))return "请求受限，请稍后重试。";if(/timeout|timed out|connection|failed to fetch/i.test(m))return "网络或服务连接异常。请检查后端服务、网络并重试。";return m.replace(/sk-[A-Za-z0-9_-]{8,}/g,"sk-[已隐藏]")}
-function workflowControls(lock){['plan-mode','question','start-year','end-year','region','make-plan','demo-task'].forEach(id=>{if($(id))$(id).disabled=lock});if($('approve'))$('approve').disabled=lock}
-function syncAIStatus(){const sel=$('plan-mode');if(!sel)return;const ai=sel.querySelector('option[value="ai"]');ai.disabled=!catalog.ai_available;if(!catalog.ai_available&&sel.value==='ai'){sel.value='local';saveForm();invalidatePlan()}}
+function workflowControls(lock){['question','start-year','end-year','region','make-plan','demo-task','ai-example'].forEach(id=>{if($(id))$(id).disabled=lock});const aiBtn=$('ai-make-plan');if(aiBtn)aiBtn.disabled=lock||!catalog.ai_available;if($('approve'))$('approve').disabled=lock}
+/* AI 可用性只影响 AI 入口的可用状态；本地规划始终可用，不改写已生成的计划来源。 */
+function syncAIStatus(){const btn=$('ai-make-plan');if(btn){btn.disabled=!catalog.ai_available;btn.title=catalog.ai_available?'':'未配置模型 Key，可直接使用本地规划'}if(!catalog.ai_available&&form.mode==='ai')form.mode='local'}
 function invalidatePlan(){const id=plan?.plan_id;saveForm();if(plan){plan=null;$('plan-slot').innerHTML=note("任务参数已修改，请重新制定并确认方案。");if(id)api('/api/plans/reject',{plan_id:id,reason:'用户修改了历史计划参数'}).catch(()=>{})}}
 function showWorkflow(){
     if(typeof workflowKind!=="undefined"&&workflowKind.startsWith("group-v7-")){if(typeof showGroupV7==="function"){showGroupV7();return}}
     if(workflowKind==="rent-hotspots-v1"){showRentFlow(false);return}
-    renderAIStatus();if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
-    $('panel-content').innerHTML=`<div class="form"><label>计划来源<select id="plan-mode"><option value="local" ${form.mode==="local"?"selected":""}>本地参数化流程（免 Key）</option><option value="ai" ${form.mode==="ai"?"selected":""} ${!catalog.ai_available?"disabled":""}>DeepSeek AI 参数规划</option></select></label><label>研究任务（AI 从文字提取；本地按表单执行）<textarea id="question">${esc(form.question)}</textarea></label><button id="demo-task" type="button" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><button class="primary" id="make-plan" ${busy?"disabled":""}>1 / 制定并检查方案</button><p class="muted">AI 仅理解任务并提取年份、区域；两种模式都使用同一确定性计算流程，必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
-    workflowSelector();syncAIStatus();$('make-plan').onclick=makePlan;
-    ['plan-mode','question','start-year','end-year','region'].forEach(id=>$(id).addEventListener(id==='question'||id.endsWith('-year')?'input':'change',invalidatePlan));
+    syncAIStatus();if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
+    title("历史空间演变分析");
+    const aiIcon='<svg class="ai-assist-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5h17"/><path d="M6 19.5V13M10 19.5V9M14 19.5v-4"/><path d="M6 11l4-4 4 3 3-4"/><circle cx="16" cy="15.5" r="3"/><path d="M18.2 17.7l2.3 2.3"/></svg>';
+    $('panel-content').innerHTML=`<div class="form"><label>研究数据<input value="实际观测期土地利用栅格 · 固定口径" readonly></label><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><details class="rent-advanced ai-assist" id="history-ai-assist"><summary><span class="ai-assist-label">${aiIcon}AI辅助规划（可选）</span><span class="flow-caret" aria-hidden="true">▾</span></summary><p class="muted">AI 仅提取研究年份、区域并识别分析需求；计划仍须在下方人工确认后才执行。未配置模型时可直接用本地规划。</p><label>研究任务<textarea id="question" rows="2" placeholder="例如：分析深圳西部样区2011—2023年建设用地变化，计算地类转移、重心迁移并完成质量核查。">${esc(form.question)}</textarea></label><div class="row"><button type="button" id="ai-example" class="mini-action">填入示例</button><button type="button" id="ai-make-plan" class="mini-action">AI 生成研究计划</button></div><button type="button" id="demo-task" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div id="ai-status" aria-live="polite"></div></details><button class="primary" id="make-plan">生成研究计划</button><p class="muted">本地规划使用表单参数并由后端校验，不请求模型；两种来源都必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
+    workflowSelector();syncAIStatus();$('make-plan').onclick=()=>makePlan(false);
+    ['start-year','end-year','region','question'].forEach(id=>$(id).addEventListener(id==='question'||id.endsWith('-year')?'input':'change',invalidatePlan));
+    $('ai-example').onclick=()=>{$('question').value='分析深圳西部样区2011—2023年建设用地变化，计算地类转移、重心迁移并完成质量核查。';invalidatePlan()};
     $('demo-task').onclick=()=>{$('question').value='分析2011—2023年深圳西部样区建设用地变化，计算重心迁移和地类转移，并校验输出。';$('start-year').value=2011;$('end-year').value=2023;$('region').value='west';invalidatePlan()};
+    $('ai-make-plan').onclick=()=>makePlan(true);
     if(plan)renderPlan();
     if(sourceJob)renderJob(sourceJob,'run-slot');
     if(sourceJob?.state==='success')displayResult(sourceJob);else{mapTitle('连续执行 · 实验任务','工作流实验','等待运行');renderMap(`maps/land_${catalog.years[idx]}.geojson`,'landuse',null,false)}
 }
+/* AI 失败必须明确说明原因并给出本地规划选项，不能把回退显示成 AI 规划成功。 */
+function aiFailureNote(message){
+    const el=$('ai-status');if(!el)return;
+    el.innerHTML=note('AI 规划失败：'+message+'。本次未使用 AI 结果；可填写或保留表单参数，直接点击「生成研究计划」使用本地规划。')+'<button type="button" id="ai-fallback-local" class="mini-action">改用本地规划</button>';
+    $('ai-fallback-local').onclick=()=>makePlan(false);toast('AI 规划失败，请展开 AI 辅助规划查看原因并使用本地规划',true)
+}
 function renderPlan(update){
     if(!plan)return;
-    const originText=planOriginText(plan);
-    $('plan-slot').innerHTML=`<div class="plan"><small>方案待确认</small><h3>2 / 人工确认分析方案</h3>${(plan.corrections||[]).map(c=>note(`${c.requested}年 → 建议${c.suggested}年。${c.reason||'确认后才使用建议年份。'}`)).join('')}${plan.extraction_note?`<p>模型提取说明：${esc(plan.extraction_note)}</p>`:''}${planPreviewHTML(plan,"land-change-v1",{origin:originText})}</div>`;
+    const origin=plan.origin==='deepseek_tool_plan'?'AI辅助规划':plan.origin==='fallback_form'?'本地研究规划（AI 请求失败，未使用 AI 规划）':'本地研究规划';
+    const req=plan.requested_years||[];
+    const changed=req.length===2&&(req[0]!==plan.start_year||req[1]!==plan.end_year);
+    $('plan-slot').innerHTML=`<div class="plan"><small>研究计划 · 待人工确认</small><h3>人工确认研究计划</h3>${changed?note(`原始请求年份：${req[0]}—${req[1]}；计划采用：${plan.start_year}—${plan.end_year}。修正原因如下，确认后才生效。`):''}${(plan.corrections||[]).map(c=>note(`${c.requested}年 → 建议${c.suggested}年。${c.reason||'确认后才使用建议年份。'}`)).join('')}${plan.extraction_note?`<p>模型提取说明：${esc(plan.extraction_note)}</p>`:''}${planPreviewHTML(plan,"land-change-v1",{origin})}</div>`;
     $('plan-confirm').onclick=runSource;
     $('plan-back').onclick=()=>{const id=plan?.plan_id;plan=null;$('plan-slot').innerHTML='';if(id)api('/api/plans/reject',{plan_id:id,reason:'用户返回修改历史计划参数'}).catch(()=>{})};
     if(update)scrollLatestWorkflowContent($('plan-slot'),update);
 }
-async function makePlan(){
+async function makePlan(useAI=false){
     if(busy)return;
-    const update=beginWorkflowPanelUpdate();
-    const slot=$('plan-slot');
+    const update=beginWorkflowPanelUpdate(),slot=$('plan-slot'),aiStatus=$('ai-status');
     saveForm();plan=null;
+    if(useAI){
+        if(!catalog.ai_available){aiFailureNote('未配置模型 Key，无法发起真实 AI 请求');scrollLatestWorkflowContent(aiStatus,update);return}
+        if(!form.question.trim()){aiStatus.innerHTML=note('请先填写研究任务描述。');scrollLatestWorkflowContent(aiStatus,update);return}
+    }
     const invalid=!Number.isInteger(form.start)||!Number.isInteger(form.end)||!$('start-year').value||!$('end-year').value||form.start>=form.end;
-    const message=invalid?'请输入有效整数年份，起始年必须小于结束年。':
-        form.mode==='ai'&&!form.question.trim()?'AI 模式需要输入研究任务。':'';
-    if(message){slot.innerHTML=note(message);scrollLatestWorkflowContent(slot,update);return}
-    busy=true;workflowControls(true);$('plan-slot').textContent='正在生成并校验计划…';
-    try{plan=await api('/api/plan',{mode:form.mode,start_year:form.start,end_year:form.end,region_id:form.region,question:form.question});busy=false;renderPlan(update)}catch(e){$('plan-slot').innerHTML=note(errorHint(e));scrollLatestWorkflowContent($('plan-slot'),update);toast(errorHint(e))}finally{busy=false;workflowControls(false)}
+    if(invalid){const el=useAI?aiStatus:slot;el.innerHTML=note('请输入有效整数年份，起始年必须小于结束年。');scrollLatestWorkflowContent(el,update);return}
+    busy=true;workflowControls(true);slot.textContent='正在生成并校验研究计划…';
+    if(useAI)aiStatus.innerHTML='<p class="muted">正在请求模型提取研究参数…</p>';
+    try{
+        const body=useAI?{mode:'ai',question:form.question,start_year:form.start,end_year:form.end,region_id:form.region}:{mode:'local',start_year:form.start,end_year:form.end,region_id:form.region};
+        const prepared=await api('/api/plan',body);
+        plan=prepared;form.mode=useAI?'ai':'local';
+        if(useAI){
+            if(prepared.origin==='fallback_form')aiFailureNote((prepared.warnings||[]).join(' ')||'模型未返回可用参数');
+            else aiStatus.innerHTML=note('AI 已提取研究参数；请在下方核对年份、区域与修正说明后人工确认。');
+        }else aiStatus?.replaceChildren();
+        renderPlan(update);
+    }catch(e){
+        const msg=errorHint(e);slot.innerHTML=note(msg);if(useAI)aiFailureNote(msg);
+        scrollLatestWorkflowContent(slot,update);toast(msg);
+    }finally{busy=false;workflowControls(false)}
 }
 function renderJob(job,slot,follow=false){
     const el=$(slot);if(!el)return;

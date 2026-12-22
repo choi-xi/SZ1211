@@ -1,6 +1,6 @@
 /* ==========================================================================
    智析鹏城 · 综合分析大屏交互与自绘可视化
-   No external dependencies. Data embedded from composite handoff tables;
+   No external dependencies. Data embedded from platform composite tables;
    gallery + artifact library are read live from /api/group-results.
    ========================================================================== */
 (() => {
@@ -1296,7 +1296,7 @@
       '',
       '| 指标 | 数值 | 口径 |',
       '|---|---|---|',
-      '| 同址位置 | 4,539（商铺 779 / 办公 678 / 住宅 3,082） | 3/4/5 号同址归并 |',
+      '| 同址位置 | 4,539（商铺 779 / 办公 678 / 住宅 3,082） | 三类租金同址归并 |',
       '| 500 m 有样本格 | 1,708（526 / 439 / 1,431） | 主口径 n≥1，三类共同 125 格 |',
       '| 格级热点格 | 61 / 110 / 308 | 商 / 办 / 住，Gi* k=15，BH q<.05 |',
       '| 办住热点重叠 | J=.133（商办 .075 / 商住 .070） | Jaccard，1,708 格 |',
@@ -1322,8 +1322,8 @@
       '## 来源与延伸阅读',
       '',
       '- 在线大屏：http://127.0.0.1:8011/composite.html',
-      '- 完整 53 页正式报告：http://127.0.0.1:8011/composite-assets/member1_composite_report_53p.pdf',
-      '- 数据与图件：成员 1 综合分析成果；本摘要为阅读辅助，统计口径以报告与成果表为准。',
+      '- 平台完整分析报告（53 页）：http://127.0.0.1:8011/composite-assets/platform_composite_report_53p.pdf',
+      '- 数据与图件：平台综合分析成果；本摘要为阅读辅助，统计口径以报告与成果表为准。',
       ''
     ].join('\n');
     const blob = new Blob(['\ufeff' + md], { type: 'text/markdown;charset=utf-8' });

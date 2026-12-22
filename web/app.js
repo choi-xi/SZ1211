@@ -971,12 +971,14 @@ async function runTransfer(){
 }
 async function init(){
     try{
-        if(new URLSearchParams(location.search).get("embed")==="1")document.body.classList.add("embed");
+        const _qs=new URLSearchParams(location.search),_embedMode=_qs.get("embed")==="1",_qm=_qs.get("mode"),_fastComposite=_embedMode&&_qm==="composite";
+        if(_embedMode)document.body.classList.add("embed");
         [catalog,history,display,researchSummary]=await Promise.all([api("/api/catalog"),api("/api/history"),api("/maps/display.json"),api("/api/research/summary")]);
         qualityIssues=(await geo("research/data_quality_issues.json").catch(()=>null))?.issues||[];
         idx=0;document.body.dataset.mode="history";
-        const border=await geo("maps/boundary.geojson"),land=await geo(`maps/land_${catalog.years[idx]}.geojson`),bb=bbox(border),lb=bbox(land);
-        studyBounds=[Math.min(bb[0],lb[0]),Math.min(bb[1],lb[1]),Math.max(bb[2],lb[2]),Math.max(bb[3],lb[3])];
+        const border=await geo("maps/boundary.geojson"),bb=bbox(border);
+        if(_fastComposite){studyBounds=bb}
+        else{const land=await geo(`maps/land_${catalog.years[idx]}.geojson`),lb=bbox(land);studyBounds=[Math.min(bb[0],lb[0]),Math.min(bb[1],lb[1]),Math.max(bb[2],lb[2]),Math.max(bb[3],lb[3])]}
         $("ht-dots").innerHTML=catalog.years.map((y,i)=>`<button data-i="${i}" aria-label="${y}年">${y}</button>`).join("");
         $("ht-dots").onclick=e=>{const b=e.target.closest("button");if(b&&!busy){stopPlay();setYear(Number(b.dataset.i))}};
         $("slider-ht").max=catalog.years.length-1;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
@@ -1002,7 +1004,7 @@ async function init(){
         $("legend-toggle").onclick=()=>{showLegend=!showLegend;$("legend").style.display=showLegend&&$("legend").children.length?"grid":"none";$("legend-toggle").setAttribute("aria-pressed",String(showLegend))};
         $("ticker-close").onclick=closeTicker;
         $("ticker-toggle").onclick=()=>setTicker(!tickerOpen);
-        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");syncBoundaryUI();syncTickerToggle();await setYear(idx);preloadFrames();initCesium();let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});const _qm=new URLSearchParams(location.search).get("mode");if(_qm&&["rent","market","composite","agent"].includes(_qm))await setMode(_qm);
+        const togglePanel=(collapse)=>{document.body.classList.toggle("panel-collapsed",collapse);$("panel-toggle").setAttribute("aria-pressed",String(!collapse));requestAnimationFrame(()=>{fitTicker();refit();alignTickerToMap()})};$("panel-close").onclick=()=>togglePanel(true);$("panel-toggle").onclick=()=>togglePanel(!document.body.classList.contains("panel-collapsed"));$("panel-toggle").setAttribute("aria-pressed","true");syncBoundaryUI();syncTickerToggle();if(_fastComposite)initCesium();else{await setYear(idx);preloadFrames();initCesium()}let resizeTimer;window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{fitTicker();refit();alignTickerToMap()},100)});document.fonts?.ready?.then(()=>{fitTicker();alignTickerToMap()});if(_qm&&["rent","market","composite","agent"].includes(_qm))await setMode(_qm);
     }catch(e){$("engine").textContent="初始化失败";$("panel-content").innerHTML=note(e.message);toast(e.message)}
 }
 
@@ -1457,8 +1459,8 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
     groupMode=id;const gen=++groupGeneration;groupLegend=[];
     // 租金格局三个模块隐藏面板大标题（tab 已标明模块名）；综合分析保留。
     title("");
-    mapTitle("小组研究成果",groupLabels[id],"数据接入");
-    $("panel-content").innerHTML=groupTabs(id)+`<p>正在检查成员成果目录…</p>`;bindGroupTabs();
+    mapTitle("专题研究成果",groupLabels[id],"数据接入");
+    $("panel-content").innerHTML=groupTabs(id)+`<p>正在读取专题成果目录…</p>`;bindGroupTabs();
     // Remove previous historical thematic layer even when the new module has no data.
     const blank=renderMap("maps/boundary.geojson","group",null,fit);
     try{
@@ -1490,8 +1492,8 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
         const refresh=`<button id="group-refresh" class="primary full">重新检查成果目录</button>`;
         const sourceSel=rentSourceSelector(pub,id),noPub=pub?"":note("当前没有有效的统一工作流发布成果；下面展示原始专题成果。完成三类批量运行并发布后，可切换统一成果。不加载伪造数据。");
         if(d.state!=="ready"){
-            $("panel-content").innerHTML=groupTabs(id)+sourceSel+`<div class="group-empty"><small>成员 ${d.owner} · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
-            mapTitle("小组研究成果",d.name,d.state==="pending"?"待成员交付":"校验失败");
+            $("panel-content").innerHTML=groupTabs(id)+sourceSel+`<div class="group-empty"><small>数据专题 · ${d.state==="pending"?"待接入":"文件校验失败"}</small><h3>${esc(d.name)}</h3><p>${esc(d.message)}</p><p>请将经过审核的真实结果放入 <code>data/group_results/${id}/</code>，包含 manifest.json 与实际成果文件。</p></div>${refresh}${note("当前仅显示基础地理背景，不展示任何虚构租金热点、统计指标或研究结论。")}`;
+            mapTitle("专题研究成果",d.name,d.state==="pending"?"数据待接入":"校验失败");
             bindRentSource(pub,id);
         }else{
             const meta=d.metadata,maps=d.artifacts.filter(x=>x.type==="geojson");
@@ -1504,7 +1506,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
             const commercialPointsUrl=id!=="composite"?(points?.url||null):null;
             const kde=d.artifacts.find(a=>a.type==="image"&&/kde/i.test(a.path));
             $("panel-content").innerHTML=groupTabs(id)+rentSourceSelector(pub,id,`研究期间：${meta.period}\n研究范围：${meta.region}（原始专题成果）`)+noPub+`${maps.length?`<div class="form"><label><span class="layer-label-row">研究图层</span><select id="group-layer">${clusterReady?'<option value="cluster">聚类点</option>':""}${maps.map((a,i)=>`<option value="${i}"${a.url===commercialPointsUrl?` data-commercial-points="${esc(a.url)}"`:""}>${esc(a===points?"原始点位":a.path.includes("grid")&&!a.path.includes("hotspot")?"租金格网 · "+a.label:a.label)}</option>${i===0&&commercialPointsUrl?'<option value="columns">三维拉伸（租金柱）</option>':""}`).join("")}${kde?'<option value="kde">核密度图（结果图）</option>':""}</select></label></div>`:""}<div id="rent-original-metrics" class="metric-grid">${d.metrics.map(m=>metric(m.label,num(m.value,3),m.unit)).join("")}</div><h3>研究发现</h3>${d.findings.map(f=>`<div class="rent-finding"><p>${esc(f)}</p></div>`).join("")}${d.artifacts.filter(a=>a.type==="image").map(a=>`<div class="chart"><div class="chart-title">${esc(a.label)}</div><img class="group-image" src="${esc(a.url)}" alt="${esc(a.label)}"></div>`).join("")}<h3>成果文件</h3><div class="links">${d.artifacts.map(a=>`<a href="${esc(a.url)}" download>${esc(a.label)}</a>`).join("")}</div><details><summary>数据来源与方法</summary><p>来源：${esc(meta.source)}</p><p>方法：${esc(meta.method)}</p><p>单位：${esc(meta.unit)} · 展示坐标系：${esc(meta.crs)}</p></details>${note(meta.limitations)}${refresh}`;
-            mapTitle("小组研究成果",d.name,rentPeriodTitle(meta.period));
+            mapTitle("专题研究成果",d.name,rentPeriodTitle(meta.period));
             bindRentSource(pub,id);
             let selection=0;
             async function selectMap(value){
@@ -1566,7 +1568,7 @@ async function showGroup(id,{fit=false,refresh:refreshCatalog=false}={}){
 const RENT_IMAGE_TITLES={distribution:"租金频率分布",point_map:"租金点位",grid_map:"格网中位租金",
     kde_map:"样本点核密度",gi_map:"Gi* 热点与冷点",district_chart:"分区租金中位数",
     kde_overlay:"KDE 地理配准叠加（栅格图层用）"};
-/* 大标题用：去掉成员 period 末尾的（月份未提供）等括注；详情文本保留完整 period */
+    /* 大标题用：去掉专题 period 末尾的（月份未提供）等括注；详情文本保留完整 period */
 function rentPeriodTitle(p){return String(p||"").replace(/（[^）]*）\s*$/,"")}
 function removeRentKde(){
     if(rentKdeLayer&&viewer&&!viewer.isDestroyed()&&viewer.imageryLayers.contains(rentKdeLayer))viewer.imageryLayers.remove(rentKdeLayer,true);

@@ -74,7 +74,7 @@ def analyze_land_revenue(start_year:int=1999,end_year:int=2022):
     if len(yoy):
         r=yoy.loc[yoy.land_grant_yoy_pct.idxmax()]
         pivot={"year":int(r.year),"yoy_pct":float(r.land_grant_yoy_pct),
-               "method":"所选区间内部最大年度同比，描述性候选节点，并非统计显著断点"}
+               "method":"所选区间内部最大年度同比，描述性阶段分界年，并非统计显著断点"}
     return {"city":"深圳","start_year":start_year,"end_year":end_year,
             "units":{"land_grant_and_gdp":"亿元（名义金额）","yoy":"%","index":"区间首年=100"},
             "summary":{"min_year":int(df.loc[df.land_grant_100m_cny.idxmin(),"year"]),

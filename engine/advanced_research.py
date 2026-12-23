@@ -88,7 +88,7 @@ def land_market_stages():
     d["gdp_index"]=100*d.gdp_100m_cny/d.gdp_100m_cny.iloc[0]
     pivot=d.loc[d.growth_pct.idxmax()];year=int(pivot.year)
     phases=[]
-    for label,g in [("候选节点之前",d[d.year<year]),("候选节点及之后",d[d.year>=year])]:
+    for label,g in [(f"{year} 年之前",d[d.year<year]),(f"{year} 年及之后",d[d.year>=year])]:
         if g.empty:raise ValueError("阶段无数据")
         v=g.land_grant_100m_cny
         phases.append({"label":label,"start_year":int(g.year.min()),"end_year":int(g.year.max()),
@@ -96,7 +96,7 @@ def land_market_stages():
                        "min":float(v.min()),"max":float(v.max())})
     return {"pivot_year":year,"pivot_growth_pct":float(pivot.growth_pct),"phases":phases,
             "series":r.records(d[["year","land_grant_100m_cny","growth_pct","moving_avg","land_index","gdp_index"]]),
-            "warnings":["按最大年度同比划分的探索性两阶段，不是经显著性检验的结构断点。",
+            "warnings":["阶段分界年按期内最大年度同比确定，作探索性两阶段描述，不是经显著性检验的结构断点。",
                         "土地市场金额为混合来源研究整理值（研究采用值，非官方财政收入）；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；所有金额为名义金额。",
                         "同期GDP趋势只作描述性背景，不能说明因果，也不能替代土地成交单价或租金。"]}
 

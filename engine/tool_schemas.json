@@ -43,7 +43,7 @@
     "type": "function",
     "function": {
       "name": "analyze_land_revenue",
-      "description": "分析课程土地出让金年度变化、移动平均和候选转折点，并对照名义GDP",
+      "description": "分析课程土地出让金年度变化、移动平均和阶段分界年，并对照名义GDP",
       "parameters": {
         "type": "object",
         "properties": {

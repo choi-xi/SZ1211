@@ -1,5 +1,7 @@
 /* Additive UI layer; classic research modes are unchanged. */
 #nav .ai-nav{grid-column:span 2;font-weight:700;color:#bce0d8;letter-spacing:.2px}
+#ai-subnav-slot{flex:none}
+#ai-subnav-slot[hidden]{display:none}
 .ai-subnav{margin:0 0 10px!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 body[data-mode="agent"]{--panel-w:clamp(360px,34vw,510px)}
 body[data-mode="agent"] .panel-scroll{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}

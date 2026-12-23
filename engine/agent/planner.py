@@ -338,7 +338,7 @@ def ai_group_plan(question: str, pipeline: str, theme: str = "dark",
     fallback_theme = fallback_theme if fallback_theme in ("dark", "light") else (theme if theme in ("dark", "light") else "dark")
     # 给模型的最小适用性说明，不包含未提供的接口。
     constraints = {
-        "group-v7-market": "仅支持深圳全市年度土地市场统计（1999—2022）与经济背景；没有区级/地块级市场数据，不能做区级市场迁移；阶段节点是探索性候选，不做局部因果推断。",
+        "group-v7-market": "仅支持深圳全市年度土地市场统计（1999—2022）与经济背景；没有区级/地块级市场数据，不能做区级市场迁移；阶段分界年按期内最大同比确定，不做局部因果推断。",
         "group-v7-rent": "仅支持统一正式口径的三类租金（500米、KNN k=15、Gi*、BH、Moran）；不支持自定义导入数据。",
         "group-v7-full": "只组织当前已实现的历史、市场、统一租金子任务并生成综合分析交接清单；综合关系与人口模型由独立模块负责，不在本流程重算。",
     }

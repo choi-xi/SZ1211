@@ -230,7 +230,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "analyze_land_revenue",
-            "description": "分析深圳 1999—2022 年土地市场金额（研究整理值，非官方财政收入）年度变化、移动平均和候选转折点，并对照名义 GDP。",
+            "description": "分析深圳 1999—2022 年土地市场金额（研究整理值，非官方财政收入）年度变化、移动平均和阶段分界年，并对照名义 GDP。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -321,7 +321,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "land_market_stages",
-            "description": "土地市场金额（研究整理值）的探索性两阶段划分（按最大年度同比），附同期 GDP 指数对照。是描述性候选节点，不是统计显著断点。",
+            "description": "土地市场金额（研究整理值）的探索性两阶段划分（按最大年度同比确定阶段分界年），附同期 GDP 指数对照。是描述性分界，不是统计显著断点。",
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },

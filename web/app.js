@@ -4,14 +4,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=(n,d=0)=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0});
 const labels={inspect_data:"检查数据与区域",detect_change:"检测建设用地变化",calculate_centroids:"计算空间重心",calculate_transitions:"统计土地转移",validate_results:"校验面积与输出",export_report:"导出研究成果"};
-let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,districtLayer=null,showBoundary=true,showDistricts=false,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
+let catalog,history,idx,mode="history",timer=null,viewer=null,activeLayers=[],boundaryLayer=null,districtLayer=null,showBoundary=true,showDistricts=false,showLegend=true,mapToken=0,lastMap=null,geoCache=new Map(),plan=null,transferPlan=null,sourceJob=null,targetJob=null,busy=false,toastTimer,tilted=false;
 let signalTimer=null;
 const signalSnapshotLayers=new Map(),signalSnapshotTasks=new Map();
 let signalSnapshotGeneration=0;
 const initialForm={start:2000,end:2023,region:"west",question:"分析深圳西部样区2000—2023年建设用地变化，计算重心及转移矩阵。",mode:"local"};
 let form={...initialForm};
 const api=async(url,body)=>{let response=await fetch(url,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let data=await response.json();if(!response.ok)throw Error(data.error||response.statusText);return data};
-function toast(s,top){clearTimeout(toastTimer);const el=$("toast");el.textContent=s;el.classList.toggle("top",!!top);el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,4500)}
+function toast(s,top){clearTimeout(toastTimer);const el=$("toast");el.textContent=s;const card=document.querySelector(".identity");if(card)el.style.setProperty("--toast-top",Math.max(8,card.getBoundingClientRect().top)+"px");el.classList.toggle("top",!!top);el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,4500)}
 function link(url,label){return /^https?:\/\//i.test(url??"")?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`:""}
 function metric(label,value,unit="",extra=""){return `<div class="metric"><small>${esc(label)}${extra}</small><strong>${esc(value)}</strong><em>${esc(unit)}</em></div>`}
 function note(text){return `<div class="note">${esc(text)}</div>`}
@@ -59,6 +59,182 @@ function bindQm(root){
         btn.addEventListener("click",e=>{e.stopPropagation();const was=btn.classList.contains("open");qmHide();if(!was){qmShow(btn);btn.classList.add("open")}});
     });
 }
+/* 公共工作流流程说明组件：紧凑、默认收起、同时最多展开一个、与执行状态分离。 */
+const FLOW_SPECS={
+    "land-change-v1":{title:"历史空间演变分析",purpose:"识别城市建设空间的时序变化。",
+        steps:[["数据读取","读取实际观测期土地利用栅格"],["变化检测","识别新增、持续及减少的建设空间"],["空间统计","计算建设用地面积与变化速度"],["地类转移","构建土地利用转移矩阵"],["重心分析","计算建设空间几何重心及位移"],["质量核查","检查有效格网及面积守恒"],["成果导出","生成专题地图与统计表"]],
+        help:"方法：读取实际观测期土地利用栅格，检测建设空间增减，统计建设用地面积与变化速度，构建地类转移矩阵，计算建设空间重心与位移，并核查有效格网与面积守恒。\n数据来源：实际观测年份的土地利用栅格，不生成虚假中间年份。\n适用范围：深圳共同分析窗口及东、西样区；窗口与样区不等于行政边界。\n局限：结果反映栅格口径下的时序变化，不直接等同于行政统计。"},
+    "group-v7-market":{title:"土地市场与经济背景",purpose:"分析土地市场及经济发展的阶段特征。",
+        steps:[["数据读取","读取年度土地市场与经济数据"],["数据核查","检查年份、缺失值及统计口径"],["趋势分析","计算同比增长及移动平均"],["阶段统计","识别候选变化节点及阶段差异"],["经济分析","统计GDP及产业结构"],["成果导出","生成趋势图及统计表"]],
+        help:"方法：读取年度土地市场与经济数据，检查年份与统计口径，计算同比增长和移动平均，识别候选变化节点与阶段差异，并统计 GDP 及产业结构。\n数据来源：年度土地出让与城市经济统计数据。\n适用范围：观测年份区间内的宏观阶段特征。\n局限：阶段划分为候选口径，用于背景解读，不构成因果推断。"},
+    "rent-hotspots-v1":{title:"租金热点分析",purpose:"识别租金价值与空间集聚特征。",
+        steps:[["数据读取","选择内置或用户导入数据"],["标准化处理","统一坐标、单位及样本口径"],["格网统计","计算米制格网租金中位数"],["核密度分析","分析租金价值空间分布"],["热点识别","计算格级Gi*及显著性"],["空间自相关","计算全局Moran指数"],["质量核查","检查样本守恒及模型结果"],["成果导出","生成地图、图表及分析数据"]],
+        help:"方法：选择内置标准化租金数据或用户导入数据；统一坐标、单位与样本口径；计算 500 米米制格网租金中位数；以租金百分位加权核密度反映价值分布；计算格级 Gi* 与双侧显著性并作 BH 多重检验校正；计算全局 Moran 指数；核查样本守恒后导出。\n空间权重：KNN k=15，包含自身的 15 个近邻，二元权重并按行标准化；并列距离处理与统一研究代码一致。\nGi* 含义：局部统计量 z 反映某格及其邻域租金相对全局均值的偏离；q<0.05 且 z>0 为显著热点，q<0.05 且 z<0 为显著冷点。\nMoran 含义：全局空间自相关，KNN k=15 不含自身，9999 次置换检验。\nKDE：格网中位租金的类型内百分位加权，商铺、办公带宽 1020 米，住宅 800 米；结果为相对密度，无量纲，不代表样本数或热点强度。\n静态说明：这里描述研究方法，不代表任务进度；实际进度以下方实时执行状态为准。"},
+    "group-v7-full":{title:"全流程研究",purpose:"组织完整的城市空间研究过程。",
+        steps:[["研究准备","检查数据及公共研究参数"],["历史空间分析","计算建设空间变化"],["土地市场分析","识别市场发展阶段"],["租金热点分析","调用公共租金工作流"],["成果核查","检查各项分析结果"],["综合分析交接","整理空间关系分析所需数据"]],
+        help:"方法：先检查数据与公共研究参数，再依次完成历史空间变化、土地市场阶段、租金热点分析，核查各项结果后，整理综合空间关系分析所需的输入。\n租金环节调用公共租金工作流，不维护第二套计算逻辑；口径与单独租金分析完全一致。\n综合空间关系分析由独立模块负责；本研究仅生成可交接输入，不重新计算综合关系或人口模型。\n局限：参数采用统一正式口径，不随表单高级参数变化。"},
+    "__transfer__":{title:"迁移复用",purpose:"把已有研究结论迁移到新的对象或区域。",
+        steps:[["选择基准","选择成功的研究运行"],["选择目标","更换研究对象或区域"],["参数检查","核对模型参数及数据条件"],["确认方案","确认迁移范围及参数差异"],["重新计算","调用原研究工作流"],["结果对照","比较基准与迁移成果"]],
+        help:"流程：选择一次成功的研究运行作为基准，更换研究对象或区域，核对模型参数与数据条件，确认迁移范围，调用原工作流重新计算，最后对照基准与迁移成果。\n口径记录：迁移保持原模型参数；若更换格网尺度，属于尺度敏感性分析，并非完全相同参数的迁移；KDE 实际带宽变化会在参数对照中明确记录。\n局限：单类租金迁移与用户导入数据仅用于探索性分析。"}
+};
+function flowIntroHTML(kind){
+    const spec=FLOW_SPECS[kind];
+    if(!spec)return "";
+    return `<section class="flow-intro" aria-label="工作流程说明">
+      <div class="flow-head"><span class="flow-purpose">${esc(spec.purpose)}</span>${qmText(spec.help,spec.title+"方法说明")}</div>
+      <details class="flow-details" name="flow-intro"><summary><span>查看流程 · ${spec.steps.length}个步骤</span><span class="flow-caret" aria-hidden="true">▾</span></summary>
+        <ol class="flow-list">${spec.steps.map((s,i)=>`<li><span class="flow-no">${String(i+1).padStart(2,"0")}</span><div><strong>${esc(s[0])}</strong><small>${esc(s[1])}</small></div></li>`).join("")}</ol>
+      </details></section>`;
+}
+function bindFlowIntro(root){
+    root.querySelectorAll(".qm").forEach(btn=>bindQm(btn.parentElement||document.body));
+    root.querySelectorAll("details.flow-details").forEach(d=>d.addEventListener("toggle",()=>{
+        if(d.open)root.querySelectorAll("details.flow-details[open]").forEach(o=>{if(o!==d)o.open=false})
+    }));
+}
+/* 下一步研究：仅成功且质量核查通过后显示，确定性规则，不自动执行、不丢成果。 */
+function nextStepHTML(kind,ctx){
+    const c=ctx||{},run=c.run_id||"";
+    const goWorkflow=(target,label)=>`<button type="button" class="primary" data-next="workflow" data-target="${target}" data-run="${esc(run)}">${label}</button>`;
+    const goComposite=()=>`<button type="button" class="primary" data-next="composite" data-run="${esc(run)}">进入综合分析</button>`;
+    const skip=`<button type="button" class="mini-action" data-next="skip">暂不继续</button>`;
+    let prompt="",actions="";
+    if(kind==="land-change-v1"){
+        prompt="是否进一步研究土地市场与经济发展背景？";
+        actions=goWorkflow("group-v7-market","继续土地市场分析")+
+                goWorkflow("rent-hotspots-v1","直接进行租金热点分析")+skip;
+    }else if(kind==="group-v7-market"){
+        prompt="是否进一步识别城市功能价值的空间集聚？";
+        actions=goWorkflow("rent-hotspots-v1","继续租金热点分析")+skip;
+    }else if(kind==="rent-hotspots-v1"){
+        const single=Array.isArray(c.datasets)&&c.datasets.length===1;
+        if(single){
+            prompt="当前仅完成单类租金分析；建议补齐其他租金类型后再进入综合分析。";
+            actions=goWorkflow("rent-hotspots-v1","补齐其他租金类型")+skip;
+        }else if(Array.isArray(c.datasets)&&c.datasets.length>=3){
+            prompt="是否进一步分析不同城市功能热点的空间关系？";
+            actions=goComposite()+skip;
+        }else{
+            prompt="是否继续完善租金研究，或进入综合分析？";
+            actions=goWorkflow("rent-hotspots-v1","继续租金热点分析")+goComposite()+skip;
+        }
+    }
+    if(!prompt)return "";
+    return `<section class="next-step"><div class="next-step-title">下一步研究</div><p>${esc(prompt)}</p><div class="row">${actions}</div></section>`;
+}
+function bindNextStep(root,ctx){
+    if(!root)return;
+    root.querySelectorAll("[data-next]").forEach(btn=>btn.onclick=()=>{
+        const act=btn.dataset.next;
+        if(act==="skip"){btn.closest(".next-step")?.remove();return}
+        const {run,target,from}=btn.dataset;
+        if(run){try{sessionStorage.setItem("research.prior",JSON.stringify({from:from||"",target:act==="composite"?"composite":target,run_id:run,at:Date.now()}))}catch(_){}}
+        if(act==="composite"){
+            if(typeof setMode==="function")setMode("composite");
+            if(typeof toast==="function")toast("综合空间关系分析由独立模块负责；已进入成果页，未自动执行新任务",true);
+            return;
+        }
+        if(typeof workflowKind!=="undefined"&&target)workflowKind=target;
+        if(typeof setMode==="function")setMode("workflow");
+        if(typeof toast==="function")toast("已保留本次成果并切换到目标研究，请确认方案后再执行",true);
+    });
+    bindQm(root);
+}
+/* 统一研究计划预览：四个工作流与迁移复用共用；预期成果与质量检查为确定性方法描述，不预填任何计算结果。 */
+const PLAN_EXPECT={
+    "land-change-v1":{objective:"识别所选年份区间内城市建设空间的增减与重心迁移，输出变化检测与转移矩阵。",
+        outputs:["变化专题地图（新增/减少/持续）","建设用地重心及轨迹地图","地类转移矩阵 CSV","年度统计 CSV"],
+        checks:["矩阵面积守恒","行列边际与栅格计数一致","净增减恒等式","未识别地类检查"]},
+    "group-v7-market":{objective:"分析全市年度土地市场金额的阶段特征，并整理同期经济背景指标。",
+        outputs:["年度趋势图与三年移动平均","阶段年均金额对比","market_series.csv / market_stages.csv","economy.json / summary.json"],
+        checks:["年度序列连续性（缺年即失败）","最大同比与汇总一致性","阶段年数守恒","经济区间与市场序列一致"]},
+    "rent-hotspots-v1":{objective:"识别所选租金对象的空间集聚特征（热点、冷点、Moran 与核密度）。",
+        outputs:["格网中位租金图","Gi* 热点冷点图","KDE 图","统计图与成果包 archive.zip"],
+        checks:["样本守恒","格网 ID 唯一","p/q 值有效","格状态与样本数一致"]},
+    "group-v7-rent":{objective:"以统一正式口径复现三类租金的格级 Gi*、Moran 与加权 KDE，并与参考成果逐格核对。",
+        outputs:["三类格网/热点/KDE 图（深色+白底）","unified_grid.csv / grid500_gi.csv / kde_relative.csv","validation.json 核查"],
+        checks:["与参考 Gi*/Moran/KDE 逐格一致","样本平衡","格网 ID 与中位数一致"]},
+    "group-v7-full":{objective:"依次完成历史空间变化、土地市场阶段与租金热点分析，并整理综合分析交接输入。",
+        outputs:["历史变化地图与统计","市场趋势与阶段统计","三类租金图层与统计","member1_handoff.json 交接清单"],
+        checks:["各子任务自身质量核查","交接文件字段完整"]}
+};
+function planParamRows(kind,plan){
+    const p=plan.parameters||{};
+    if(kind==="group-v7-market")return [["统计范围",p.scope||"—"],["金额单位",p.unit||"—"],["阶段识别方法",p.stage_method||"—"],["经济指标",(p.economy_indicators||[]).join("、")]];
+    if(kind==="land-change-v1")return [["起始年份",String(plan.start_year??p.start_year??"—")],["结束年份",String(plan.end_year??p.end_year??"—")],["研究区域",(catalog?.regions||[]).find(r=>r.id===(plan.region_id??p.region_id))?.label||plan.region_id||"—"],["变化检测方法","栅格逐期对比（仅实际观测年份）"]];
+    if(kind&&kind.startsWith("group-v7"))return [["格网",p.scale_m+" 米"],["聚合",p.aggregation+" · 最少 "+p.min_n+" 条"],["空间邻域","KNN k="+p.knn_k+(p.gi_self_included?"（含自身）":"（不含自身）")],["显著性",p.gi_test+" + "+p.fdr+" 校正（α="+p.alpha+"）"],["Moran",p.moran_permutations+" 次置换"],["KDE","带宽 "+Object.entries(p.kde_bandwidth_m||{}).map(([k,v])=>({commercial:k,office:k,residential:k}[k])+" "+v+"米").join("、")+" · "+p.kde_weights]];
+    if(kind==="rent-hotspots-v1"){
+        if(p.model==="standard")return [["分析模型","标准研究模板（统一正式口径）"],["研究区域",(catalog?.regions||[]).find(r=>r.id===p.region)?.label||p.region||"全市统一口径"],["格网","500 米（固定）"],["空间权重","KNN k=15（含自身）"],["显著性与校正","双侧正态 + BH 校正（α=0.05）"],["KDE 带宽","商铺/办公 1020 米、住宅 800 米（按目标类型固定）"],["分析用途","正式（仅内置三类）"]];
+        const map={model:"分析模型",region:"研究区域",scale_m:"格网（米）",min_n:"格内最少样本",weights:"空间权重",radius_m:"固定距离（米）",neighbors:"最近邻 k",permutations:"置换次数",alpha:"显著性水平",seed:"随机种子",bandwidth_m:"KDE 带宽（米）",purpose:"分析用途"};
+        return Object.entries(p).filter(([k])=>map[k]).map(([k,v])=>[map[k],k==="weights"?v+(v==="knn"?"（k="+p.neighbors+"）":"（r="+p.radius_m+"米）"):String(v)]);}
+    return Object.entries(p).filter(([k])=>!["question"].includes(k)).map(([k,v])=>[k,String(v)]);
+}
+function planSampleRows(kind,plan){
+    if(kind==="rent-hotspots-v1")
+        return (plan.sources||[]).map(s=>[s.metadata?.label||s.metadata?.dataset||"数据集",(s.metadata?.period||"")+(s.metadata?.crs?" · "+s.metadata.crs:"")+(s.quality?.valid_count!=null?" · 有效 "+s.quality.valid_count+" 条":"")]);
+    if(kind==="land-change-v1")return [["土地利用栅格（dataset "+esc(catalog?.dataset_id||"—")+"）","实际观测期 "+(catalog?.years||[]).filter(y=>y>=(plan.start_year??0)&&y<=(plan.end_year??9999)).join("、")+"，逐期整格估计"]];
+    if(kind==="group-v7-market")return [["年度土地市场与经济统计","data/economy/land_grant_annual.csv · city_annual.csv（年度连续，缺年即失败）"]];
+    if(kind&&kind.startsWith("group-v7"))return [["统一位置点位（商铺/办公/住宅）","member1_v7_harmonised_points · WGS84 → UTM50N · 500 米格网"]];
+    return [];
+}
+function planValueText(v){
+    if(v&&typeof v==="object"&&!Array.isArray(v)&&"before" in v&&"after" in v)return `${planValueText(v.before)} → ${planValueText(v.after)}${v.unit?" "+v.unit:""}`;
+    if(Array.isArray(v))return v.join("、");
+    if(v&&typeof v==="object")return JSON.stringify(v);
+    return String(v??"—");
+}
+function planOriginText(plan){
+    const o=plan?.origin;
+    if(o==="deepseek_tool_plan")return "AI 辅助规划（DeepSeek 提取参数，确定性流程验证）";
+    if(o==="deepseek_rent_plan")return "AI 辅助规划（DeepSeek 建议租金/迁移参数，make_plan 校验）";
+    if(o==="deepseek_group_plan")return "AI 辅助规划（DeepSeek 确认模板适用性，固定口径校验）";
+    if(o==="deepseek_transfer_plan")return "AI 辅助迁移建议（DeepSeek 建议目标，迁移计划校验）";
+    if(o==="fallback_form")return "AI 请求失败或建议未通过校验 · 已回退至本地表单参数（未使用 AI 规划）";
+    if(o==="transfer")return "迁移复用（由成功基准生成，参数差异须人工确认）";
+    return "本地确定性规划";
+}
+function planMigrationHTML(plan){
+    const m=plan?.migration;if(!m)return "";
+    const labels={dataset:"租金对象",region:"研究区域",region_id:"研究区域",scale_m:"格网尺度（米）",kde_bandwidth_m:"KDE 带宽（米）"};
+    const row=(a,b)=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+    const diffs=Object.entries(m.differences||{}).map(([k,v])=>row(labels[k]||k,planValueText(v))).join("");
+    const resolved=Object.entries(m.resolved_parameters||{}).map(([k,v])=>row(k,planValueText(v))).join("");
+    const comp=Object.entries(m.compatibility||{}).map(([k,v])=>{
+        if(v&&typeof v==="object"&&typeof v.ok==="boolean")return row(k,(v.ok?"✓ 通过":"✗ 未通过")+(v.detail?" · "+v.detail:""));
+        if(v&&typeof v==="object"&&v.available===false)return row(k,"不可用 · "+(v.reason||""));
+        return row(k,planValueText(v));
+    }).join("");
+    const limits=Object.entries(m.limits||{}).map(([k,v])=>note(`${k}：不可用 · ${v.reason||""}`)).join("");
+    const base=m.baseline||{};
+    return `<section class="plan-migration">
+      ${diffs?`<h4>迁移参数差异</h4><table class="transfer-table"><tbody>${diffs}</tbody></table>`:""}
+      ${resolved?`<details><summary>实际生效参数（resolved_parameters）</summary><table class="transfer-table"><tbody>${resolved}</tbody></table></details>`:""}
+      ${comp?`<h4>兼容与基准检查</h4><table class="transfer-table"><tbody>${comp}</tbody></table>`:""}
+      ${limits}
+      ${base.run_id?`<p class="muted">基准运行 ${esc(String(base.run_id).slice(0,12))} · 引擎 ${esc(base.engine_signature||"—")} · 迁移维度 ${esc(m.kind||"—")}${m.mode?" · 模式 "+esc(m.mode):""}</p>`:""}
+      ${(m.notes||[]).map(note).join("")}
+    </section>`;
+}
+function planPreviewHTML(plan,kind,opts={}){
+    const spec=FLOW_SPECS[kind]||{},expect=PLAN_EXPECT[kind]||{};
+    const stepLabel=s=>(typeof V7_STAGE!=="undefined"&&V7_STAGE[s])||(typeof labels!=="undefined"&&labels[s])||s;
+    const samples=planSampleRows(kind,plan),params=planParamRows(kind,plan);
+    const warnings=(plan.warnings||[]).map(w=>String(w).replace(/sk-[A-Za-z0-9_-]{8,}/g,"sk-[已隐藏]"));
+    const section=(t,body,collapsed)=>collapsed?`<details><summary>${esc(t)}</summary>${body}</details>`:`<h4>${esc(t)}</h4>${body}`;
+    const expected=Array.isArray(plan.expected_artifacts)&&plan.expected_artifacts.length?plan.expected_artifacts:(expect.outputs||[]);
+    return `<div class="plan-preview">
+      ${section("研究目标",`<p>${esc(expect.objective||spec.purpose||"—")}</p>`)}
+      ${samples.length?section("输入数据与样本",`<table class="transfer-table"><tbody>${samples.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`):""}
+      ${params.length?section("模型与计算参数",`<table class="transfer-table"><tbody>${params.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`,kind!=="group-v7-market"):""}
+      ${planMigrationHTML(plan)}
+      ${section("执行步骤",`<ol class="flow-list">${(plan.steps||[]).map((s,i)=>`<li><span class="flow-no">${String(i+1).padStart(2,"0")}</span><div><strong>${esc(stepLabel(s)||s)}</strong></div></li>`).join("")}</ol>`)}
+      ${expected.length?section("预期成果",`<ul class="plan-checks">${expected.map(o=>`<li>${esc(o)}</li>`).join("")}</ul>`):""}
+      ${expect.checks?section("质量检查项目",`<ul class="plan-checks">${expect.checks.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`):""}
+      ${warnings.length?section("数据局限与研究边界",warnings.map(w=>note(w)).join("")):""}
+      ${section("规划来源",`<p>${esc(opts.origin||planOriginText(plan))}${opts.detail?" · "+esc(opts.detail):""}</p>`)}
+      ${opts.actions===false?"":`<div class="row plan-actions"><button type="button" class="mini-action" id="plan-back">返回修改</button><button type="button" class="primary" id="plan-confirm">确认方案并执行</button></div>`}
+    </div>`;
+}
 const H01_EVENTS=()=>((qualityIssues.find(i=>i.id==="H01")||{}).events||[]);
 function title(t){const el=$("panel-title");const head=el.closest(".panel-heading");if(head)head.hidden=!t;el.classList.remove("ai-readiness","ready");el.textContent=t||""}
 function mapTitle(k,t,b){$("map-kicker").textContent=k;$("map-title").textContent=t;$("map-badge").textContent=b}
@@ -77,6 +253,70 @@ let display=null,frameCache=new Map(),currentImagery=null,baseImagery=null,svgVi
 let committedKey=null,committedCentroid=null,playGeneration=0;
 let cameraInitialized=false,playing=false,tickerEventSig=null,tickerOpen=true,studyBounds=null,marketYear=null;
 let qualityIssues=[];/* 数据质量疑点配置，来自 research/data_quality_issues.json */
+const workflowPanelScroll=new WeakMap();
+const workflowManualPauseMs=1250;
+function panelScrollState(scroller){
+    if(workflowPanelScroll.has(scroller))return workflowPanelScroll.get(scroller);
+    const state={manualAt:-Infinity,scrollTop:scroller.scrollTop,animation:0};
+    workflowPanelScroll.set(scroller,state);
+    const markManual=()=>{
+        state.manualAt=performance.now();
+        if(state.animation)cancelAnimationFrame(state.animation);
+        state.animation=0;
+    };
+    scroller.addEventListener("wheel",markManual,{passive:true});
+    scroller.addEventListener("touchmove",markManual,{passive:true});
+    scroller.addEventListener("pointerdown",event=>{
+        if(event.clientX>=scroller.getBoundingClientRect().right-18)markManual();
+    },{passive:true});
+    scroller.addEventListener("keydown",event=>{
+        if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(event.key))markManual();
+    });
+    scroller.addEventListener("scroll",()=>{
+        if(Math.abs(scroller.scrollTop-state.scrollTop)>1)markManual();
+        state.scrollTop=scroller.scrollTop;
+    },{passive:true});
+    return state;
+}
+function beginWorkflowPanelUpdate(){
+    const scroller=document.querySelector(".panel-scroll");
+    const state=panelScrollState(scroller);
+    state.scrollTop=scroller.scrollTop;
+    return performance.now();
+}
+function scrollLatestWorkflowContent(target,update){
+    const scroller=target?.closest(".panel-scroll");
+    if(!scroller)return;
+    const state=panelScrollState(scroller);
+    if(update===undefined?performance.now()-state.manualAt<workflowManualPauseMs:
+        state.manualAt>=update)return;
+    const panel=scroller.getBoundingClientRect(),item=target.getBoundingClientRect();
+    const tabs=scroller.querySelector(".ai-subnav");
+    const inset=(tabs?tabs.offsetHeight+parseFloat(getComputedStyle(scroller).paddingTop):0)+8;
+    const contentEnd=$("panel-content").getBoundingClientRect().bottom;
+    const top=scroller.scrollTop+item.top-panel.top-scroller.clientTop-inset;
+    // Short plans need trailing space to reach the top of the scrollport.
+    const tail=Math.max(0,Math.ceil(scroller.clientHeight-inset-(contentEnd-item.top)));
+    scroller.style.setProperty("--workflow-scroll-tail",tail+"px");
+    const destination=Math.max(0,Math.min(top,scroller.scrollHeight-scroller.clientHeight));
+    if(state.animation)cancelAnimationFrame(state.animation);
+    state.animation=0;
+    const from=scroller.scrollTop, distance=destination-from;
+    if(Math.abs(distance)<1||matchMedia("(prefers-reduced-motion: reduce)").matches){
+        scroller.scrollTop=destination;
+        state.scrollTop=scroller.scrollTop;
+        return;
+    }
+    const start=performance.now();
+    const duration=Math.min(450,Math.max(220,Math.abs(distance)*.35));
+    const animate=now=>{
+        const progress=Math.min(1,(now-start)/duration);
+        scroller.scrollTop=from+distance*(1-(1-progress)**3);
+        state.scrollTop=scroller.scrollTop;
+        state.animation=progress<1?requestAnimationFrame(animate):0;
+    };
+    state.animation=requestAnimationFrame(animate);
+}
 /* 播放速度：查表避免浮点除法；pendingWrap 标记末年回绕首 tick；timer===null 表示 advance 正在 await */
 let playSpeed=1,pendingWrap=false;
 const PLAY_INTERVALS={0.5:4600,1:2300,2:1150,4:575};
@@ -711,14 +951,89 @@ async function initCesium(){
         toast("Cesium暂不可用，保留本地真实数据地图")
     }
 }
-function chart(rows,key,label,selectedYear,color="#73e9ee",unit=""){
+function chart(rows,key,label,selectedYear,color="#73e9ee",unit="",interactive=false){
     const vals=rows.filter(r=>Number.isFinite(r[key]));if(!vals.length)return "";
     const W=320,H=112,L=37,R=12,T=9,B=20,minX=vals[0].year,maxX=vals.at(-1).year,maxY=Math.max(...vals.map(r=>r[key]))||1;
     const x=v=>L+(v-minX)/(maxX-minX||1)*(W-L-R),y=v=>T+(1-v/maxY)*(H-T-B);
     let d=vals.map((r,i)=>`${i?"L":"M"}${x(r.year).toFixed(1)},${y(r[key]).toFixed(1)}`).join(" ");
     let grid=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(maxY*f)}" y2="${y(maxY*f)}" stroke="#284654"/><text x="${L-4}" y="${y(maxY*f)+3}" fill="#8faab9" text-anchor="end" font-size="9">${esc(num(maxY*f,0))}</text>`).join("");
     const sel=vals.find(r=>r.year===selectedYear);
-    return `<div class="chart"><div class="chart-title">${esc(label)} ${esc(unit)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}<path d="${d}" stroke="${color}" stroke-width="2" fill="none" stroke-linejoin="round"/>${sel?`<line x1="${x(sel.year)}" x2="${x(sel.year)}" y1="${T}" y2="${H-B}" stroke="#819eaa" stroke-dasharray="3 3"/><circle cx="${x(sel.year)}" cy="${y(sel[key])}" r="4" fill="${color}"/>`:""}<text x="${L}" y="${H-4}" font-size="10" fill="#8faab9">${minX}</text><text x="${W-R}" y="${H-4}" font-size="10" fill="#8faab9" text-anchor="end">${maxX}</text></svg></div>`
+    const picks=interactive?vals.map(r=>`<rect data-pick-year="${r.year}" x="${(x(r.year)-(W-L-R)/(maxX-minX)/2).toFixed(1)}" y="${T}" width="${((W-L-R)/(maxX-minX||1)).toFixed(1)}" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`).join(""):"";
+    const valLabel=sel?(()=>{const px=x(sel.year),py=y(sel[key]);const lx=Math.min(Math.max(px,L+30),W-R-30),ly=py-8<T+11?py+17:py-8;return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#eef7f8">${sel.year} · ${esc(num(sel[key],sel[key]>=1000?0:1))}${esc(unit)}</text>`})():"";
+    return `<div class="chart" ${interactive?'data-chart-interactive="1"':""}><div class="chart-title">${esc(label)} ${esc(unit)}${interactive?'<small class="muted">（点击柱区查看该年）</small>':""}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}<path d="${d}" stroke="${color}" stroke-width="2" fill="none" stroke-linejoin="round"/>${sel?`<line x1="${x(sel.year)}" x2="${x(sel.year)}" y1="${T}" y2="${H-B}" stroke="#819eaa" stroke-dasharray="3 3"/><circle cx="${x(sel.year)}" cy="${y(sel[key])}" r="4" fill="${color}"/>`:""}${valLabel}<text x="${L}" y="${H-4}" font-size="10" fill="#8faab9">${minX}</text><text x="${W-R}" y="${H-4}" font-size="10" fill="#8faab9" text-anchor="end">${maxX}</text>${picks}</svg></div>`
+}
+function marketLineSVG(series,selectedYear){
+    const rows=series.filter(r=>Number.isFinite(r.land_grant_100m_cny));
+    if(!rows.length)return '<p class="muted">暂无年度土地市场金额。</p>';
+    const W=520,H=190,L=46,R=16,T=18,B=30, max=Math.max(...rows.map(r=>Math.max(r.land_grant_100m_cny||0,r.moving_avg||0)))||1;
+    const x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
+    const line=key=>rows.filter(r=>Number.isFinite(r[key])).map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${y(r[key]).toFixed(1)}`).join(' ');
+    const selected=rows.find(r=>r.year===selectedYear), yearLine=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#819eaa" stroke-dasharray="3 3"/>`:'';
+    const points=rows.filter(r=>Number.isFinite(r.moving_avg)).map(r=>`<circle cx="${x(r.year)}" cy="${y(r.moving_avg)}" r="2.5" fill="#73c9d8"><title>${r.year} · 后向三年均值 ${num(r.moving_avg,2)} 亿元</title></circle>`).join('');
+    const picks=rows.map(r=>`<rect data-market-year="${r.year}" x="${Math.max(L,x(r.year)-8)}" y="${T}" width="16" height="${H-T-B}" fill="transparent" style="cursor:pointer"/>`).join('');
+    const grid=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#385469"/><text x="${L-5}" y="${y(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-line-chart" role="img" aria-label="年度土地市场金额与三年后向移动平均"><rect width="${W}" height="${H}" fill="transparent"/>${grid}<path d="${line('land_grant_100m_cny')}" fill="none" stroke="#ef925f" stroke-width="2.2"/><path d="${line('moving_avg')}" fill="none" stroke="#73c9d8" stroke-width="2.2"/>${points}${yearLine}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text>${picks}</svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>年度土地市场金额（亿元）</span><span><i style="background:#73c9d8"></i>三年后向移动平均（亿元）</span></div>`;
+}
+function marketValue(v){const n=Number(v);return Number.isFinite(n)?n:null}
+function marketBarSVG(series,selectedYear){
+    const rows=series.map(r=>({...r,growth_pct:marketValue(r.growth_pct)})).filter(r=>r.growth_pct!==null);
+    if(!rows.length)return '<p class="muted">暂无年度同比增长数据。</p>';
+    const W=520,H=174,L=42,R=16,T=18,B=28, max=Math.max(...rows.map(r=>Math.abs(r.growth_pct)),1), range=max*1.12;
+    const x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), zero=T+range/(range*2)*(H-T-B), yy=v=>T+(range-v)/(range*2)*(H-T-B);
+    const step=(W-L-R)/(Math.max(rows.length-1,1)), bar=Math.max(3,Math.min(14,step*.62));
+    const bars=rows.map(r=>{const h=Math.abs(yy(r.growth_pct)-zero), top=Math.min(zero,yy(r.growth_pct));return `<rect class="market-bar" data-market-year="${r.year}" x="${(x(r.year)-bar/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bar.toFixed(1)}" height="${Math.max(1,h).toFixed(1)}" fill="${r.growth_pct>=0?'#ef925f':'#619fe1'}"><title>${r.year}年 · 同比 ${num(r.growth_pct,2)}%</title></rect>`}).join('');
+    const selected=rows.find(r=>r.year===selectedYear), marker=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[-1,0,1].map(f=>{const v=f*max;return `<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" stroke="#385469"/><text x="${L-5}" y="${yy(v)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(v,0)}%</text>`}).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-bar-chart" role="img" aria-label="年度土地市场金额同比增长率">${grid}<line x1="${L}" x2="${W-R}" y1="${zero}" y2="${zero}" stroke="#8aa4b2"/>${bars}${marker}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>正增长</span><span><i style="background:#619fe1"></i>负增长</span></div>`;
+}
+function marketPhaseSVG(phases){
+    if(!phases?.length)return '';
+    const max=Math.max(...phases.map(p=>p.mean),1), rows=phases.map((p,i)=>{const w=p.mean/max*240;return `<div class="market-phase-row"><span>${esc(p.label)}</span><div><i style="width:${w.toFixed(1)}%"></i></div><b>${num(p.mean,2)} 亿元/年</b></div>`}).join('');
+    const ratio=phases.length>1&&phases[0].mean?phases[1].mean/phases[0].mean:null;
+    return `${rows}${ratio?`<p class="market-multiple">候选节点之后阶段约为之前阶段的 <strong>${num(ratio,2)} 倍</strong></p>`:''}`;
+}
+function marketPhaseTable(phases){
+    if(!phases?.length)return '<p class="muted">暂无阶段统计数据。</p>';
+    return `<div class="market-table-wrap"><table class="market-table"><thead><tr><th>阶段</th><th>年份</th><th>样本数</th><th>年均金额（亿元）</th><th>中位数（亿元）</th><th>范围（亿元）</th></tr></thead><tbody>${phases.map(p=>`<tr><td>${esc(p.label||'阶段')}</td><td>${p.start_year??'—'}—${p.end_year??'—'}</td><td>${num(p.n,0)}</td><td>${num(p.mean,2)}</td><td>${num(p.median,2)}</td><td>${num(p.min,2)}—${num(p.max,2)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function marketIndexSVG(series,selectedYear){
+    const rows=series.filter(r=>marketValue(r.land_index)!==null||marketValue(r.gdp_index)!==null).map(r=>({...r,land_index:marketValue(r.land_index),gdp_index:marketValue(r.gdp_index)}));
+    if(!rows.length)return '<p class="muted">暂无统一基期指数数据。</p>';
+    const W=520,H=178,L=46,R=16,T=18,B=28, max=Math.max(...rows.flatMap(r=>[r.land_index,r.gdp_index].filter(v=>v!==null)),1), x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), yy=v=>T+(1-v/max)*(H-T-B), path=k=>rows.filter(r=>r[k]!==null).map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${yy(r[k]).toFixed(1)}`).join(' ');
+    const marker=rows.find(r=>r.year===selectedYear), line=marker?`<line x1="${x(marker.year)}" x2="${x(marker.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${yy(max*f)}" y2="${yy(max*f)}" stroke="#385469"/><text x="${L-5}" y="${yy(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-index-chart" role="img" aria-label="土地市场金额指数与GDP指数">${grid}<path d="${path('land_index')}" fill="none" stroke="#ef925f" stroke-width="2.2"/><path d="${path('gdp_index')}" fill="none" stroke="#73c9d8" stroke-width="2.2"/>${line}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>土地市场金额指数（1999=100）</span><span><i style="background:#73c9d8"></i>GDP指数（1999=100）</span></div>`;
+}
+function marketEconomySVG(records,selectedYear){
+    const rows=(records||[]).map(r=>({...r,primary_share_pct:marketValue(r.primary_share_pct),secondary_share_pct:marketValue(r.secondary_share_pct),tertiary_share_pct:marketValue(r.tertiary_share_pct)})).filter(r=>r.primary_share_pct!==null&&r.secondary_share_pct!==null&&r.tertiary_share_pct!==null);
+    if(!rows.length)return '<p class="muted">暂无完整三次产业结构数据。</p>';
+    const W=520,H=190,L=42,R=16,T=16,B=28,x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R), y=v=>T+(1-v/100)*(H-T-B), bottom=rows.map(r=>`${x(r.year).toFixed(1)},${y(0).toFixed(1)}`).join(' ');
+    const area=(key,lower,color)=>{const top=rows.map(r=>`${x(r.year).toFixed(1)},${y(r[key]+lower(r)).toFixed(1)}`).join(' '), base=rows.slice().reverse().map(r=>`${x(r.year).toFixed(1)},${y(lower(r)).toFixed(1)}`).join(' ');return `<polygon points="${top} ${base}" fill="${color}" fill-opacity=".72"><title>${key}</title></polygon>`};
+    const p=area('primary_share_pct',()=>0,'#ef925f'),s=area('secondary_share_pct',r=>r.primary_share_pct,'#619fe1'),t=area('tertiary_share_pct',r=>r.primary_share_pct+r.secondary_share_pct,'#73c9d8');
+    const marker=rows.find(r=>r.year===selectedYear),line=marker?`<line x1="${x(marker.year)}" x2="${x(marker.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/>`:'';
+    const grid=[0,50,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#385469"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end" font-size="9" fill="#92abbf">${v}%</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-area-chart" role="img" aria-label="三次产业结构堆叠面积图">${grid}${p}${s}${t}${line}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>第一产业</span><span><i style="background:#619fe1"></i>第二产业</span><span><i style="background:#73c9d8"></i>第三产业</span></div>`;
+}
+function marketGDPTrendSVG(records,selectedYear){
+    const rows=(records||[]).map(r=>({...r,gdp_100m_cny:marketValue(r.gdp_100m_cny)})).filter(r=>r.gdp_100m_cny!==null);
+    if(!rows.length)return '<p class="muted">暂无GDP年度趋势数据。</p>';
+    const W=520,H=178,L=46,R=16,T=18,B=28,max=Math.max(...rows.map(r=>r.gdp_100m_cny),1),x=y=>L+(y-rows[0].year)/(rows.at(-1).year-rows[0].year||1)*(W-L-R),yy=v=>T+(1-v/max)*(H-T-B),path=rows.map((r,i)=>`${i?'L':'M'}${x(r.year).toFixed(1)},${yy(r.gdp_100m_cny).toFixed(1)}`).join(' '),selected=rows.find(r=>r.year===selectedYear),marker=selected?`<line x1="${x(selected.year)}" x2="${x(selected.year)}" y1="${T}" y2="${H-B}" stroke="#d5e8ec" stroke-dasharray="3 3"/><circle cx="${x(selected.year)}" cy="${yy(selected.gdp_100m_cny)}" r="3.5" fill="#ef925f"><title>${selected.year}年 · GDP ${num(selected.gdp_100m_cny,2)}亿元</title></circle>`:'';
+    return `<svg viewBox="0 0 ${W} ${H}" class="market-gdp-chart" role="img" aria-label="GDP年度趋势">${[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${yy(max*f)}" y2="${yy(max*f)}" stroke="#385469"/><text x="${L-5}" y="${yy(max*f)+3}" text-anchor="end" font-size="9" fill="#92abbf">${num(max*f,0)}</text>`).join('')}<path d="${path}" fill="none" stroke="#ef925f" stroke-width="2.2"/>${marker}<text x="${L}" y="${H-8}" font-size="10" fill="#92abbf">${rows[0].year}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="10" fill="#92abbf">${rows.at(-1).year}</text></svg><div class="market-chart-legend"><span><i style="background:#ef925f"></i>GDP（亿元，当年价）</span></div>`;
+}
+function marketDashboardHTML(m,e,year,opts={}){
+    m=m||{};e=e||{};const series=m.series||[], phases=m.phases||[], l=series.find(r=>Number(r.year)===Number(year))||{}, records=e.records||[], rec=records.find(r=>Number(r.year)===Number(year))||{};
+    const first=series[0]?.year,last=series.at(-1)?.year, tabs=['trend','phase','economy'];
+    const links=opts.links||'';
+    return `<div class="market-dashboard"><div class="market-dashboard-tabs">${tabs.map((v,i)=>`<button type="button" class="${i?'':'active'}" data-market-tab="${v}">${['市场趋势','阶段比较','经济结构'][i]}</button>`).join('')}</div>
+      <div class="market-dashboard-pane" data-market-pane="trend"><div class="form"><label>统计年份<select id="market-year" class="market-year-select">${series.map(r=>`<option value="${r.year}" ${Number(r.year)===Number(year)?'selected':''}>${r.year}年</option>`).join('')}</select></label></div><div class="market-key-metrics">${metric('阶段变化候选年份',m.pivot_year!=null?m.pivot_year+' 年':'—','探索性候选节点')}${metric('最大年度同比增长率',num(m.pivot_growth_pct,2),'% · 研究整理值')}${metric('候选节点之前阶段年均金额',num(phases[0]?.mean,2),'亿元/年')}${metric('候选节点及之后阶段年均金额',num(phases[1]?.mean,2),'亿元/年')}</div><div class="chart market-chart"><div class="chart-title">年度土地市场金额与三年后向移动平均</div>${marketLineSVG(series,year)}</div><details class="market-fold"><summary>年度同比增长率</summary><div class="chart market-chart"><div class="chart-title">年度同比增长率（%）</div>${marketBarSVG(series,year)}</div></details></div>
+      <div class="market-dashboard-pane" data-market-pane="phase" hidden><h3>阶段年均金额比较</h3>${marketPhaseSVG(phases)}${marketPhaseTable(phases)}<p class="muted">${first??'—'}—${last??'—'} 年全市年度统计。候选节点用于描述阶段差异，不代表正式结构突变检验。</p><details class="market-fold"><summary>土地市场金额指数与GDP指数</summary><div class="chart market-chart"><div class="chart-title">统一基期指数（1999=100）</div>${marketIndexSVG(series,year)}</div></details></div>
+      <div class="market-dashboard-pane" data-market-pane="economy" hidden><h3>经济结构背景</h3><div class="metric-grid">${metric('地区生产总值',num(rec.gdp_100m_cny,2),'亿元 · 当年价')}${metric('常住人口',num(rec.resident_population_10k,2),'万人')}${metric('第二产业占比',num(rec.secondary_share_pct,2),'%')}${metric('第三产业占比',num(rec.tertiary_share_pct,2),'%')}</div><div class="chart market-chart"><div class="chart-title">三次产业结构（占GDP比重）</div>${marketEconomySVG(records,year)}</div><p class="muted">经济指标用于同期背景描述，不说明土地市场金额的因果来源。</p><details class="market-fold"><summary>GDP年度趋势</summary><div class="chart market-chart"><div class="chart-title">GDP年度趋势（亿元，当年价）</div>${marketGDPTrendSVG(records,year)}</div></details></div>
+      <details class="market-more"><summary>更多研究指标</summary><div class="metric-grid">${metric('土地市场金额指数',num(l.land_index,2),'1999=100')}${metric('GDP指数',num(l.gdp_index,2),'1999=100')}${metric('年度土地市场金额',num(l.land_grant_100m_cny,2),'亿元 · 名义金额')}${metric('同比增长',num(l.growth_pct,2),'%')}</div><div class="links">${links}</div></details></div>`;
+}
+function bindMarketDashboard(root,onYear){
+    root.querySelectorAll('[data-market-tab]').forEach(button=>button.onclick=()=>{root.querySelectorAll('[data-market-tab]').forEach(x=>x.classList.toggle('active',x===button));root.querySelectorAll('[data-market-pane]').forEach(p=>p.hidden=p.dataset.marketPane!==button.dataset.marketTab)});
+    root.querySelectorAll('.market-year-select').forEach(select=>select.onchange=()=>onYear(Number(select.value)));
+    root.querySelectorAll('[data-market-year]').forEach(rect=>rect.onclick=()=>onYear(Number(rect.dataset.marketYear)));
 }
 async function showHistory(){
     const selected=idx,y=catalog.years[selected],previous=selected===0?y-1:catalog.years[selected-1],r=history.land.find(x=>x.year===y),e=history.economy.find(x=>x.year===y),l=history.revenue.find(x=>x.year===y);
@@ -731,11 +1046,10 @@ async function showHistory(){
     return true
 }
 function renderMarketPanel(){
-    const y=marketYear??catalog.years[idx], l=history.revenue.find(r=>r.year===y),e=history.economy.find(r=>r.year===y);
-    const lm=String(l?.review_flag||"").split(";"),yearIds=["L01",...["L03","L04","L05","L06","L07"].filter(id=>lm.includes(id))];
-    $("panel-content").innerHTML=`<div class="form"><label>统计年份<select id="market-year">${history.economy.map(r=>`<option value="${r.year}" ${r.year===y?"selected":""}>${r.year}年</option>`).join("")}</select></label></div><div class="metric-grid">${metric("土地市场金额",num(l?.land_grant_100m_cny,2),"亿元 · 名义金额",qm(yearIds.join(";"),y))}${metric("地区生产总值",num(e?.gdp_100m_cny,2),"亿元 · 当年价",qm("E01;E02;E03"))}${metric("常住人口",num(e?.resident_population_10k,2),"万人")}${metric("第三产业占比",num(e?.tertiary_share_pct,2),"%")}</div>${chart(history.revenue,"land_grant_100m_cny","土地市场金额",y,"#d8ac8a","（亿元）")}${chart(history.economy,"gdp_100m_cny","地区生产总值",y,"#a2d5d7","（亿元）")}${chart(history.economy,"tertiary_share_pct","第三产业占比",y,"#75d7b0","（%）")}`;
-    $("panel-content").insertAdjacentHTML("beforeend",marketResearchPanel(y));
-    $("market-year").onchange=e=>{marketYear=Number(e.target.value);renderMarketPanel()};
+    const m=researchSummary.market,available=(m.series||[]).map(r=>Number(r.year)),requested=marketYear??catalog.years[idx],y=available.includes(Number(requested))?Number(requested):(available[0]??requested);
+    marketYear=y;
+    $("panel-content").innerHTML=marketDashboardHTML(m,{records:history.economy},y,{links:'<a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a>'});
+    bindMarketDashboard($("panel-content"),value=>{marketYear=value;renderMarketPanel();if(catalog.years.includes(value))linkMarketMap(value)});
     bindQm($("panel-content"));
 }
 async function showMarket(){
@@ -881,6 +1195,13 @@ function updateTimeline(selected){
 function setYear(i){
     idx=Math.max(0,Math.min(catalog.years.length-1,i));
     if(mode==="market")return showMarket();
+    // 连续执行模块：时间轴手动展开后，点击年份直接切换土地利用观测地图，不跳出当前工作流
+    if(mode==="workflow"&&document.body.classList.contains("timeline-open")){
+        renderMap(`maps/land_${catalog.years[idx]}.geojson`,"landuse",null,false);
+        updateTimeline(idx);updateTicker(catalog.years[idx]);
+        mapTitle("土地利用 · 实际观测",`深圳 · ${catalog.years[idx]}`,"时间轴切换");
+        return;
+    }
     if(mode!=="history")return setMode("history");
     return showHistory()
 }
@@ -894,6 +1215,10 @@ function setMode(m){
     groupGeneration++;matrixGeneration++;mapToken++;
     const enteringRent=m==="rent"&&mode!=="rent";
     mode=m;document.body.dataset.mode=m;
+    const scroller=document.querySelector(".panel-scroll"), scrollState=panelScrollState(scroller);
+    if(scrollState.animation)cancelAnimationFrame(scrollState.animation);
+    scrollState.animation=0;
+    scroller.style.removeProperty("--workflow-scroll-tail");
     stopRentClusters();groupLegendTitle="";
     if(m!=="rent")removeRentKde();
     // 切换模块时先恢复标题区（租金三模块会再自行隐藏）。
@@ -902,8 +1227,11 @@ function setMode(m){
     setDistrictsForMode(m==="rent");
     closeCommercialPoint();
     const locked=["rent","composite","agent","workflow","transfer"].includes(m);
+    if(m!=="workflow")document.body.classList.remove("timeline-open");
     if(locked)$("history-ticker").hidden=true;
     document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>{if(!el.closest("#signal-timeline"))el.disabled=locked});
+    // 连续执行下时间轴被手动展开时，年份控件恢复可用
+    if(m==="workflow"&&document.body.classList.contains("timeline-open"))document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>{if(!el.closest("#signal-timeline"))el.disabled=false});
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.mode===(["workflow","transfer"].includes(m)?"agent":m)));
     if(m==="history")return showHistory();if(m==="market")return showMarket();
     if(m==="rent"){if(groupMode==="composite")groupMode="commercial";return showGroup(groupMode,{fit:enteringRent})}
@@ -918,13 +1246,32 @@ function stepsView(job){const events=job?.events||[];return `<div class="steps">
 const WORKFLOW_FILE_HINT={"change.geojson":"土地利用变化矢量","change.tif":"土地利用变化栅格","centroids.geojson":"中心迁移点位","transitions.csv":"土地利用转移矩阵","plan.json":"分析计划"};
 function resultLinks(job){if(!job?.result)return "";const prefix=`/runs/${job.run_id}/`;return `<div class="links">${Object.entries(job.result.artifacts).map(([k,v])=>{const name=v.split("/").at(-1);return `<a href="${prefix+encodeURIComponent(v)}" download="${esc(name)}">${esc(WORKFLOW_FILE_HINT[name]??name)}</a>`}).join("")}<a href="${prefix}plan.json" download="plan.json">分析计划</a></div>`}
 function resultSummary(job){if(!job?.result)return "";const s=job.result.stats;return `<div class="metric-grid">${metric("期初建设用地",num(s.start_km2),"km²")}${metric("期末建设用地",num(s.end_km2),"km²")}${metric("建设用地净增",num(s.net_km2),"km²")}${metric("重心迁移距离",num(job.result.centroids.shift_km,2),"km")}</div><p class="checks">质量校验 ${Object.values(job.result.checks).filter(Boolean).length}/${Object.keys(job.result.checks).length} 通过 · ${esc(job.result.valid_cells)} 个有效网格</p>${resultLinks(job)}<details><summary class="muted">数据口径与研究局限</summary>${(job.result.warnings||[]).map(note).join("")}</details>`}
+function aiInterpretButtonHTML(job){
+    if(!catalog?.ai_available||!job?.run_id)return "";
+    return `<button type="button" class="primary full" data-ai-interpret="${esc(job.run_id)}">AI 辅助解读本次运行</button><p class="muted">AI 只读取真实运行结果（run_result）再解释，不会重新计算；解读基于本次运行 ID。</p>`;
+}
+function aiInterpretRun(runId){
+    if(!runId)return;
+    if(!catalog?.ai_available){toast('未配置模型 Key，无法使用 AI 解读；可使用本地成果与说明');return}
+    const q=`请解读运行 ${runId} 的结果：先调用 run_result 读取真实统计、质量校验与产物，再解释主要指标与边界；所有数字来自工具返回，并写出 run_id。`;
+    mapAgent.draft=q;
+    setMode('agent');
+    let tries=0;
+    const start=()=>{
+        if(mode!=='agent')return;
+        if(mapAgent.ready&&!mapAgent.running&&$('map-ai-send')&&!$('map-ai-send').disabled){startMapChat(false);return}
+        if(tries++<40)setTimeout(start,250);
+    };
+    setTimeout(start,0);
+}
 function displayResult(job){if(!job?.result)return;const {years,region}=job.result;mapTitle("建设用地变化 · 运行结果",`${region.label} · ${years.join("–")}`,"实际运行结果");renderMap(`/runs/${job.run_id}/change.geojson`,"change",`/runs/${job.run_id}/centroids.geojson`,true)}
 function saveForm(){if(!$('start-year'))return;form={start:Number($('start-year').value),end:Number($('end-year').value),region:$('region').value,question:$('question').value,mode:$('plan-mode').value}}
 function errorHint(e){const m=String(e?.message||e||"未知错误");if(/401|authentication|invalid api key/i.test(m))return "API Key 无效或认证失败。请检查 engine/agent/.env。";if(/402|insufficient balance/i.test(m))return "DeepSeek 余额不足。请检查开放平台赠金或充值余额。";if(/429|rate limit/i.test(m))return "请求受限，请稍后重试。";if(/timeout|timed out|connection|failed to fetch/i.test(m))return "网络或服务连接异常。请检查后端服务、网络并重试。";return m.replace(/sk-[A-Za-z0-9_-]{8,}/g,"sk-[已隐藏]")}
 function workflowControls(lock){['plan-mode','question','start-year','end-year','region','make-plan','demo-task'].forEach(id=>{if($(id))$(id).disabled=lock});if($('approve'))$('approve').disabled=lock}
 function syncAIStatus(){const sel=$('plan-mode');if(!sel)return;const ai=sel.querySelector('option[value="ai"]');ai.disabled=!catalog.ai_available;if(!catalog.ai_available&&sel.value==='ai'){sel.value='local';saveForm();invalidatePlan()}}
-function invalidatePlan(){saveForm();if(plan){plan=null;$('plan-slot').innerHTML=note("任务参数已修改，请重新制定并确认方案。")}}
+function invalidatePlan(){const id=plan?.plan_id;saveForm();if(plan){plan=null;$('plan-slot').innerHTML=note("任务参数已修改，请重新制定并确认方案。");if(id)api('/api/plans/reject',{plan_id:id,reason:'用户修改了历史计划参数'}).catch(()=>{})}}
 function showWorkflow(){
+    if(typeof workflowKind!=="undefined"&&workflowKind.startsWith("group-v7-")){if(typeof showGroupV7==="function"){showGroupV7();return}}
     if(workflowKind==="rent-hotspots-v1"){showRentFlow(false);return}
     renderAIStatus();if(!catalog.ai_available&&form.mode==="ai")form.mode="local";
     $('panel-content').innerHTML=`<div class="form"><label>计划来源<select id="plan-mode"><option value="local" ${form.mode==="local"?"selected":""}>本地参数化流程（免 Key）</option><option value="ai" ${form.mode==="ai"?"selected":""} ${!catalog.ai_available?"disabled":""}>DeepSeek AI 参数规划</option></select></label><label>研究任务（AI 从文字提取；本地按表单执行）<textarea id="question">${esc(form.question)}</textarea></label><button id="demo-task" type="button" class="mini-action">填入异常年份演示（2011—2023 / 西部）</button><div class="two"><label>起始年份<input id="start-year" type="number" value="${form.start}" min="1980" max="2023"></label><label>结束年份<input id="end-year" type="number" value="${form.end}" min="1980" max="2023"></label></div><label>研究区域<select id="region">${regionOpts(form.region)}</select></label><button class="primary" id="make-plan" ${busy?"disabled":""}>1 / 制定并检查方案</button><p class="muted">AI 仅理解任务并提取年份、区域；两种模式都使用同一确定性计算流程，必须人工确认。实际观测年：${catalog.years.join('、')}。</p></div><div id="plan-slot" aria-live="polite"></div><div id="run-slot" aria-live="polite"></div>`;
@@ -935,41 +1282,133 @@ function showWorkflow(){
     if(sourceJob)renderJob(sourceJob,'run-slot');
     if(sourceJob?.state==='success')displayResult(sourceJob);else{mapTitle('连续执行 · 实验任务','工作流实验','等待运行');renderMap(`maps/land_${catalog.years[idx]}.geojson`,'landuse',null,false)}
 }
-function renderPlan(){if(!plan)return;const region=catalog.regions.find(r=>r.id===plan.region_id);const isAI=plan.origin==='deepseek_tool_plan';const fallback=plan.origin==='fallback_form';const warnings=(plan.warnings||[]).map(w=>note(String(w).replace(/sk-[A-Za-z0-9_-]{8,}/g,'sk-[已隐藏]'))).join('');$('plan-slot').innerHTML=`<div class="plan"><small>方案待确认</small><h3>2 / 人工确认分析方案</h3><p>${esc(region?.label||plan.region_id)} · ${plan.start_year}—${plan.end_year}</p><div class="plan-origin ${fallback?'fallback':isAI?'ready':''}">${esc(isAI?'DeepSeek 规划 / '+plan.model:fallback?'AI 请求失败 · 已回退至表单参数（未使用 AI 规划）':'本地确定性规划')}</div><p class="muted">引擎签名：${esc(plan.engine_signature)}</p>${(plan.corrections||[]).map(c=>note(`${c.requested}年 → 建议${c.suggested}年。${c.reason||'确认后才使用建议年份。'}`)).join('')}${plan.extraction_note?`<p>模型提取说明：${esc(plan.extraction_note)}</p>`:''}<details ${fallback?'open':''}><summary>方案警告与研究边界（${(plan.warnings||[]).length}）</summary>${warnings||'<p>无额外警告</p>'}</details><p>检查 → 变化 → 重心 → 转移 → 校验 → 导出</p><button id="approve" class="primary full" ${busy?'disabled':''}>确认方案并连续执行</button></div>`;$('approve').onclick=runSource}
-async function makePlan(){
-    if(busy)return;saveForm();plan=null;if(!Number.isInteger(form.start)||!Number.isInteger(form.end)||!$('start-year').value||!$('end-year').value||form.start>=form.end){$('plan-slot').innerHTML=note('请输入有效整数年份，起始年必须小于结束年。');return}if(form.mode==='ai'&&!form.question.trim()){$('plan-slot').innerHTML=note('AI 模式需要输入研究任务。');return}
-    busy=true;workflowControls(true);$('plan-slot').textContent='正在生成并校验计划…';
-    try{plan=await api('/api/plan',{mode:form.mode,start_year:form.start,end_year:form.end,region_id:form.region,question:form.question});busy=false;renderPlan()}catch(e){$('plan-slot').innerHTML=note(errorHint(e));toast(errorHint(e))}finally{busy=false;workflowControls(false)}
+function renderPlan(update){
+    if(!plan)return;
+    const originText=planOriginText(plan);
+    $('plan-slot').innerHTML=`<div class="plan"><small>方案待确认</small><h3>2 / 人工确认分析方案</h3>${(plan.corrections||[]).map(c=>note(`${c.requested}年 → 建议${c.suggested}年。${c.reason||'确认后才使用建议年份。'}`)).join('')}${plan.extraction_note?`<p>模型提取说明：${esc(plan.extraction_note)}</p>`:''}${planPreviewHTML(plan,"land-change-v1",{origin:originText})}</div>`;
+    $('plan-confirm').onclick=runSource;
+    $('plan-back').onclick=()=>{const id=plan?.plan_id;plan=null;$('plan-slot').innerHTML='';if(id)api('/api/plans/reject',{plan_id:id,reason:'用户返回修改历史计划参数'}).catch(()=>{})};
+    if(update)scrollLatestWorkflowContent($('plan-slot'),update);
 }
-function renderJob(job,slot){const el=$(slot);if(!el)return;const st={running:'执行中',success:'成功',error:'失败'}[job.state]||job.state;const p=job.plan||{};el.innerHTML=`<h3>3 / 最近一次真实工具执行</h3><p>任务编号：${esc(job.run_id.slice(0,10))} · ${esc(st)} · ${esc(p.start_year??'')}—${esc(p.end_year??'')} · ${esc(catalog.regions.find(r=>r.id===p.region_id)?.label||p.region_id||'')}</p>${stepsView(job)}${job.state==='error'?note(errorHint(job.message||'执行失败')):''}${resultSummary(job)}${job.events?.length?`<details><summary class="muted">查看实际输入、输出及耗时</summary><pre class="workflow-trace">${esc(JSON.stringify(job.events,null,2))}</pre></details>`:''}${job.state==='success'?'<button id="go-transfer" class="primary full">使用本次成功任务 → 迁移复用</button>':''}`;if($('go-transfer'))$('go-transfer').onclick=()=>setMode('transfer')}
+async function makePlan(){
+    if(busy)return;
+    const update=beginWorkflowPanelUpdate();
+    const slot=$('plan-slot');
+    saveForm();plan=null;
+    const invalid=!Number.isInteger(form.start)||!Number.isInteger(form.end)||!$('start-year').value||!$('end-year').value||form.start>=form.end;
+    const message=invalid?'请输入有效整数年份，起始年必须小于结束年。':
+        form.mode==='ai'&&!form.question.trim()?'AI 模式需要输入研究任务。':'';
+    if(message){slot.innerHTML=note(message);scrollLatestWorkflowContent(slot,update);return}
+    busy=true;workflowControls(true);$('plan-slot').textContent='正在生成并校验计划…';
+    try{plan=await api('/api/plan',{mode:form.mode,start_year:form.start,end_year:form.end,region_id:form.region,question:form.question});busy=false;renderPlan(update)}catch(e){$('plan-slot').innerHTML=note(errorHint(e));scrollLatestWorkflowContent($('plan-slot'),update);toast(errorHint(e))}finally{busy=false;workflowControls(false)}
+}
+function renderJob(job,slot,follow=false){
+    const el=$(slot);if(!el)return;
+    const progressKey=job.run_id+":"+job.state+":"+(job.events?.length||0);
+    if(el.dataset.progressKey===progressKey)return;
+    const old=el.innerHTML,st={running:"执行中",success:"成功",error:"失败"}[job.state]||job.state,p=job.plan||{};
+    el.innerHTML=`<h3>3 / 最近一次真实工具执行</h3><p>任务编号：${esc(job.run_id.slice(0,10))} · ${esc(st)} · ${esc(p.start_year??"")}—${esc(p.end_year??"")} · ${esc(catalog.regions.find(r=>r.id===p.region_id)?.label||p.region_id||"")}</p>${stepsView(job)}${job.state==="error"?note(errorHint(job.message||"执行失败")):""}${resultSummary(job)}${job.events?.length?`<details><summary class="muted">查看实际输入、输出及耗时</summary><pre class="workflow-trace">${esc(JSON.stringify(job.events,null,2))}</pre></details>`:""}${job.state==="success"?'<button id="go-transfer" class="primary full">使用本次成功任务 → 迁移复用</button>':""}`;
+    el.dataset.progressKey=progressKey;
+    if($("go-transfer"))$("go-transfer").onclick=()=>setMode("transfer");
+    const passed=job.state==="success"&&job.result&&Object.values(job.result.checks||{}).every(Boolean);
+    if(passed){
+        el.insertAdjacentHTML("beforeend",aiInterpretButtonHTML(job));
+        el.insertAdjacentHTML("beforeend",nextStepHTML("land-change-v1",{run_id:job.run_id}));
+        bindNextStep(el.lastElementChild,{run_id:job.run_id});
+    }
+    if(follow&&old!==el.innerHTML)scrollLatestWorkflowContent(el.querySelector(".metric-grid")||el);
+}
 async function poll(rid,onUpdate){const deadline=Date.now()+120000;while(Date.now()<deadline){const job=await api(`/api/runs/${rid}`);onUpdate(job);if(job.state!=="running")return job;await new Promise(r=>setTimeout(r,250))}throw Error("等待运行状态超时，后台任务未必失败；运行ID："+rid)}
 async function runSource(){
     if(!plan||busy)return;busy=true;targetJob=null;workflowControls(true);$('run-slot').textContent='正在提交已确认的方案…';
-    try{const {run_id}=await api('/api/runs',{plan_id:plan.plan_id,confirmed:true});sourceJob=await poll(run_id,j=>{sourceJob=j;renderJob(j,'run-slot')});if(sourceJob.state==='success'){displayResult(sourceJob);toast('连续执行已完成')}else toast('运行失败，请查看日志')}
-    catch(e){$('run-slot').innerHTML=note(errorHint(e));if(sourceJob){renderJob(sourceJob,'run-slot');$('run-slot').insertAdjacentHTML('afterbegin',note('本次请求异常：'+errorHint(e)+'；下方为上次取得的运行状态。'))}toast(errorHint(e))}finally{busy=false;workflowControls(false)}
+    try{const {run_id}=await api('/api/runs',{plan_id:plan.plan_id,confirmed:true});sourceJob=await poll(run_id,j=>{sourceJob=j;renderJob(j,'run-slot',true)});if(sourceJob.state==='success'){displayResult(sourceJob);toast('连续执行已完成')}else toast('运行失败，请查看日志')}
+    catch(e){
+        const msg=errorHint(e);
+        const slot=$('run-slot');delete slot.dataset.progressKey;slot.innerHTML=note(msg);
+        if(/计划|失效|确认/.test(msg)){plan=null;$('plan-slot').innerHTML='';slot.insertAdjacentHTML('beforeend',note('原研究计划已失效或不存在（可能因修改参数、超过 30 分钟有效期或服务重启）。请回到上方重新生成研究计划后再执行。'))}
+        else if(sourceJob){renderJob(sourceJob,'run-slot');slot.insertAdjacentHTML('afterbegin',note('本次请求异常：'+msg+'；下方为上次取得的运行状态。'))}
+        scrollLatestWorkflowContent(slot);toast(msg)}finally{busy=false;workflowControls(false)}
 }
 function showTransfer(){
+    if(typeof workflowKind!=="undefined"&&workflowKind.startsWith("group-v7-")){workflowKind="rent-hotspots-v1";showRentFlow(true);return}
     if(workflowKind==="rent-hotspots-v1"){showRentFlow(true);return}
     renderAIStatus();
-    if(!sourceJob?.result||sourceJob.state!=='success'){$('panel-content').innerHTML=`<p>请先在本大屏完成一次成功的连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；请保留当前大屏标签页，不要刷新或重启后端。')}`;workflowSelector();$('go-run').onclick=()=>setMode('workflow');return}
+    if(!sourceJob?.result||sourceJob.state!=='success'){
+        // 页面内存无基准时，从持久化成功运行列表恢复（刷新/重启后仍可用）
+        api('/api/baselines?pipeline=land-change-v1').then(baselines=>{
+            if(sourceJob?.result&&sourceJob.state==='success')return;
+            if(baselines.length){
+                $('panel-content').innerHTML=`<div class="form"><label>选择基准运行（历史成功任务，页面刷新与服务重启后仍可用）<select id="baseline-run">${baselines.map(b=>`<option value="${esc(b.run_id)}">${esc(b.run_id.slice(0,10))} · ${esc(b.plan?.start_year??'')}—${esc(b.plan?.end_year??'')} · ${esc(catalog.regions.find(r=>r.id===b.plan?.region_id)?.label||b.plan?.region_id||'')}</option>`).join('')}</select></label><button id="load-baseline" class="primary">载入基准并配置迁移</button></div>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；本地执行不需要 Key。')}`;
+                workflowSelector();
+                $('load-baseline').onclick=async()=>{try{sourceJob=await api('/api/runs/'+$('baseline-run').value);if(sourceJob.state!=='success')throw Error('该运行未成功，请选择其他基准');toast('基准已载入');showTransfer()}catch(e){toast(errorHint(e))}};
+                return;
+            }
+            $('panel-content').innerHTML=`<p>请先在本大屏完成一次成功的连续执行。推荐基准为西部样区，2000—2023年。</p><button id="go-run" class="primary full">前往连续执行</button>${note('迁移仅更换区域掩膜，同一引擎重新计算真实栅格；请保留当前大屏标签页，不要刷新或重启后端。')}`;workflowSelector();$('go-run').onclick=()=>setMode('workflow');
+        }).catch(()=>{});
+        return;
+    }
     const s=sourceJob.result;const defaultTarget=s.region.id==='east'?'west':'east';
-    $('panel-content').innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p>分析引擎：${esc(s.engine_signature)}</p><p class="muted">基准运行ID：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><button id="transfer-run" class="primary">确认迁移并重新执行</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。本地执行不需要 Key。')}<div id="transfer-result" aria-live="polite"></div>`;
-    workflowSelector();$('transfer-run').onclick=runTransfer;displayResult(targetJob?.result?targetJob:sourceJob);renderTransfer()
+    $('panel-content').innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p>分析引擎：${esc(s.engine_signature)}</p><p class="muted">基准运行ID：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(transferPlan?.migration?.differences?.region_id?.after||targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><details class="rent-advanced" ${transferPlan?.origin?.startsWith('deepseek')?'open':''}><summary>AI 迁移建议（可选，只建议目标区域）</summary><textarea id="transfer-ai-question" rows="2" placeholder="例如：把西部样区的方案迁移到东部样区对比"></textarea><button type="button" id="transfer-ai-suggest" class="mini-action">生成迁移建议</button><p class="muted">AI 只建议目标区域，不会确认或执行；建议仍由真实迁移计划校验。</p></details><button id="transfer-run" class="primary">核对迁移方案</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。确认前先核对计划与参数差异。')}<div id="transfer-plan" aria-live="polite"></div><div id="transfer-result" aria-live="polite"></div>`;
+    workflowSelector();$('transfer-run').onclick=prepareTransferPlan;
+    const aiBtn=$('transfer-ai-suggest');if(aiBtn){aiBtn.disabled=!catalog.ai_available;aiBtn.title=catalog.ai_available?'':'未配置模型 Key，使用本地迁移计划';aiBtn.onclick=()=>suggestTransfer();}
+    if(transferPlan)renderTransferPlan(transferPlan);
+    displayResult(targetJob?.result?targetJob:sourceJob);renderTransfer()
 }
-function renderTransfer(){
+function renderTransferPlan(p){
+    const slot=$('transfer-plan');if(!slot||!p)return;
+    slot.innerHTML=`<div class="plan"><h3>迁移方案待确认</h3>${planPreviewHTML(p,"land-change-v1",{origin:planOriginText(p)})}</div>`;
+    const back=$('plan-back'),confirm=$('plan-confirm');
+    if(confirm)confirm.onclick=()=>runTransferPlan(p);
+    if(back)back.onclick=()=>{api('/api/plans/reject',{plan_id:p.plan_id,reason:'用户返回修改历史迁移目标'}).catch(()=>{});transferPlan=null;slot.innerHTML='';};
+}
+async function prepareTransferPlan(){
+    if(busy||!sourceJob?.result||sourceJob.state!=='success')return;
+    busy=true;const b=$('transfer-run'),sel=$('target-region');b.disabled=true;sel.disabled=true;
+    const slot=$('transfer-plan');slot.textContent='正在生成并校验迁移计划…';
+    try{
+        const p=await api('/api/transfer',{source_run_id:sourceJob.run_id,region_id:sel.value});
+        transferPlan=p;renderTransferPlan(p);scrollLatestWorkflowContent(slot);
+    }catch(e){slot.innerHTML=note(errorHint(e));scrollLatestWorkflowContent(slot);toast(errorHint(e))}
+    finally{busy=false;if($('transfer-run'))$('transfer-run').disabled=false;if($('target-region'))$('target-region').disabled=false}
+}
+async function suggestTransfer(){
+    if(busy||!sourceJob?.result)return;
+    const q=($('transfer-ai-question')?.value||'').trim();if(!q){toast('请填写迁移任务描述');return}
+    if(!catalog.ai_available){toast('未配置模型 Key，请使用本地迁移计划');return}
+    busy=true;const btn=$('transfer-ai-suggest'),sel=$('target-region');if(btn)btn.disabled=true;if(sel)sel.disabled=true;
+    const slot=$('transfer-plan');slot.textContent='正在请求 AI 迁移建议并校验…';
+    try{
+        const p=await api('/api/transfer',{source_run_id:sourceJob.run_id,region_id:sel.value,ai:true,question:q});
+        transferPlan=p;
+        const target=p.migration?.differences?.region_id?.after;
+        if(target&&sel)sel.value=target;
+        renderTransferPlan(p);scrollLatestWorkflowContent(slot);
+    }catch(e){slot.innerHTML=note(errorHint(e));scrollLatestWorkflowContent(slot);toast(errorHint(e))}
+    finally{busy=false;if($('transfer-ai-suggest'))$('transfer-ai-suggest').disabled=!catalog.ai_available;if($('target-region'))$('target-region').disabled=false}
+}
+async function runTransferPlan(p){
+    if(busy||!p||!sourceJob?.result)return;
+    busy=true;const b=$('transfer-run'),sel=$('target-region');if(b)b.disabled=true;if(sel)sel.disabled=true;targetJob=null;$('transfer-result').textContent='正在启动迁移任务…';
+    try{const rid=(await api('/api/runs',{plan_id:p.plan_id,confirmed:true})).run_id;transferPlan=null;$('transfer-plan').innerHTML='';targetJob=await poll(rid,j=>{targetJob=j;renderTransfer(true)});if(targetJob.state==='success'){displayResult(targetJob);toast('迁移计算完成')}else toast('迁移运行失败')}
+    catch(e){$('transfer-result').innerHTML=note(errorHint(e));scrollLatestWorkflowContent($('transfer-result'));toast(errorHint(e))}
+    finally{busy=false;if(b)b.disabled=false;if(sel)sel.disabled=false}
+}
+function renderTransfer(follow=false){
     const el=$('transfer-result');if(!el)return;
+    const previous=el.innerHTML;
     if(!targetJob){el.innerHTML='<p>等待目标运行。</p>';return}
-    if(!targetJob.result){el.innerHTML=stepsView(targetJob)+(targetJob.state==='error'?note(errorHint(targetJob.message)):'');return}
+    if(!targetJob.result){
+        el.innerHTML=stepsView(targetJob)+(targetJob.state==='error'?note(errorHint(targetJob.message)):'');
+        if(follow&&previous!==el.innerHTML)scrollLatestWorkflowContent(el);
+        return;
+    }
     const a=sourceJob.result,b=targetJob.result;const same=a.engine_signature===b.engine_signature&&a.pipeline===b.pipeline&&JSON.stringify(a.years)===JSON.stringify(b.years)&&a.dataset_id===b.dataset_id&&a.region.id!==b.region.id;const passed=Object.values(a.checks).every(Boolean)&&Object.values(b.checks).every(Boolean);
     el.innerHTML=`<h3>运行对照 / 迁移证据</h3><table class="transfer-table"><tr><th>指标</th><th>${esc(a.region.label)}</th><th>${esc(b.region.label)}</th></tr>${[['有效网格数',a.valid_cells,b.valid_cells],['期初面积 (km²)',a.stats.start_km2,b.stats.start_km2],['期末面积 (km²)',a.stats.end_km2,b.stats.end_km2],['净增面积 (km²)',a.stats.net_km2,b.stats.net_km2],['重心迁移 (km)',a.centroids.shift_km,b.centroids.shift_km]].map(r=>`<tr><td>${r[0]}</td><td>${num(r[1],2)}</td><td>${num(r[2],2)}</td></tr>`).join('')}</table><p class="${same&&passed?'checks':'note'}">${same?'同引擎、同流程、同年份、同数据集标识；区域不同 ✓':'参数一致性检查未通过'} · 两次质量校验 ${passed?'通过':'失败'}</p><div class="row"><button id="show-source">查看基准地图</button><button id="show-target">查看迁移地图</button></div>${stepsView(targetJob)}<h3>迁移成果</h3>${resultLinks(targetJob)}<h3>基准成果</h3>${resultLinks(sourceJob)}<p class="muted">基准运行ID ${esc(sourceJob.run_id.slice(0,10))} · 迁移运行ID ${esc(targetJob.run_id.slice(0,10))}</p>`;
-    $('show-source').onclick=()=>displayResult(sourceJob);$('show-target').onclick=()=>displayResult(targetJob)
-}
-async function runTransfer(){
-    if(busy||!sourceJob?.result||sourceJob.state!=='success')return;busy=true;const b=$('transfer-run'),sel=$('target-region');b.disabled=true;sel.disabled=true;targetJob=null;$('transfer-result').textContent='正在启动迁移任务…';
-    try{const rid=(await api('/api/transfer',{source_run_id:sourceJob.run_id,region_id:sel.value,confirmed:true})).run_id;targetJob=await poll(rid,j=>{targetJob=j;renderTransfer()});if(targetJob.state==='success'){displayResult(targetJob);toast('迁移计算完成')}else toast('迁移运行失败')}
-    catch(e){$('transfer-result').innerHTML=note(errorHint(e));toast(errorHint(e))}finally{busy=false;b.disabled=false;sel.disabled=false}
+    $('show-source').onclick=()=>displayResult(sourceJob);$('show-target').onclick=()=>displayResult(targetJob);
+    if(follow&&previous!==el.innerHTML)scrollLatestWorkflowContent(el);
 }
 async function init(){
+    panelScrollState(document.querySelector(".panel-scroll"));
     try{
         const _qs=new URLSearchParams(location.search),_embedMode=_qs.get("embed")==="1",_qm=_qs.get("mode"),_fastComposite=_embedMode&&_qm==="composite";
         if(_embedMode)document.body.classList.add("embed");
@@ -983,9 +1422,20 @@ async function init(){
         $("ht-dots").onclick=e=>{const b=e.target.closest("button");if(b&&!busy){stopPlay();setYear(Number(b.dataset.i))}};
         $("slider-ht").max=catalog.years.length-1;$("slider-ht").oninput=e=>{if(!busy){stopPlay();setYear(Number(e.target.value))}};
         $("btn-ht-prev").onclick=()=>{if(!busy){stopPlay();setYear(idx-1)}};$("btn-ht-next").onclick=()=>{if(!busy){stopPlay();setYear(idx+1)}};
-        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(!["history","market"].includes(mode)){await setMode("history")}playing=true;setPlayButton(true);const generation=++playGeneration;updateTicker(catalog.years[idx]);pendingWrap=idx===catalog.years.length-1;scheduleAdvance(generation)};
+        // 连续执行模块：点击收起态 ◷ 图标展开时间轴，点击时间轴空白处收起（控件点击不触发）
+        $("timeline").addEventListener("click",e=>{
+            if(mode!=="workflow"||busy)return;
+            if(e.target.closest("button,input,select,#signal-timeline"))return;
+            const open=document.body.classList.toggle("timeline-open");
+            document.querySelectorAll("#timeline button,#timeline input,#timeline select").forEach(el=>{if(!el.closest("#signal-timeline"))el.disabled=!open});
+            if(!open)stopPlay();
+            toast(open?"时间轴已展开：点击年份切换土地利用观测地图；点击时间轴空白处收起":"时间轴已收起");
+        });
+        // 连续执行模块：时间轴展开后就地播放土地利用观测地图，不再跳出当前工作流
+        $("btn-ht-auto").onclick=async()=>{if(busy)return;if(playing){stopPlay();return}if(mode==="workflow"){if(!document.body.classList.contains("timeline-open"))return}else if(!["history","market"].includes(mode)){await setMode("history")}playing=true;setPlayButton(true);const generation=++playGeneration;updateTicker(catalog.years[idx]);pendingWrap=idx===catalog.years.length-1;scheduleAdvance(generation)};
         $("play-speed").onchange=e=>{playSpeed=Number(e.target.value);if(playing&&timer)scheduleAdvance(playGeneration)};
         $("nav").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.mode)};
+        document.addEventListener("click",e=>{const b=e.target.closest("[data-ai-interpret]");if(b){e.preventDefault();aiInterpretRun(b.dataset.aiInterpret)}});
         $("home").onclick=()=>{closeCommercialPoint();refit()};
         bindRentClusterMap();
         const fallback=$("fallback");
@@ -1058,10 +1508,7 @@ function renderMatrixPanel(){
     }
     $("matrix-query").onclick=load;load();
 }
-function marketResearchPanel(y){
-    const m=researchSummary.market;
-    return `<h3>土地市场阶段分析${qm("L05;L08")}</h3><div class="research-lead">${m.pivot_year}年 · 最大年度同比候选节点</div><div class="metric-grid">${metric("候选节点同比",num(m.pivot_growth_pct,2),"% · 研究整理值口径")}${metric("阶段划分","2","描述性分段")}</div><div class="phase-list">${m.phases.map(p=>`<div><strong>${p.start_year}—${p.end_year}</strong><span>${esc(p.label)} · ${p.n}年</span><b>${num(p.mean,2)} 亿元</b><small>年均市场金额 · 中位数 ${num(p.median,2)} 亿元</small></div>`).join("")}</div>${chart(m.series,"moving_avg","土地市场金额三年后向均值",y,"#d8ac8a","（亿元）")}${chart(m.series,"land_index","土地市场金额指数",y,"#d8ac8a","（1999=100）")}${chart(m.series,"gdp_index","GDP指数",y,"#a2d5d7","（1999=100）")}<div class="links"><a href="/research/market_stages.csv" download>阶段统计CSV</a><a href="/research/market_series.csv" download>年度指标CSV</a></div>`;
-}
+function marketResearchPanel(y){return marketDashboardHTML(researchSummary.market,{records:history.economy},y,{});}
 const groupLabels={commercial:"商铺租金",office:"办公租金",residential:"住宅租金",composite:"综合分析"};
 function groupTabs(id){if(id==="composite")return "";return `<div class="research-tabs">${["commercial","office","residential"].map(v=>`<button data-group="${v}" class="${v===id?"active":""}">${groupLabels[v]}</button>`).join("")}</div>`}
 function bindGroupTabs(){document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{

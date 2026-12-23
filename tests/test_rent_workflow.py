@@ -26,7 +26,7 @@ class RentTests(unittest.TestCase):
         cells=[{"x":i*500,"y":0,"n":3,"median":val,"status":"untestable","gi_z":None,"q":None}
                for i,val in enumerate(values)]
         orders=np.array(list(itertools.permutations(range(4))))
-        params=workflow.validate({"radius_m":500}) | {"permutations":24}
+        params=workflow.validate({"radius_m":500,"weights":"distance"}) | {"permutations":24}
         with patch.object(model.np.random,"default_rng") as rng:
             rng.return_value.permuted.return_value=orders
             model.gi_star(cells,params)
@@ -62,7 +62,7 @@ class RentTests(unittest.TestCase):
     def test_separated_high_and_low_groups(self):
         cells=[{"x":group*10000+i*100,"y":0,"n":3,"median":value,"status":"untestable"}
                for group,value in enumerate((20,200)) for i in range(10)]
-        params=workflow.validate({"radius_m":1000,"permutations":999,"seed":17})
+        params=workflow.validate({"radius_m":1000,"weights":"distance","permutations":999,"seed":17})
         model.gi_star(cells,params)
         self.assertEqual([c["status"] for c in cells],["cold"]*10+["hot"]*10)
         self.assertTrue(all(c["p"]<=c["q"]<=params["alpha"] for c in cells))

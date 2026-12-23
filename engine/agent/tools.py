@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 import bridge
+import plan_tools
 import rent_tools
 from contract import fail, guard, ok
 
@@ -347,7 +348,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "rent_plan",
-            "description": "生成租金热点分析（Workflow B）执行计划，只出计划不执行，需经人工确认后由 rent_submit 提交。长度/尺度参数单位均为米（bandwidth_m、radius_m、scale_m）。不要用于历史土地变化分析。",
+            "description": "生成租金热点分析（Workflow B）执行计划，只出计划、不执行。计划登记后由用户在「连续执行」人工确认，后台才会执行；模型不能自行确认或提交。长度/尺度参数单位均为米（bandwidth_m、radius_m、scale_m）。不要用于历史土地变化分析。",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
@@ -386,27 +387,6 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "rent_submit",
-            "description": "提交并执行已由 rent_plan 或 rent_migration 生成的租金分析计划。必须 confirmed=true（人工明确确认）才会执行，否则拒绝并返回失败。未先生成计划或用户未确认时不要调用。",
-            "parameters": {
-                "type": "object",
-                "additionalProperties": False,
-                "properties": {
-                    "plan": {
-                        "description": "rent_plan/rent_migration 返回的 plan 对象或 32 位十六进制 plan_id",
-                    },
-                    "confirmed": {
-                        "type": "boolean",
-                        "description": "人工确认标志，必须为 true 才允许执行",
-                    },
-                },
-                "required": ["plan", "confirmed"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
             "name": "rent_result",
             "description": "按 32 位十六进制 run_id 查询已完成租金分析运行的结果摘要（样本数、中位数、状态计数、校验结果）与产物绝对路径。不要用来查询尚未提交的计划。",
             "parameters": {
@@ -427,7 +407,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "rent_migration",
-            "description": "基于已成功的单类租金基准运行，生成单参数迁移计划（只出计划不执行，需经 rent_submit 且 confirmed=true 提交）。kind 仅支持 dataset / region / scale；scale 目标单位为米（250/500/1000）。不要用于多类基准运行或历史土地演变迁移。",
+            "description": "基于已成功的单类租金基准运行，生成单参数迁移计划，只出计划、不执行；由用户在「连续执行」人工确认后由后台执行，模型不能自行确认或提交。kind 仅支持 dataset / region / scale；scale 目标单位为米（250/500/1000）。不要用于多类基准运行或历史土地演变迁移。",
             "parameters": {
                 "type": "object",
                 "additionalProperties": False,
@@ -450,6 +430,67 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_group_results",
+            "description": "查询已有的综合分析/组员研究成果（只读）：只读取已审核登记的成果文件与指标；"
+                           "不触发任何新计算，没有成果时如实说明。用户问‘综合分析有什么结论’或‘已有的综合成果’时用它；"
+                           "不要把它当作新计算或全流程已完成综合计算。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "module": {
+                        "type": "string",
+                        "enum": ["composite", "commercial", "office", "residential"],
+                        "default": "composite",
+                        "description": "成果模块：composite=综合分析，commercial/office/residential=组员租金成果",
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "land_plan",
+            "description": "生成历史空间演变（建设用地变化）分析计划，只出计划、不执行。计划登记后由用户在「连续执行」人工确认，"
+                           "后台才会执行；模型不能自行确认或提交。用户问建设用地/地类变化、重心或转移并希望先看方案时用它；"
+                           "不要用它直接给数字，数字必须来自已完成的运行。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "start_year": {"type": "integer", "description": "起始年份（真实观测年，缺省 2000）"},
+                    "end_year": {"type": "integer", "description": "结束年份（真实观测年，缺省 2023）"},
+                    "region_id": {"type": "string", "enum": ["all", "west", "east"],
+                                  "description": "区域：all=全域，west=西部样区，east=东部样区"},
+                    "question": {"type": "string", "description": "用户原始研究问题（可为空）"},
+                },
+                "required": ["start_year", "end_year", "region_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_result",
+            "description": "按 32 位十六进制 run_id 读取已完成运行的真实结果（只读）：历史返回面积与转移统计，"
+                           "租金返回样本数、中位数与检验状态计数，土地市场/全流程返回市场阶段、统一租金、"
+                           "历史子任务与校验摘要，并附产物路径。用户要解释某次运行或引用结果数字时必须先调用它；"
+                           "不要凭记忆复述数字。运行不存在或未成功时返回失败。",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "run_id": {"type": "string", "description": "32 位十六进制运行编号"},
+                },
+                "required": ["run_id"],
+            },
+        },
+    },
 ]
 
 _REGISTRY = {
@@ -467,9 +508,11 @@ _REGISTRY = {
     "land_market_stages": bridge.land_market_stages,
     "rent_inspect": rent_tools.rent_inspect,
     "rent_plan": rent_tools.rent_plan,
-    "rent_submit": rent_tools.rent_submit,
     "rent_result": rent_tools.rent_result,
     "rent_migration": rent_tools.rent_migration,
+    "land_plan": plan_tools.land_plan,
+    "run_result": plan_tools.run_result,
+    "get_group_results": plan_tools.get_group_results,
 }
 
 

@@ -15,10 +15,13 @@ import research as r
 import advanced_research as ar
 import group_results as gr
 import workflows
+import task_service
+import transfer_plan
+import plan_meta
+from task_service import (PLANS, JOBS, LOCK, find_job, launch, runs_manage, runs_cleanup,
+                          register_plan, confirm_and_launch, pin_run, reject_plan, _retention)
 
 ROOT=r.ROOT; WEB=ROOT/"web"; RUNS=r.RUNS
-PUBLISHED=ROOT/"data/published_rent"
-PLANS={}; JOBS={}; LOCK=threading.RLock()
 def _agent_llm_ready():
     """AI 规划是否真的可用（有 key 且 openai 装得上）。失败一律视为不可用。"""
     try:
@@ -33,49 +36,7 @@ def catalog():
             "change_legend":r.CHANGE_COLORS,"cesium_local":(WEB/"vendor"/"cesium"/"Cesium.js").is_file(),
             "ai_available":_agent_llm_ready(),"agent_available":True,
             "workflows":[{"id":key,"label":label} for key,(label,_) in workflows.REGISTRY.items()]}
-def find_job(rid):
-    if not isinstance(rid,str) or len(rid)!=32 or any(c not in "0123456789abcdef" for c in rid):
-        return None
-    with LOCK:job=copy.deepcopy(JOBS.get(rid))
-    if job is not None:return job
-    file=RUNS/rid/"job.json"
-    if file.is_file():
-        job=json.loads(file.read_text(encoding="utf-8"))
-        if job["state"]=="running":
-            job.update(state="error",message="服务已重启，运行未写入完成记录。")
-        return job
-    return None
-
-def launch(plan,transfer_from=None):
-    rid=uuid.uuid4().hex
-    job={"run_id":rid,"state":"running","plan":plan,"events":[],"transfer_from":transfer_from}
-    d=RUNS/rid
-    d.mkdir(parents=True)
-    r.dump(d/"plan.json",plan)
-    def persist():
-        tmp=d/"job.pending.json"
-        r.dump(tmp,job)
-        tmp.replace(d/"job.json")
-    persist()
-    with LOCK:JOBS[rid]=job
-    def emit(ev):
-        with LOCK:
-            job["events"].append(ev)
-            persist()
-    def worker():
-        try:
-            result=workflows.execute(plan,d,emit)
-            with LOCK:
-                job.update(state="success",result=result)
-                persist()
-        except Exception as exc:
-            with LOCK:
-                job.pop("result",None)
-                job.update(state="error",message=str(exc))
-                persist()
-    threading.Thread(target=worker,daemon=True).start()
-    return rid
-
+# find_job / 运行保护 / launch 已迁到 engine/task_service.py（server 路由与 agent 工具共用）
 ROOT_STR = str(ROOT)
 ROOT_ALT = ROOT_STR.replace("\\", "/")
 PID_FILE = ROOT / ".server.pid"
@@ -258,8 +219,24 @@ class Handler(BaseHTTPRequestHandler):
                     for directory in sorted(RUNS.iterdir(),key=lambda d:d.stat().st_mtime,reverse=True):
                         job=find_job(directory.name)
                         if (job and job["state"]=="success" and job["plan"]["pipeline"]==PIPELINE
-                                and job["plan"]["engine_signature"]==ENGINE_VERSION and len(job["plan"]["datasets"])==1):
-                            found.append({k:job[k] for k in ("run_id","plan")})
+                                and job["plan"]["engine_signature"] in (ENGINE_VERSION,"unified-standard") and len(job["plan"]["datasets"])==1):
+                            if plan_meta.verify_plan_inputs(job["plan"]):continue   # 只列出仍兼容的基准
+                            found.append({"run_id":job["run_id"],"plan":job["plan"],
+                                          "engine_signature":job["plan"]["engine_signature"],
+                                          "state":job["state"]})
+                return self.respond(found)
+            if path=="/api/baselines":
+                """持久化成功基准列表：从 runs 目录 job.json 读取，页面刷新与重启后仍可用。"""
+                pipeline=parse_qs(urlparse(self.path).query).get("pipeline",[""])[0]
+                found=[]
+                if RUNS.is_dir() and pipeline:
+                    for directory in sorted(RUNS.iterdir(),key=lambda d:d.stat().st_mtime,reverse=True):
+                        if not directory.is_dir():continue
+                        job=find_job(directory.name)
+                        if job and job.get("state")=="success" and (job.get("plan") or {}).get("pipeline")==pipeline:
+                            if plan_meta.verify_plan_inputs(job["plan"]):continue   # 只列出仍兼容的基准
+                            found.append({"run_id":job["run_id"],"plan":job["plan"],"state":job["state"]})
+                        if len(found)>=20:break
                 return self.respond(found)
             if path=="/api/rent/publications":
                 from rent import publish
@@ -284,6 +261,7 @@ class Handler(BaseHTTPRequestHandler):
                 ev=pd.read_csv(r.DATA/"history"/"events.csv")
                 plans=pd.read_csv(r.DATA/"history"/"plans.csv")
                 return self.respond({"land":r.records(stats),"economy":r.records(econ),"revenue":r.records(land),"events":r.records(ev),"plans":r.records(plans)})
+            if path=="/api/runs/manage":return self.respond(runs_manage())
             if path.startswith("/api/runs/"):
                 job=find_job(path.split("/")[-1])
                 return self.respond(job if job else {"error":"运行不存在"},200 if job else 404)
@@ -311,12 +289,36 @@ class Handler(BaseHTTPRequestHandler):
             b=json.loads(self.rfile.read(length))
             if path in ("/api/rent/import/register","/api/rent/import/preview"):
                 return self.respond(import_http.staged(b,path.endswith("/register")))
+            if path=="/api/group-v7/plan":
+                import group_v7
+                if b.get("mode")=="ai":
+                    from agent.planner import ai_group_plan
+                    p=ai_group_plan(b.get("question",""),b.get("pipeline"),b.get("theme","dark"),
+                                    b.get("theme","dark"))
+                else:
+                    p=group_v7.make_plan(b)
+                return self.respond(register_plan(p))
             if path in ("/api/rent/plan","/api/rent/migration-plan"):
                 from rent import workflow
-                p=(workflow.make_plan(b) if path=="/api/rent/plan" else
-                   workflow.migration(find_job(b.get("source_run_id")),b))
-                with LOCK:PLANS[p["plan_id"]]=p
-                return self.respond(p)
+                if path=="/api/rent/plan":
+                    if b.get("mode")=="ai":
+                        from agent.planner import ai_rent_plan
+                        p=ai_rent_plan(b.get("question",""),
+                                       {"datasets":b.get("datasets") or ["all"],
+                                        "parameters":b.get("parameters") or {}})
+                    else:
+                        p=workflow.make_plan(b)
+                else:
+                    source=find_job(b.get("source_run_id"))
+                    if b.get("ai") is True:
+                        from agent.planner import ai_rent_migration
+                        p=ai_rent_migration(source,b.get("question",""),b)
+                    else:
+                        p=workflow.migration(source,b)
+                return self.respond(register_plan(p))
+            if path=="/api/workflow/route":
+                from agent.planner import ai_route_task
+                return self.respond(ai_route_task(b.get("question","")))
             if path=="/api/rent/publish":
                 from rent import publish
                 job=find_job(b.get("run_id")) or publish.load_job(b.get("run_id"))
@@ -330,22 +332,35 @@ class Handler(BaseHTTPRequestHandler):
                     p=ai_plan(b.get("question",""),b.get("start_year"),b.get("end_year"),
                               b.get("region_id","all"))
                 else:p=r.make_plan(b["start_year"],b["end_year"],b["region_id"],question=b.get("question",""))
-                with LOCK:PLANS[p["plan_id"]]=p
-                return self.respond(p)
+                return self.respond(register_plan(p))
             if path=="/api/runs":
-                with LOCK:p=copy.deepcopy(PLANS.get(b.get("plan_id")))
-                if p is None or b.get("confirmed") is not True:raise ValueError("必须先生成计划并人工确认")
-                p["approval"]={"confirmed":True,"time":r.now(),"corrections":p.get("corrections",[])}
-                return self.respond({"run_id":launch(p,p.get("migration",{}).get("source_run_id"))})
+                return self.respond({"run_id":confirm_and_launch(b.get("plan_id"),b.get("confirmed"))})
+            if path=="/api/plans/reject":
+                return self.respond(reject_plan(b.get("plan_id"),b.get("reason") or "用户返回修改或拒绝执行"))
             if path=="/api/transfer":
                 src=find_job(b.get("source_run_id"))
-                if not src or src["state"]!="success" or src["plan"]["pipeline"]!="land-change-v1":raise ValueError("须先有成功的历史基准运行")
-                if b.get("confirmed") is not True:raise ValueError("请确认迁移")
-                target=b.get("region_id")
-                if target==src["plan"]["region_id"] or target not in r.REGIONS:raise ValueError("目标区域必须不同且可用")
-                p=r.make_plan(src["plan"]["start_year"],src["plan"]["end_year"],target,origin="transfer")
-                p["approval"]={"confirmed":True,"time":r.now(),"source_run_id":src["run_id"]}
-                return self.respond({"run_id":launch(p,src["run_id"])})
+                if not src or src["state"]!="success" or src["plan"]["pipeline"]!="land-change-v1":
+                    raise ValueError("须先有成功的历史基准运行")
+                import plan_meta
+                problems=plan_meta.verify_plan_inputs(src["plan"])
+                if problems:
+                    raise ValueError("基准运行依赖的输入或模型已变化，请重新运行基准："+"；".join(problems))
+                if b.get("ai") is True:
+                    from agent.planner import ai_transfer_plan
+                    p=ai_transfer_plan(src,b.get("question",""),b.get("region_id"))
+                else:
+                    p=transfer_plan.make_transfer_plan(src,b.get("region_id"))
+                p=register_plan(p)
+                # 兼容旧的手动入口：旧前端直接带 confirmed=true 时，仍走同一公共确认服务
+                # 原子消费计划后再启动执行；新前端应使用计划卡确认并调用 /api/runs。
+                if b.get("confirmed") is True:
+                    return self.respond({"run_id":confirm_and_launch(p["plan_id"],True),
+                                         "plan_id":p["plan_id"],"plan":p})
+                return self.respond(p)
+            if path=="/api/runs/pin":
+                return self.respond(pin_run(b.get("run_id"),b.get("pinned")))
+            if path=="/api/runs/cleanup":
+                return self.respond(runs_cleanup(b.get("confirm") is True))
             if path=="/api/agent/chat/runs":
                 from agent import map_chat
                 return self.respond(map_chat.start(b))
@@ -379,6 +394,12 @@ def serve(port=8011):
     signal.signal(signal.SIGINT, _signal_handler)
     signal.signal(signal.SIGTERM, _signal_handler)
     print(f"Urban Spatial Lab: http://127.0.0.1:{port}",flush=True)
+    # 启动安全检查：仅在用户已启用自动清理时，按同一套保护规则清理；否则只统计。
+    try:
+        if _retention().get("auto_cleanup_enabled"):runs_cleanup(confirm=True)
+        else:print("[runs] 自动清理未启用；可在连续执行面板查看运行管理并确认。",flush=True)
+    except Exception:
+        pass
     # 预热 group_results 校验缓存（含 7 个逐日信令图层），避免首屏 /api/group-results 和首张地图排队过久。
     try:
         gr.catalog()

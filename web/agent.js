@@ -125,7 +125,7 @@
     box.appendChild(el("div","tool-sum",esc(hideKey(ev.summary))));
     if(ev.artifacts?.length)box.appendChild(el("div","tool-sum","产物记录："+esc(hideKey(JSON.stringify(ev.artifacts)))));
   }
-  function scroll(){const l=log();l.scrollTop=l.scrollHeight}
+  function scroll(){const l=log();l.scrollTo({top:l.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
   function updateButtons(){const ready=!!status?.llm_available;$("#send").disabled=busy||!ready;$("#clearBtn").disabled=busy;$("#refreshStatus").disabled=busy||flowBusy;$("#copyAnswer").disabled=busy||!lastRound?.answer;$("#exportRound").disabled=busy||!lastRound;$("#fillExample").disabled=busy;$("#q").disabled=busy;$("#exampleSelect").disabled=busy}
   async function ask(question) {
     if(busy)return;
@@ -149,6 +149,12 @@
   function downloadRound(){if(!lastRound)return;const blob=new Blob([hideKey(JSON.stringify(lastRound,null,2))],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='agent_round_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   async function copyAnswer(){if(!lastRound?.answer)return;try{await navigator.clipboard.writeText(hideKey(lastRound.answer));$("#tip").textContent="本轮回答已复制。"}catch(e){$("#tip").textContent="复制不可用，请手动选择回答文字或导出本轮记录。"}}
   /* ---------------- 确定性流程（与大屏的基准任务独立） ---------------- */
+  /* 连续执行各阶段渲染后自动平滑滚动到对应区块；用户偏好减少动效时改为直接定位 */
+  function smoothScrollTo(el){
+    if(!el)return;
+    const behavior=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+    el.scrollIntoView({behavior,block:"start"});
+  }
   function lockFlow(value){flowBusy=value;['#startYear','#endYear','#region','#planBtn','#confirmBtn'].forEach(id=>{if($(id))$(id).disabled=value||(!status&&id==='#planBtn')});updateButtons()}
   function invalidate(){if(plan){plan=null;$("#planSlot").innerHTML='<div class="note">参数已修改，请重新制定方案。</div>'}}
   function renderPlan(p){
@@ -157,18 +163,19 @@
     const warnings=(p.warnings||[]).map(w=>`<div class="note">${esc(w)}</div>`).join('');
     $("#planSlot").innerHTML=`<div class="plan"><h4>2 / 人工确认方案（本地确定性）</h4><p class="sub">${esc(params.start_year)}—${esc(params.end_year)} · ${esc(region?.label||params.region_id)} · 签名 ${esc(p.engine_signature)}</p>${corr}<ol>${(p.steps||[]).map(s=>`<li>${esc(stepLabels[s]||s)}</li>`).join('')}</ol><details><summary>研究边界与警告</summary>${warnings}</details><button class="primary full" id="confirmBtn">确认方案并连续执行</button></div>`;
     $("#confirmBtn").onclick=runSource;
+    smoothScrollTo($("#planSlot"));
   }
   async function runSource(){
-    if(!plan||flowBusy)return;lockFlow(true);$("#runSlot").innerHTML='<div class="plan"><h4>3 / 真实执行记录</h4><p class="sub" id="runState">正在提交…</p><div class="steps" id="steps"></div></div>';$("#resultSlot").innerHTML='';
+    if(!plan||flowBusy)return;lockFlow(true);$("#runSlot").innerHTML='<div class="plan"><h4>3 / 真实执行记录</h4><p class="sub" id="runState">正在提交…</p><div class="steps" id="steps"></div></div>';$("#resultSlot").innerHTML='';smoothScrollTo($("#runSlot"));
     try{const {run_id}=await api(API.runs,{plan_id:plan.plan_id,confirmed:true});let job=null;
       for(let i=0;i<300;i++){job=await api(API.run(run_id));renderSteps(job.events||[]);$("#runState").textContent=`任务 ${run_id.slice(0,10)} · ${ {running:'执行中',success:'成功',error:'失败'}[job.state]||job.state}`;if(job.state!=='running')break;await new Promise(r=>setTimeout(r,400))}
       if(job?.state==='error')throw Error(job.message||'计算失败');
       if(job?.state!=='success')throw Error('等待运行状态超时，不代表任务已经失败；运行ID '+run_id);
       renderResult(job.result||{},run_id);
-    }catch(err){$("#resultSlot").innerHTML=`<div class="note">${esc(explainError(err))}</div>`}finally{lockFlow(false)}
+    }catch(err){$("#resultSlot").innerHTML=`<div class="note">${esc(explainError(err))}</div>`;smoothScrollTo($("#resultSlot"))}finally{lockFlow(false)}
   }
   function renderSteps(events){const box=$("#steps");if(!box)return;const last=new Map();events.forEach(e=>last.set(e.step||e.tool,e));box.innerHTML=Object.entries(stepLabels).map(([name,label])=>{const e=last.get(name)||{};const st=e.state||'pending';const extra=st==='error'?(e.message||'失败'):st==='success'?`${e.elapsed_ms??'—'} ms`:st==='running'?'执行中':'待执行';return `<div class="step ${esc(st)}"><span>${st==='success'?'✓':st==='error'?'✕':'·'}</span><span>${esc(label)}</span><span class="state">${esc(extra)}</span></div>`}).join('')}
-  function renderResult(r,rid){const metrics=(r.metrics||[]).map(m=>`<div class="metric"><small>${esc(m.label)}</small><strong>${m.value==null?'—':Number(m.value).toFixed(2)}</strong><small>${esc(m.unit||'')}</small></div>`).join('');const checks=Object.entries(r.checks||{});const links=(r.artifacts||[]).filter(a=>String(a.relative_url).startsWith('/runs/'+rid+'/')).map(a=>`<a href="${esc(a.relative_url)}" download>${esc(a.label||a.type)}</a>`).join('');$("#resultSlot").innerHTML=`<div class="plan"><h4>4 / 真实结果</h4><p class="sub">${esc(r.summary||'')}</p><div class="metrics">${metrics}</div><div class="checks">质量校验：${checks.filter(([k,v])=>v).length}/${checks.length} · ${checks.map(([k,v])=>`${v?'✓':'✕'} ${esc(k)}`).join(' · ')}</div><div class="links">${links}<a href="/runs/${rid}/plan.json" download>plan.json</a><a href="/runs/${rid}/agent_result.json" download>agent_result.json</a></div><details><summary>数据限制</summary>${(r.warnings||[]).map(w=>`<div class="note">${esc(w)}</div>`).join('')}</details></div>`}
+  function renderResult(r,rid){const metrics=(r.metrics||[]).map(m=>`<div class="metric"><small>${esc(m.label)}</small><strong>${m.value==null?'—':Number(m.value).toFixed(2)}</strong><small>${esc(m.unit||'')}</small></div>`).join('');const checks=Object.entries(r.checks||{});const links=(r.artifacts||[]).filter(a=>String(a.relative_url).startsWith('/runs/'+rid+'/')).map(a=>`<a href="${esc(a.relative_url)}" download>${esc(a.label||a.type)}</a>`).join('');$("#resultSlot").innerHTML=`<div class="plan"><h4>4 / 真实结果</h4><p class="sub">${esc(r.summary||'')}</p><div class="metrics">${metrics}</div><div class="checks">质量校验：${checks.filter(([k,v])=>v).length}/${checks.length} · ${checks.map(([k,v])=>`${v?'✓':'✕'} ${esc(k)}`).join(' · ')}</div><div class="links">${links}<a href="/runs/${rid}/plan.json" download>plan.json</a><a href="/runs/${rid}/agent_result.json" download>agent_result.json</a></div><details><summary>数据限制</summary>${(r.warnings||[]).map(w=>`<div class="note">${esc(w)}</div>`).join('')}</details></div>`;smoothScrollTo($("#resultSlot"))}
   /* ---------------- 初始化及状态 ---------------- */
   async function loadStatus(){
     const pill=$("#statusPill");$("#refreshStatus").disabled=true;

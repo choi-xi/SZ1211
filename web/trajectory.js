@@ -22,7 +22,7 @@ const TC={
     fromIdx:0,toIdx:0,progress:1,phase:"idle",phaseStart:0,
     raf:0,holdTimer:0,cid:0,viewMode:"closeup",userMoved:false,
     bounds:null,ds:null,entities:null,polys:null,svgG:null,svgEls:null,
-    _records:null,_pts:null,_labelBoxes:[],reduced:false,
+    _records:null,_pts:null,_stableBoxes:[],reduced:false,
     _moveHandler:null,_leaveHandler:null
 };
 const bridge=()=>window.TrajectoryApp||{};
@@ -69,7 +69,9 @@ function currentLabel(){
         const a=rows[TC.fromIdx],b=rows[TC.toIdx];
         if(a&&b)return `${a.year}—${b.year} · 迁移中`;
     }
-    return String(rows[TC.fromIdx]?.year??"");
+    // 关键年份静止时由节点标签标注；非关键年份用亮青浮动标签标当前年份，避免重复
+    const y=Number(rows[TC.fromIdx]?.year);
+    return KEY_YEARS.includes(y)?"":String(rows[TC.fromIdx]?.year??"");
 }
 function cesiumReadyObj(){return (typeof Cesium!=="undefined"&&viewer)?{Cesium,v:viewer}:null}
 function cart(lon,lat){return Cesium.Cartesian3.fromDegrees(lon,lat)}
@@ -203,10 +205,12 @@ function draw(){
     const rows=records(),pts=projRecords(),cur=renderPos(),played=playedPoints();
     const refD=pts.map((p,i)=>`${i?"L":"M"}${project(p).map(v=>v.toFixed(1)).join(" ")}`).join(" ");
     const playedD=played.map((p,i)=>`${i?"L":"M"}${project(p).map(v=>v.toFixed(1)).join(" ")}`).join(" ");
-    const label=currentLabel(),k=svgScale();
-    TC._labelBoxes=[];
+    const label=currentLabel(),k=svgScale(),maxYear=Number(rows[TC.fromIdx]?.year);
+    // 已走过年份的关键标签使用固定锚点碰撞集合，不随移动点或 phase 变化，避免动画中一闪一闪
+    TC._stableBoxes=[];
     const curScreen=cur?(cesiumScreenPoint(cur[0],cur[1])||svgScreenPoint(...project(cur))):null;
-    if(curScreen&&label)TC._labelBoxes.push({x:curScreen.x+12+label.length*3.5,y:curScreen.y-20,w:Math.max(34,label.length*7.5),h:18});
+    const floatBox=curScreen&&label?{x:curScreen.x+12+label.length*3.5,y:curScreen.y-20,w:Math.max(34,label.length*7.5),h:18}:null;
+    let floatLeft=!!(floatBox&&TC._stableBoxes.some(b=>overlap(b,floatBox)));
     const c=cesiumReadyObj();
     if(c&&TC.entities){
         const {Cesium,v}=c,E=TC.entities;
@@ -218,40 +222,45 @@ function draw(){
         E.yearLabel.label.text=new Cesium.ConstantProperty(label);
         for(const y of KEY_YEARS){
             const r=rows.find(x=>Number(x.year)===y),el=E.keyLabels[y];
-            if(!r||Number(y)>Number(rows[TC.fromIdx]?.year)||TC.phase==="move"){el.show=false;continue}
+            if(!r||Number(y)>maxYear){el.show=false;continue}
             const box=(()=>{const s=cesiumScreenPoint(Number(r.lon),Number(r.lat));return s?{x:s.x,y:s.y-14,w:34,h:16}:null})();
-            if(!box||TC._labelBoxes.some(b=>overlap(b,box))){el.show=false;continue}
-            TC._labelBoxes.push(box);
+            if(!box||TC._stableBoxes.some(b=>overlap(b,box))){el.show=false;continue}
+            TC._stableBoxes.push(box);
             el.show=true;el.position=new Cesium.ConstantPositionProperty(cart(Number(r.lon),Number(r.lat)));
         }
+        floatLeft=!!(floatBox&&TC._stableBoxes.some(b=>overlap(b,floatBox)));
+        E.yearLabel.label.horizontalOrigin=floatLeft?Cesium.HorizontalOrigin.RIGHT:Cesium.HorizontalOrigin.LEFT;
+        E.yearLabel.label.pixelOffset=new Cesium.Cartesian2(floatLeft?-12:12,-13);
         v.scene.requestRender();
     }
     if(TC.svgEls){
         const E=TC.svgEls;
         E.reference.setAttribute("d",refD);
         E.played.setAttribute("d",playedD);
-        if(cur){
-            const [mx,my]=project(cur);
-            E.moverWrap.setAttribute("transform",`translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
-            E.halo.setAttribute("r",(11*k).toFixed(2));
-            E.mover.setAttribute("r",(5*k).toFixed(2));
-            E.yearLabel.setAttribute("x",(mx+12*k).toFixed(1));
-            E.yearLabel.setAttribute("y",(my-13*k).toFixed(1));
-            E.yearLabel.setAttribute("font-size",(13*k).toFixed(2));
-            E.yearLabel.textContent=label;
-        }
         E.refNodes.forEach(node=>node.setAttribute("r",(4*k).toFixed(2)));
         for(const y of KEY_YEARS){
             const r=rows.find(x=>Number(x.year)===y),el=E.keyLabels[y];
-            if(!r||Number(y)>Number(rows[TC.fromIdx]?.year)||TC.phase==="move"){el.setAttribute("display","none");continue}
+            if(!r||Number(y)>maxYear){el.setAttribute("display","none");continue}
             const s=svgScreenPoint(...project([Number(r.lon),Number(r.lat)]));
             const box=s?{x:s.x,y:s.y-14,w:34,h:16}:null;
-            if(!box||TC._labelBoxes.some(b=>overlap(b,box))){el.setAttribute("display","none");continue}
-            TC._labelBoxes.push(box);
+            if(!box||TC._stableBoxes.some(b=>overlap(b,box))){el.setAttribute("display","none");continue}
+            TC._stableBoxes.push(box);
             const [x,yy]=project([Number(r.lon),Number(r.lat)]);
             el.setAttribute("x",x.toFixed(1));el.setAttribute("y",(yy-8*k).toFixed(1));
             el.setAttribute("font-size",(11*k).toFixed(2));
             el.setAttribute("display","");el.textContent=String(y);
+        }
+        if(cur){
+            const [mx,my]=project(cur);
+            const left=!!(floatBox&&TC._stableBoxes.some(b=>overlap(b,floatBox)));
+            E.moverWrap.setAttribute("transform",`translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
+            E.halo.setAttribute("r",(11*k).toFixed(2));
+            E.mover.setAttribute("r",(5*k).toFixed(2));
+            E.yearLabel.setAttribute("x",(mx+(left?-12:12)*k).toFixed(1));
+            E.yearLabel.setAttribute("y",(my-13*k).toFixed(1));
+            E.yearLabel.setAttribute("text-anchor",left?"end":"start");
+            E.yearLabel.setAttribute("font-size",(13*k).toFixed(2));
+            E.yearLabel.textContent=label;
         }
     }
     if(c&&TC.entities)TC.entities.halo.point.pixelSize=new c.Cesium.ConstantProperty(22+3*Math.sin(performance.now()/680));
@@ -312,7 +321,7 @@ function commitTarget(cid){
     return (async()=>{
         if(cid!==TC.cid||!TC.playing||!TC.active)return;
         const y=yearList()[TC.toIdx];
-        try{await renderMap(`maps/land_${y}.geojson`,"landuse",null,false)}catch(_){}
+        // 重心迁移专题只显示市域边界与区界，不逐年切换土地利用栅格底图
         if(cid!==TC.cid||!TC.playing||!TC.active)return;
         TC.fromIdx=TC.toIdx;TC.progress=1;TC.phase="hold";TC.phaseStart=performance.now();
         bridge().setIdx?.(TC.toIdx);
@@ -412,7 +421,7 @@ function setView(mode){
 }
 function state(){return {active:TC.active,playing:TC.playing,phase:TC.phase,progress:TC.progress,
     fromIdx:TC.fromIdx,toIdx:TC.toIdx,viewMode:TC.viewMode,userMoved:TC.userMoved,
-    dsCount:TC.ds?1:0,svgExists:!!TC.svgG,raf:!!TC.raf,holdTimer:!!TC.holdTimer,keyLabels:TC._labelBoxes.length}}
+    dsCount:TC.ds?1:0,svgExists:!!TC.svgG,raf:!!TC.raf,holdTimer:!!TC.holdTimer,keyLabels:TC._stableBoxes.length}}
 
 window.TrajectoryController={enter,teardown,play,pause,resume,jumpTo,setView,
     polylineState:function(){

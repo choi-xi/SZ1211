@@ -507,6 +507,45 @@ body[data-mode="composite"].signal-timeline #legend{bottom:100px}
   #sig-date{font-size:17px}
 }
 
+/* 综合分析 · 地图探索（轻量侧栏；完整内容在 /composite.html 大屏） */
+.cxe-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:4px 0 8px}
+.cxe-kicker{display:block;font-size:10px;letter-spacing:1.1px;color:#d9b985;margin-bottom:4px}
+.cxe-head h3{margin:0;font-size:22px;line-height:1.25;color:#f3f7f4;letter-spacing:.2px}
+.cxe-back{flex:none;font-size:10.5px;color:#e4c494;text-decoration:none;border:1px solid #d0a06e70;border-radius:999px;padding:5px 8px;white-space:nowrap}
+.cxe-back:hover{background:#d0a06e22}
+.cxe-lead{font-size:12px;line-height:1.68;color:#bcd0cc;margin:0 0 12px}
+.cxe-field{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
+.cxe-field label{font-size:10.5px;color:#e4c494;letter-spacing:.3px}
+.cxe-field select{width:100%;font-size:11.5px;padding:7px 8px;border-radius:7px}
+.cxe-nwrap[hidden],.cxe-note[hidden]{display:none}
+.cxe-note{font-size:10.8px;line-height:1.65;color:#abc5bf;border-left:2px solid #c29d6b;background:#1b343d66;padding:7px 9px;border-radius:0 6px 6px 0;margin:9px 0 10px}
+.cxe-signal-open{display:block;width:100%;margin:2px 0 4px;padding:9px 10px;border-radius:9px;border:1px solid #d9ae73;background:linear-gradient(135deg,#3e4e40,#6d4f38);color:#fff0d7;font-size:11.5px;font-weight:600;letter-spacing:.2px;cursor:pointer}
+.cxe-signal-open[hidden]{display:none}
+.cxe-signal-open:hover{border-color:#ffe0b5;filter:brightness(1.1)}
+.cxe-quick{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:10px 0 8px}
+.cxe-quick>span{font-size:9.5px;color:#8fa9a4;margin-right:2px}
+.cxe-quick a{font-size:10px;color:#bcd6cf;text-decoration:none;border:1px solid #6d888060;border-radius:999px;padding:3px 7px;background:#1b333d55}
+.cxe-quick a:hover{border-color:#d0a06e;color:#ffe1af}
+.cxe-foot{font-size:10px;line-height:1.65;color:#8fa9a4;margin:9px 0 0}
+.cxe-foot a{color:#e4c494}
+
+/* 大屏内嵌“地图验证”iframe：隐藏平台头部，让底图/探索面板贴满抽屉 */
+body.embed header{display:none}
+body.embed .panel-nav-wrap,body.embed .panel-heading,body.embed .maptop,body.embed .cxe-foot{display:none}
+body.embed .maptop{top:20px;left:74px}
+body.embed .rail{left:12px}
+body.embed .panel{top:12px;right:12px;bottom:12px}
+body.embed .cxe-quick{display:none}
+body.embed .cxe-head h3{font-size:20px}
+body.embed .cxe-lead{font-size:11.5px;line-height:1.6}
+body.embed .panel-scroll{padding-top:12px}
+body.embed #legend{right:calc(var(--panel-w) + 24px);bottom:92px}
+body.embed #timeline{left:12px;right:calc(var(--panel-w) + 24px);bottom:12px}
+body.embed .map-bottom{right:calc(var(--panel-w) + 24px);bottom:2px}
+@media(max-width:720px){
+  body.embed .maptop{top:14px;left:58px}
+  body.embed .panel{top:8px;right:8px;bottom:8px}
+}
 /* 公共工作流流程说明：紧凑、默认收起、与执行状态分离 */
 .flow-intro{border:1px solid #38596a80;background:#132a3a80;border-radius:8px;padding:8px 10px 2px;margin:2px 0 4px}
 .flow-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

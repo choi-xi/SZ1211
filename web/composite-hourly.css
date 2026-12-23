@@ -1,0 +1,86 @@
+/* 手机信令 · 24 小时日内变化（独立面板，复用大屏深色设计） */
+.hourblock{margin:36px 0 0;padding:22px 24px 22px;border:1px solid rgba(190,211,190,.15);border-radius:18px;background:linear-gradient(150deg,rgba(17,43,51,.92),rgba(10,28,35,.94));position:relative;overflow:hidden}
+.hourblock:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#e6bd83,#5bb3a5);opacity:.7}
+.hour-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:16px}
+.hour-head>div:first-child{flex:none}
+.hour-head h3{margin:2px 0 0;font-size:24px;letter-spacing:.4px;color:#f4f6ef;font-weight:700}
+.hour-lead{margin:0;flex:1;min-width:270px;max-width:560px;font-size:11.5px;line-height:1.75;color:#b8ccc8}
+.hour-modes{display:flex;gap:4px;margin-left:auto;background:#0d262d;border:1px solid rgba(193,172,131,.23);border-radius:999px;padding:3px}
+.hour-modes button{border:0;background:transparent;color:#b3cac4;font-size:10.5px;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.hour-modes button:hover{color:#ffe5c0}
+.hour-modes button.is-active{background:linear-gradient(135deg,#efd3a0,#d6a762);color:#1a2b2d;font-weight:700}
+.hour-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:18px;align-items:stretch}
+.hour-map-card{display:flex;flex-direction:column;min-width:0;border:1px solid rgba(188,209,190,.13);border-radius:13px;overflow:hidden;background:#0b222a}
+.hour-map-wrap{position:relative;flex:1;min-height:430px;background:radial-gradient(ellipse at 55% 45%,#12343e 0%,#0a2028 70%);overflow:hidden}
+#hourMap{width:100%;height:100%;display:block;position:absolute;inset:0}
+.hour-badge{position:absolute;left:16px;top:15px;display:flex;align-items:baseline;gap:5px;background:rgba(5,20,24,.78);border:1px solid rgba(215,187,140,.25);border-radius:10px;padding:9px 13px 9px 14px;backdrop-filter:blur(8px);pointer-events:none}
+.hb-hour{font-size:31px;font-weight:700;color:#ffe4b6;letter-spacing:1px;line-height:1;font-variant-numeric:tabular-nums}
+.hb-unit{font-size:12px;color:#e9c996}
+.hour-badge small{display:block;font-size:8.5px;color:#a9c2bf;margin-left:5px;letter-spacing:.3px}
+.hour-legend{position:absolute;left:14px;right:14px;bottom:13px;display:flex;flex-wrap:wrap;gap:3px 11px;align-items:center;background:rgba(5,20,24,.82);border:1px solid rgba(181,206,192,.14);border-radius:8px;padding:7px 11px;font-size:8.5px;color:#c1d2cd;pointer-events:none;backdrop-filter:blur(6px)}
+.hour-legend b{font-weight:500;color:#98b5b0;margin-right:2px}
+.hour-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hour-legend i{width:9px;height:9px;border-radius:2px;display:inline-block;background:var(--c)}
+.hour-map-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid rgba(180,205,193,.1);font-size:9px;color:#8fa9a5;letter-spacing:.2px}
+.hour-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.hour-readout{background:#0e272e;border:1px solid rgba(190,209,190,.12);border-radius:13px;padding:13px 15px 12px}
+.hr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.hr-hour{font-size:21px;font-weight:700;letter-spacing:.3px;color:#fff0d8;font-variant-numeric:tabular-nums}
+.hr-tag{font-size:9px;color:#e4bd82;border:1px solid rgba(212,175,113,.32);background:rgba(203,165,105,.09);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.hr-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.hr-facts div{min-width:0}
+.hr-facts small{display:block;font-size:8.5px;color:#91aaa6;letter-spacing:.2px;margin-bottom:2px}
+.hr-facts strong{display:block;font-size:13px;font-weight:600;color:#e9f1e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.hour-chart-card{background:#0e272e;border:1px solid rgba(190,209,190,.12);border-radius:13px;padding:12px 14px 8px;flex:1;min-height:160px}
+.hour-chart-card .mini-head{margin-bottom:3px}
+.hour-chart-card h3{font-size:14px;margin:0}
+.hour-chart-card .unit-tag{font-size:8.5px}
+.hour-profile{width:100%;min-height:108px}
+.hour-profile svg{display:block;width:100%;height:auto;overflow:visible}
+.hour-controls{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:center;background:#0e272e;border:1px solid rgba(190,209,190,.12);border-radius:13px;padding:11px 13px}
+.hour-controls .play-btn{width:32px;height:32px;display:grid;place-items:center}
+.hour-controls .play-btn .icon{width:13px;height:13px}
+.hour-controls .range{width:100%;accent-color:#e6bd83;height:5px;margin:0;cursor:pointer}
+.hour-controls .play-btn.is-playing .icon-play{display:none}
+.hour-controls .play-btn:not(.is-playing) .icon-pause{display:none}
+.hour-ticks{grid-column:2;display:flex;justify-content:space-between;font-size:8px;color:#8ca8a4;letter-spacing:.2px;font-variant-numeric:tabular-nums;padding:0 1px}
+.hourblock .panel-note{margin:0;font-size:9px;line-height:1.65;color:#8ba6a2}
+.hourblock .panel-kicker{font-size:9px;letter-spacing:1.4px;color:#d9b985;margin:0 0 4px}
+.hourblock .mini-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.hourblock .unit-tag{font-size:9px;border:1px solid rgba(172,198,187,.22);border-radius:999px;padding:3px 7px;color:#b5cbc5;white-space:nowrap}
+.hourblock .map-loading{position:absolute;inset:0;background:rgba(5,19,24,.82);z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#bfd4ce;font-size:11px}
+.hourblock .map-loading[hidden]{display:none}
+@media (max-width:1100px){
+  .hour-grid{grid-template-columns:1fr}
+  .hour-map-wrap{min-height:390px}
+  .hour-modes{margin-left:0}
+}
+@media (max-width:720px){
+  .hourblock{padding:16px 13px 14px;margin-top:26px}
+  .hour-head h3{font-size:20px}
+  .hour-map-wrap{min-height:290px}
+  .hour-badge{padding:7px 10px}.hb-hour{font-size:25px}
+  .hour-legend{font-size:7.5px;gap:2px 8px;padding:6px 8px;left:8px;right:8px;bottom:8px}
+  .hour-grid{gap:12px}
+  .hour-facts{grid-template-columns:1fr 1fr}
+}
+@media print{
+  .hourblock{break-inside:avoid;background:#fff;color:#111;border-color:#bbb}
+  .hour-map-wrap{min-height:0;aspect-ratio:1.7}
+  .hour-badge,.hour-legend{background:rgba(255,255,255,.9);color:#111;border-color:#bbb}
+  .hb-hour{color:#111}.hour-badge small,.hr-hour,.hr-facts strong{color:#111}
+  .hourblock .panel-note,.hour-lead,.hour-map-foot{color:#333}
+  .hour-chart-card,.hour-readout,.hour-controls{background:#f7f5ef;border-color:#ccc}
+  .hour-controls,.hour-modes{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hourblock *{transition:none!important;animation:none!important}}
+
+/* 数据更新提示：检测到平台数据签名变化时出现 */
+.data-watch{position:sticky;top:68px;z-index:19;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 18px;background:#173b3c;border-bottom:1px solid rgba(230,189,131,.35);color:#e8f0e8;font-size:11px}
+.data-watch[hidden]{display:none!important}
+.dw-dot{width:6px;height:6px;border-radius:50%;background:#f0c47f;box-shadow:0 0 0 3px rgba(240,196,127,.14);flex:none}
+.data-watch a{color:#ffe0ad;text-decoration:none;border-bottom:1px solid rgba(255,224,173,.45);margin-left:2px}
+.data-watch a:hover{color:#fff3d9;border-color:#fff3d9}
+.data-watch button{margin-left:auto;background:transparent;border:0;color:#aac9c2;font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
+@media(max-width:720px){.data-watch{top:56px;padding:7px 12px;font-size:10px}}
+@media print{.data-watch{display:none!important}}

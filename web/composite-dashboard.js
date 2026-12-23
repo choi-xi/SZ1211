@@ -718,16 +718,19 @@
       el.className = 'map-preload is-error';
       el.style.cursor = 'pointer';
       el.title = '点击重新加载失败的日期';
-      txt.textContent = '部分图层失败 · 点击重试';
+      el.hidden = false;
+      txt.textContent = '部分图层未加载 · 点击重试';
     } else if (ready >= 7) {
       el.className = 'map-preload is-ready';
-      txt.textContent = '7 天图层已预载 · 切换无闪';
+      el.hidden = true;
     } else if (ready === 0) {
       el.className = 'map-preload';
+      el.hidden = false;
       txt.textContent = '正在加载图层…';
     } else {
       el.className = 'map-preload';
-      txt.textContent = `预载 ${ready} / 7 天`;
+      el.hidden = false;
+      txt.textContent = `正在加载 ${ready} / 7 天…`;
     }
   }
 
@@ -1322,7 +1325,7 @@
       '## 来源与延伸阅读',
       '',
       '- 在线大屏：http://127.0.0.1:8011/composite.html',
-      '- 平台完整分析报告（53 页）：http://127.0.0.1:8011/composite-assets/platform_composite_report_53p.pdf',
+      '- 平台分析报告（按问题即时生成）：http://127.0.0.1:8011/composite-report.html',
       '- 数据与图件：平台综合分析成果；本摘要为阅读辅助，统计口径以报告与成果表为准。',
       ''
     ].join('\n');
@@ -1360,7 +1363,7 @@
       if (!dlg.open) dlg.showModal();
       syncModalLock();
       setTimeout(() => {
-        const btn = $('#printReportBtn');
+        const btn = $('#openPlatformReport') || $('#printReportBtn');
         if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
       }, 70);
     };

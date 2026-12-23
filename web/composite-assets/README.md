@@ -4,7 +4,7 @@
 > 数据期间：租金 2023 / 2024 / 2025-05；手机信令 2024-06-14—20；建成环境 2024—2025；土地 1980—2023  
 > 平台入口：`/composite.html` · 地图探索：`/index.html?mode=composite&explore=1`
 
-本说明用于解释平台“综合分析”大屏中的指标、图层、口径与边界。完整的方法、图表与附录见 53 页《深圳城市功能空间格局综合分析报告》（`/composite-assets/platform_composite_report_53p.pdf`）。
+本说明用于解释平台“综合分析”大屏与平台分析报告中的指标、图层、口径与边界。平台分析报告由用户在 `/composite-report.html` 按问题读取当前数据即时生成；本文件是平台方法说明。
 
 ## 1. 平台分析目标
 
@@ -47,7 +47,7 @@
 - **租金与热点图层**：500 m 三类租金格网、三类格级热点格网、三类点级 Gi*（位置层敏感性）、热点重叠、类型学、重心、SDE 等 13 层。
 - **大屏阅读**：Hero 5 个 KPI → 四条判断 → 01 空间格局（三张热点地图、Jaccard、Moran）→ 02 手机信令（7 天 Canvas 热力、小时相关、逐日规模、节律）→ 03 活动×土地 / 建成环境 → 04 方法与边界 → 证据库与成果库（19 幅图件 / 85 项成果）。
 - **地图验证**：每个关键阅读位置可打开底图抽屉，自动带入对应图层与章节上下文；`embed=1` 隐藏平台头部，关闭后回到原阅读位置。地图探索保留完整图层、n 与时间条：`/index.html?mode=composite&explore=1`。
-- **导出**：当前大屏可打印 / 另存为 PDF（13 页阅读版）；另提供 53 页平台完整报告 PDF/DOCX、Markdown 摘要与关键指标 CSV。
+- **报告与导出**：`/composite-report.html` 按用户问题读取当前数据生成平台分析报告（可打印 / 存为 PDF、下载 Markdown）；当前大屏也可打印为阅读版，并提供摘要与关键指标 CSV。
 
 ## 5. 数据与处理
 
@@ -69,7 +69,7 @@
 
 - 平台接入副本：`sz1211/data/group_results/composite/`（`manifest.json`、`metadata.json`、`summary.json`、`layers/`、`tables/`、`figs/`、`composite_tools.py`）。
 - 分析脚本：`src/01—21*.py`；参数：`config/params.json`、`config/kde_bandwidths.json`。
-- 报告：`report/深圳城市功能空间格局综合分析报告.pdf`（53 页）；平台下载副本：`/composite-assets/platform_composite_report_53p.pdf`。
+- 平台分析报告：`/composite-report.html`（按问题读取当前数据即时生成，可打印 / 存为 PDF / 下载 Markdown）。
 - 证据库：19 幅图件（`figs/`）与 85 项公开成果（`/api/group-results`）。
 - 自审：`audit/audit_report.md`；平台前端验收：`audit/dashboard_selenium_report.json`。
 

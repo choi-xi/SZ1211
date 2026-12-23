@@ -14,6 +14,7 @@ import pandas as pd
 import research as r
 import advanced_research as ar
 import group_results as gr
+import composite_report as creport
 import workflows
 import task_service
 import transfer_plan
@@ -197,6 +198,19 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError,KeyError,IndexError) as e:return self.respond({"error":str(e)},400)
             if path=="/api/research/centroids":
                 return self.respond(ar.centroid_trajectory()["geojson"])
+            if path=="/api/composite/report/meta":
+                return self.respond(creport.meta())
+            if path=="/api/composite/report":
+                qs=parse_qs(urlparse(self.path).query)
+                try:
+                    return self.respond(creport.build(
+                        question=(qs.get("q") or [""])[0], topic=(qs.get("topic") or ["auto"])[0],
+                        area=(qs.get("area") or [""])[0],
+                        n=(qs.get("n") or ["1"])[0],
+                        rent_type=(qs.get("rent") or [""])[0]))
+                except Exception as e:
+                    traceback.print_exc()
+                    return self.respond({"ok":False,"error":f"报告生成失败：{e}"},500)
             if path=="/api/group-results":return self.respond(gr.catalog())
             if path=="/api/rent/datasets":
                 from rent.import_http import catalog as rent_catalog, check_origin

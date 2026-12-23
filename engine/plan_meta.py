@@ -158,7 +158,7 @@ def enrich_plan(plan: dict) -> dict:
     if plan.get("pipeline") == "group-v7-market":
         plan["warnings"] = list(plan.get("warnings") or []) + [
             "土地市场为全市年度名义研究整理值（非官方财政收入）；2013 等阶段节点只是按最大年度同比得到的"
-            "探索性候选节点，不是统计显著断点；不作局部因果推断，也不提供区级/地块级市场迁移。"
+            "阶段分界年按期内最大年度同比确定，不是统计显著断点；不作局部因果推断，也不提供区级/地块级市场迁移。"
         ]
     if plan.get("pipeline") == "group-v7-full":
         plan["warnings"] = list(plan.get("warnings") or []) + [

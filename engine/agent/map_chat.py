@@ -103,7 +103,7 @@ def evidence(job, ev):
         # 土地市场/全流程：来自 run_result 的真实摘要
         market=d.get('market') or {}
         if isinstance(market,dict) and market:
-            metric('最大年度同比候选节点',market.get('pivot_year'),'年')
+            metric('阶段分界年',market.get('pivot_year'),'年 · 按最大年度同比确定')
             metric('最大年度同比增幅',market.get('pivot_growth_pct'),'%')
             for i,phase in enumerate((market.get('phases') or [])[:2],1):
                 metric(f'阶段{i}年均市场金额',phase.get('mean'),'亿元')

@@ -7,7 +7,7 @@ const v7MarketCache={};
 function showGroupV7(){
   renderAIStatus(); const root=$('panel-content'), kind=workflowKind;
   const intro=kind==="group-v7-market"
-    ?`<p>固定口径：全市年度土地市场统计 · 金额单位亿元（名义金额，研究采用值） · 阶段划分＝期内最大年度同比（探索性候选节点） · 经济指标仅作描述性背景。${qmText("土地市场金额为混合来源研究整理值；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；同期GDP趋势只作描述性背景，不能说明因果。","数据口径与方法说明")}</p>`
+    ?`<p>固定口径：全市年度土地市场统计 · 金额单位亿元（名义金额，研究采用值） · 阶段分界年＝期内最大年度同比（描述性分界，非断点检验） · 经济指标仅作描述性背景。${qmText("土地市场金额为混合来源研究整理值；2014年549亿元为规划国土委公布的含前海招拍挂合同总额，口径可能不同于其他年份；同期GDP趋势只作描述性背景，不能说明因果。","数据口径与方法说明")}</p>`
     :`<p>固定正式口径：500 m · 同址位置等权 · KNN k=15 · 格级 Gi* · BH · Moran 9999次置换。</p>`;
   root.innerHTML=`<div class="form"><p class="muted">${esc(catalog.workflows.find(w=>w.id===kind)?.label||kind)}</p><label>地图主题<select id="v7-theme"><option value="dark">平台深蓝</option><option value="light">白底报告</option></select></label>${intro}<details class="rent-advanced"><summary>AI 辅助规划（可选）</summary><p class="muted">模板参数固定，AI 只判断当前任务是否适用并选择地图主题；计划仍走真实 make_plan 校验。${catalog.ai_available?'':'未配置模型 Key，当前仅可使用本地规划。'}</p><textarea id="v7-ai-question" rows="2" placeholder="例如：分析深圳土地市场阶段变化与经济背景"></textarea><button type="button" id="v7-ai-plan-btn" class="mini-action" ${catalog.ai_available?'':'disabled'}>AI 生成研究计划</button></details><button class="primary" id="v7-plan-btn">生成研究计划</button></div><div id="v7-plan"></div><div id="v7-result"></div>`;
   workflowSelector();$('v7-theme').onchange=()=>{const id=v7Plan?.plan_id;v7Plan=null;$('v7-plan').replaceChildren();if(id)api('/api/plans/reject',{plan_id:id,reason:'用户修改研究主题'}).catch(()=>{})};
@@ -91,7 +91,7 @@ async function renderMarketDetail(job,follow=false){
     const barRow=(p,dy)=>{const w=+(p.mean/maxMean*180).toFixed(1);return `<text x="0" y="${dy+10}" font-size="10" fill="#8faab9">${p.start_year}—${p.end_year}</text><rect x="76" y="${dy}" width="${w}" height="13" fill="#d8ac8a" rx="2"/><text x="${78+w}" y="${dy+10}" font-size="10" fill="#c8d5dc">${num(p.mean,2)} 亿元/年</text>`};
     box.innerHTML=`<h3>土地市场研究成果</h3>
       <div class="metric-grid">${metric("统计时期",`${first}—${last}`,`${m.series.length} 个年度 · 全市年度统计`)}
-      ${metric("最大同比增长候选节点",`${m.pivot_year} 年`,num(m.pivot_growth_pct,2)+"% · 探索性候选，非断点检验")}
+      ${metric("阶段分界年",`${m.pivot_year} 年`,num(m.pivot_growth_pct,2)+"% · 按期内最大同比确定，非断点检验")}
       ${metric(p0.label,p0.start_year+"—"+p0.end_year,"年均 "+num(p0.mean,2)+" 亿元")}
       ${metric(p1.label,p1.start_year+"—"+p1.end_year,"年均 "+num(p1.mean,2)+" 亿元")}</div>
       ${chart(m.series,"land_grant_100m_cny","年度土地市场金额",y,"#d8ac8a","（亿元）",true)}
@@ -109,7 +109,7 @@ async function renderMarketDetail(job,follow=false){
       ${evs.length?`<h4>${y} 年历史事件</h4>`+evs.map(ev=>`<div class="event"><strong>${esc(ev.event_date||ev.year)} · ${esc(ev.event_name)}</strong></div>`).join(""):""}
       ${inObs?`<div class="note">地图已切换至 ${y} 年土地利用实际观测。</div>`:note(`${y} 年无土地利用实际观测期。区间内可用观测年份：${obsYears.join("、")}。`)}
       <h4>研究发现</h4>
-      <div class="note">${esc(m.pivot_year)} 年土地出让金额同比增长约 ${num(m.pivot_growth_pct,2)}%，为期内最大年度同比；以此为探索性候选节点，${p0.start_year}—${p0.end_year} 阶段年均 ${num(p0.mean,2)} 亿元，${p1.start_year}—${p1.end_year} 阶段年均 ${num(p1.mean,2)} 亿元，后一阶段约为前一阶段的 ${ratio} 倍。经济指标同期变化仅作描述性背景，不说明因果，也不能替代土地成交单价或租金。</div>
+      <div class="note">${esc(m.pivot_year)} 年土地出让金额同比增长约 ${num(m.pivot_growth_pct,2)}%，为期内最大年度同比，据此确定阶段分界年；${p0.start_year}—${p0.end_year} 阶段年均 ${num(p0.mean,2)} 亿元，${p1.start_year}—${p1.end_year} 阶段年均 ${num(p1.mean,2)} 亿元，后一阶段约为前一阶段的 ${ratio} 倍。经济指标同期变化仅作描述性背景，不说明因果，也不能替代土地成交单价或租金。</div>
       ${qmText((m.warnings||[]).concat(e.warnings||[]).join(" "),"数据质量与方法说明")}
       <h4>成果下载</h4>
       <div class="links"><a href="/runs/${job.run_id}/market/market_series.csv" download>年度指标CSV</a><a href="/runs/${job.run_id}/market/market_stages.csv" download>阶段统计CSV</a><a href="/runs/${job.run_id}/market/economy.json" download>经济指标JSON</a><a href="/runs/${job.run_id}/market/summary.json" download>市场汇总JSON</a><a href="/runs/${job.run_id}/archive.zip" download>完整成果包</a></div>`;
@@ -121,6 +121,8 @@ async function renderMarketDetail(job,follow=false){
 }
 async function linkMarketMap(y){
   const selected=catalog.years.indexOf(y);
+  if(selected<0)return;
+  idx=selected;
   const ok=await renderMap(`maps/land_${y}.geojson`,"landuse",null,false);
   if(!ok)return;
   updateTimeline(selected);updateTicker(y);
@@ -155,13 +157,15 @@ async function renderMarketDetail(job,follow=false){
     }
     const data=v7MarketCache[job.run_id],m=data.m,e=data.e,series=m.series||[];
     const first=series[0]?.year,last=series.at(-1)?.year;
-    if(v7MarketYear===null||v7MarketYear<first||v7MarketYear>last)v7MarketYear=m.pivot_year;
+    const clamp=y=>Number.isFinite(Number(y))?Math.min(Math.max(Number(y),first),last):m.pivot_year;
+    v7MarketYear=clamp(v7MarketYear===null?(catalog.years[idx]??m.pivot_year):v7MarketYear);
     const links='<a href="/runs/'+job.run_id+'/market/market_series.csv" download>年度指标CSV</a>'+
       '<a href="/runs/'+job.run_id+'/market/market_stages.csv" download>阶段统计CSV</a>'+
       '<a href="/runs/'+job.run_id+'/market/economy.json" download>经济指标JSON</a>'+
       '<a href="/runs/'+job.run_id+'/market/summary.json" download>市场汇总JSON</a>'+
       '<a href="/runs/'+job.run_id+'/archive.zip" download>完整成果包</a>';
-    box.innerHTML='<h3>土地市场研究成果</h3>'+marketDashboardHTML(m,e,v7MarketYear,{links});
+    captureMarketUI(box);
+    box.innerHTML='<h3>土地市场研究成果</h3>'+marketDashboardHTML(m,e,v7MarketYear,{links,timelineYear:document.body.classList.contains("timeline-open")?catalog.years[idx]:undefined});
     bindMarketDashboard(box,value=>{
       v7MarketYear=value;
       renderMarketDetail(job,false);
@@ -170,4 +174,13 @@ async function renderMarketDetail(job,follow=false){
     bindQm(box);
     if(follow)scrollLatestWorkflowContent(box.querySelector(".market-dashboard")||box);
   }catch(err){box.innerHTML=note("市场成果读取失败："+errorHint(err))}
+}
+/* 连续执行 · 土地市场：时间轴年份 → 市场成果全部年份相关图表 */
+function syncWorkflowMarketFromTimeline(y){
+  const box=$("v7-market-detail");if(!box||!v7Job||v7Job.state!=="success")return;
+  const data=v7MarketCache[v7Job.run_id],series=data?.m?.series||[];if(!series.length)return;
+  const target=Math.min(Math.max(Number(y),series[0].year),series.at(-1).year);
+  if(v7MarketYear===target)return;
+  v7MarketYear=target;
+  renderMarketDetail(v7Job,false);
 }

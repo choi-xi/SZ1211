@@ -655,3 +655,11 @@ body[data-mode=workflow].timeline-open #timeline{bottom:23px;width:calc(100% - v
 body[data-mode=workflow].timeline-open #timeline *{opacity:1;pointer-events:auto}
 body[data-mode=workflow].timeline-open #timeline::after{opacity:0}
 body[data-mode=workflow].timeline-open #legend{bottom:82px}
+
+/* 重心迁移：视角切换、过渡状态与低频光晕 */
+.traj-view-buttons{display:flex;gap:6px;margin:6px 0 10px}
+.traj-view-buttons button{flex:1;padding:6px 8px;font-size:12px;line-height:1.2;border:1px solid var(--border-default);border-radius:4px;background:transparent;color:var(--text-secondary);cursor:pointer}
+.traj-view-buttons button.active{border-color:#73c9d8;color:#bfe3e6;background:rgba(115,201,216,.1)}
+.traj-motion-note{margin:0 0 8px;padding:6px 8px;font-size:11px;line-height:1.45;border-left:2px solid #6BE3E8;background:rgba(107,227,232,.08);color:var(--text-secondary)}
+#traj-svg-overlay .traj-halo{animation:traj-halo 2.8s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes traj-halo{0%,100%{fill-opacity:.14}50%{fill-opacity:.26}}

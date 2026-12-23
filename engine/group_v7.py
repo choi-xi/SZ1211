@@ -20,7 +20,7 @@ PARAMS={'crs':'EPSG:32650','origin_m':[0,0],'scale_m':500,'min_n':1,'aggregation
 # 土地市场按真实执行阶段拆分；事件按这些名称如实发射，不伪造进度。
 MARKET_STEPS=('market_read','market_trend','market_stage','market_economy','market_check','market_export')
 MARKET_CN={'market_read':'年度数据读取与质量检查','market_trend':'土地市场趋势分析','market_stage':'同比增长与阶段统计','market_economy':'经济及产业结构分析','market_check':'结果核查','market_export':'成果整理与导出'}
-MARKET_PARAMS={'scope':'全市年度统计（不做地块级或区级金额分配）','unit':'亿元（名义金额，研究采用值）','stage_method':'期内最大年度同比增长，探索性候选节点，非显著性断点检验','economy_indicators':['GDP（亿元，当年价）','常住人口（万人）','三次产业结构（%）'],'source_files':['data/economy/land_grant_annual.csv','data/economy/city_annual.csv']}
+MARKET_PARAMS={'scope':'全市年度统计（不做地块级或区级金额分配）','unit':'亿元（名义金额，研究采用值）','stage_method':'期内最大年度同比增长，据此确定阶段分界年，非显著性断点检验','economy_indicators':['GDP（亿元，当年价）','常住人口（万人）','三次产业结构（%）'],'source_files':['data/economy/land_grant_annual.csv','data/economy/city_annual.csv']}
 COLORS=['#4285d4','#36bfc5','#f2ce65','#f28f59','#e84c80']
 
 def hash_file(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -127,7 +127,7 @@ def run_workflow(plan, directory, emit):
                 return {'start_year':years[0],'end_year':years[-1],'n_years':len(years),'unit':'亿元（名义金额）'}
             info=step('market_trend',trend,{'range':f"{years[0]}—{years[-1]}"})
             # 3) 阶段统计：直接引用已计算的探索性两阶段，不重新建模。
-            phases=step('market_stage',lambda:m['phases'],{'pivot_year':m['pivot_year'],'method':'期内最大年度同比，探索性候选节点'})
+            phases=step('market_stage',lambda:m['phases'],{'pivot_year':m['pivot_year'],'method':'期内最大年度同比，阶段分界年'})
             # 4) 经济及产业结构：真实调用 history_tools，区间与市场序列一致。
             e=step('market_economy',lambda:ht.analyze_economy(info['start_year'],info['end_year']),{'source':'data/economy/city_annual.csv'})
             # 5) 结果核查：最大同比一致性、阶段年数守恒。

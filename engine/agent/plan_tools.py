@@ -91,7 +91,7 @@ def run_result(run_id: str = "") -> dict:
             checks.update({f"market:{k}": bool(v) for k, v in (m.get("checks") or {}).items()})
             notes.extend(m.get("warnings") or [])
             briefs.append(f"土地市场 {m.get('start_year')}—{m.get('end_year')}，"
-                          f"最大同比候选节点 {m.get('pivot_year')}（{m.get('pivot_growth_pct')}%）")
+                          f"阶段分界年 {m.get('pivot_year')}（最大同比 {m.get('pivot_growth_pct')}%）")
         if isinstance(sub.get("rent"), dict):
             rent = sub.get("rent") or {}
             summary = rent.get("summary") or {}

@@ -388,7 +388,7 @@ header .identity h1{padding-top:3px}
 .rent-thumb:hover{border-color:#73C9D8}
 #rent-lightbox{position:fixed;inset:0;z-index:1200;background:#04101acc;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
 .rent-lightbox-card{max-width:min(880px,92vw);max-height:90vh;background:#142738;border:1px solid #385469;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-.rent-lightbox-card header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.rent-lightbox-card header{position:static;inset:auto;height:auto;padding:0;border:0;background:transparent;z-index:auto;pointer-events:auto;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .rent-lightbox-card header strong{color:#E6EFF7;font-size:14px}
 .rent-lightbox-card header button{width:30px;height:30px;padding:0;flex:none;font-size:16px}
 .rent-lightbox-card img{max-width:100%;max-height:62vh;object-fit:contain}
@@ -682,6 +682,7 @@ body[data-mode=workflow].timeline-open #legend{bottom:82px}
 .rent-map-actions>*{min-width:0;height:30px;display:flex;align-items:center;justify-content:center;text-align:center;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.3;padding:0 6px;border-radius:7px}
 .rent-map-actions a.mini-btn{text-decoration:none}
+button.mini-btn[data-v7-map]{background:transparent;color:var(--cyan);border-color:#325366}
 .rent-result .plan-foot{flex-wrap:nowrap;gap:8px}
 .rent-result .plan-foot details{flex:1;min-width:0}
 .rent-result .plan-foot>a.mini-btn{flex:none;white-space:nowrap;font-size:11px;padding:8px 9px}

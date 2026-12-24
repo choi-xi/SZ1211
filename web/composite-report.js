@@ -62,10 +62,12 @@
     $('#askTitle').hidden = run;
     $('#askTitleRun').hidden = !run;
     $('#reportAskLead').innerHTML = run ? RUN_LEAD : OFFICIAL_LEAD;
+    $('.rpt-ask').classList.toggle('rpt-ask-compact', run);
+    $('#reportConfig').hidden = run;
     $('#reportRunPick').hidden = !run;
     $('#reportRunParams').hidden = !run;
     $('#reportRunNote').hidden = !run;
-    ['#reportForm .rpt-q-label', '#reportForm .rpt-q-row', '#suggestChips', '#reportForm .rpt-opts', '#autoRefresh'].forEach((s) => {
+    ['#reportForm .rpt-q-label', '#reportForm .rpt-q-row', '#suggestChips', '#reportForm .rpt-opts', '.rpt-auto'].forEach((s) => {
       const el = $(s);
       if (el) el.hidden = run;
     });
@@ -91,8 +93,8 @@
       ['研究区域', r.region_label || p.region || '—'],
       ['格网尺度', `${r.scale_m || p.scale_m || '—'} 米`],
       ['样本门槛 n', p.min_n ?? '—'],
-      ['空间权重', p.weights || p.gi_test || '—'],
-      ['显著性检验', p.alpha != null ? `α = ${p.alpha}；置换 ${p.permutations ?? p.moran_permutations ?? '—'} 次；${p.fdr || 'BH'}` : '—'],
+      ['空间权重', p.knn_k ? `KNN k=${p.knn_k}` : (p.weights || '—')],
+      ['显著性检验', p.alpha != null ? `Gi* ${p.gi_test === 'normal_two_sided' ? '双侧正态' : (p.gi_test || '—')}；α = ${p.alpha}；${p.fdr || 'BH'}；Moran 置换 ${p.moran_permutations ?? '—'} 次` : '—'],
       ['执行时间', fmtTime(r.finished_time || r.finished_at)],
       ['保留状态', r.pinned ? '已固定保留' : (r.protected ? `受保护（${r.reason || '运行管理保护'}）` : '普通运行（按最近五次策略清理）')]
     ];
@@ -106,7 +108,7 @@
     const sel = $('#reportRunSelect');
     sel.innerHTML = state.runs.length
       ? state.runs.map((r) => `<option value="${esc(r.run_id)}">${esc(r.display_label)}</option>`).join('')
-      : '<option value="">暂无可用的成功租金运行</option>';
+      : '<option value="">暂无可用的成功全流程运行</option>';
     const pick = preferred && state.runs.some((r) => r.run_id === preferred) ? preferred : (state.runs[0]?.run_id || '');
     state.runId = pick;
     if (pick) sel.value = pick;
@@ -116,8 +118,8 @@
 
   function params() {
     const p = new URLSearchParams();
-    if (state.runId) {
-      p.set('run_id', state.runId);
+    if ($('#reportSource').value === 'run') {
+      p.set('run_id', state.runId || '');
       return p;
     }
     p.set('q', $('#reportQuestion').value.trim());
@@ -135,7 +137,7 @@
     return `<div class="rpt-table-wrap"><div class="rpt-table-cap">${esc(t.caption || '')}</div><table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${t.note ? `<div class="rpt-table-note">${esc(t.note)}</div>` : ''}</div>`;
   }
   function figHTML(f) {
-    return `<figure class="rpt-fig"><img src="${esc(f.url)}" alt="${esc(f.caption || '平台图件')}" loading="lazy"><figcaption>${esc(f.caption || '')}</figcaption></figure>`;
+    return `<figure class="rpt-fig"><img src="${esc(f.url)}" alt="${esc(f.caption || '平台图件')}"><figcaption>${esc(f.caption || '')}</figcaption></figure>`;
   }
 
   function sectionHTML(s, i) {
@@ -152,6 +154,8 @@
 
   function renderReport(rep) {
     state.report = rep;
+    const runMode = $('#reportSource').value === 'run' && !!state.runId;
+    const runTag = runMode ? state.runId.slice(0, 8) : '';
     const q = rep.interpretation?.question || '平台数据概览';
     const interp = rep.interpretation || {};
     const chips = [];
@@ -161,22 +165,51 @@
     if (interp.rent_type) chips.push(`<span>${esc({ commercial: '商铺', office: '办公', residential: '住宅' }[interp.rent_type] || interp.rent_type)}</span>`);
     chips.push(`<span>数据签名 ${esc(rep.data?.signature || '—')}</span>`);
     chips.push(`<span>生成 ${esc(fmtTime(rep.generated_at))}</span>`);
+    if (runMode) chips.push(`<span>运行 ${esc(runTag)}</span>`);
     const toc = rep.sections.map((s, i) => `<a href="#sec-${esc(s.id)}">${String(i + 1).padStart(2, '0')} ${esc(s.title)}</a>`).join('');
     const kpis = (rep.key_metrics || []).slice(0, 4).map((m) => `<div class="rpt-kpi"><small>${esc(m.label)}</small><strong>${esc(m.value)}</strong></div>`).join('');
     const srcRows = (rep.data?.sources || []).map((s) => `<tr><td>${esc(s.label)}</td><td>${esc(s.rows ?? '—')}</td><td>${esc(fmtTime(s.modified))}</td></tr>`).join('');
     const impRows = (rep.data?.imports || []).map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.rent_type)}</td><td>${esc(x.valid_count)}</td><td>${esc(x.period)}</td></tr>`).join('');
     const fq = (rep.further_questions || []).map((x) => `<button type="button" data-ask="${esc(x)}">${esc(x)} →</button>`).join('');
-    $('#reportPaper').innerHTML = `
-      <header class="rpt-doc-head">
-        <div class="rpt-doc-brand"><span>智析鹏城 · 平台分析报告</span><span>${state.runId ? 'SPECIFIED RUN · DATA-DRIVEN' : 'PLATFORM ANALYSIS · DATA-DRIVEN'}</span></div>
-        <h1 class="rpt-doc-title">${esc(rep.title || '平台分析报告')}</h1>
-        <p class="rpt-doc-sub">${esc(rep.subtitle || '深圳城市功能空间格局分析平台 · 综合分析')} · ${state.runId ? '按指定运行成果整理' : '按你的问题从当前数据即时整理'}</p>
-        <div class="rpt-question"><div><small>${state.runId ? '本次运行' : '本次提问'}</small><p>${esc(q)}</p></div></div>
+    // 指定运行首屏只能引用本次运行的图件，绝不回退到正式大屏素材
+    const runPrefix = runMode ? `/runs/${state.runId}/` : '';
+    const runFigs = runMode ? (rep.sections || []).flatMap((s) => s.figures || []).filter((f) => String(f.url || '').startsWith(runPrefix)) : [];
+    const heroVisual = runFigs.length
+      ? `<figure class="rpt-hero-figure" aria-label="本次运行图件">
+           <div class="rpt-hero-figure-top"><span class="rpt-hero-fig-tag">FIG. 00</span><span class="rpt-hero-fig-name">${esc(runFigs[0].caption || '本次运行图件')}</span><span class="rpt-hero-fig-period">${esc(runTag)}</span></div>
+           <div class="rpt-hero-map-wrap"><img src="${esc(runFigs[0].url)}" alt="${esc(runFigs[0].caption || '本次运行图件')}"></div>
+           <figcaption>${esc(runFigs[0].caption || '')} · 来源：本次运行 ${esc(runTag)}</figcaption>
+         </figure>`
+      : `<div class="rpt-hero-metrics" aria-label="本次运行真实指标">
+           ${(rep.key_metrics || []).map((m) => `<div class="rpt-hero-metric"><small>${esc(m.label)}</small><strong>${esc(m.value)}</strong></div>`).join('')}
+         </div>`;
+    const runHero = runMode ? `
+      <section class="rpt-hero" aria-label="本次运行成果概览">
+        <div class="rpt-hero-copy">
+          <p class="rpt-hero-eyebrow">SPECIFIED RUN <span>/</span> ${esc(runTag)}</p>
+          <h1>${esc(rep.title || '指定运行成果 · 综合分析报告')}</h1>
+          ${rep.abstract?.length ? `<div class="rpt-hero-thesis"><ul>${rep.abstract.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+          <div class="rpt-hero-actions"><a class="rpt-hero-btn" href="#sec-${esc(rep.sections?.[0]?.id || 'source')}">开始阅读 <span aria-hidden="true">↓</span></a></div>
+        </div>
+        ${heroVisual}
+      </section>` : '';
+    const headHTML = runMode ? `
+      <header class="rpt-doc-head rpt-hero-head">
+        <div class="rpt-doc-brand"><span>指定运行成果 · 综合分析报告</span><span>RUN ${esc(runTag)} · DATA-DRIVEN</span></div>
         <div class="rpt-meta">${chips.join('')}</div>
-        <div class="rpt-print-note">${state.runId ? '本报告仅由指定运行的成果文件计算生成；问题文本仅作研究记录，不接入自由问答。' : '本报告由平台当前数据表计算生成；表格、指标与图件均可追溯到平台数据。数据变化后会自动重新分析。'}</div>
-      </header>
-      ${rep.abstract?.length ? `<section class="rpt-abstract"><h2>本次回答要点</h2><ul>${rep.abstract.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-      ${kpis ? `<div class="rpt-kpis">${kpis}</div>` : ''}
+        <div class="rpt-print-note">本报告仅由指定运行的成果文件计算生成；问题文本仅作研究记录，不接入自由问答。</div>
+      </header>` : `
+      <header class="rpt-doc-head">
+        <div class="rpt-doc-brand"><span>智析鹏城 · 平台分析报告</span><span>PLATFORM ANALYSIS · DATA-DRIVEN</span></div>
+        <h1 class="rpt-doc-title">${esc(rep.title || '平台分析报告')}</h1>
+        <p class="rpt-doc-sub">${esc(rep.subtitle || '深圳城市功能空间格局分析平台 · 综合分析')} · 按你的问题从当前数据即时整理</p>
+        <div class="rpt-question"><div><small>本次提问</small><p>${esc(q)}</p></div></div>
+        <div class="rpt-meta">${chips.join('')}</div>
+        <div class="rpt-print-note">本报告由平台当前数据表计算生成；表格、指标与图件均可追溯到平台数据。数据变化后会自动重新分析。</div>
+      </header>`;
+    $('#reportPaper').innerHTML = `${runHero}${headHTML}
+      ${!runMode && rep.abstract?.length ? `<section class="rpt-abstract"><h2>本次回答要点</h2><ul>${rep.abstract.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${!runMode && kpis ? `<div class="rpt-kpis">${kpis}</div>` : ''}
       <nav class="rpt-toc" aria-label="报告章节">${toc}</nav>
       ${rep.sections.map(sectionHTML).join('')}
       <section class="rpt-limits"><h2>方法边界与读法</h2><ul>${(rep.limitations || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
@@ -203,6 +236,11 @@
   async function generate({ auto = false } = {}) {
     if (state.busy) return;
     const p = params();
+    if ($('#reportSource').value === 'run' && !state.runId) {
+      state.report = null;
+      renderError(new Error('请选择成功完成的全流程研究'));
+      return;
+    }
     setBusy(true);
     setStatus(auto ? '检测到数据更新，正在按当前数据重新分析…' : (state.runId ? '正在读取指定运行成果…' : '正在读取当前数据并计算…'), 'busy');
     if (!state.report) $('#reportPaper').innerHTML = `<div class="rpt-loading"><span class="rpt-spinner" aria-hidden="true"></span><p>正在读取并生成报告…</p></div>`;
@@ -223,6 +261,7 @@
       await loadMeta().catch(() => {});
     } catch (e) {
       console.error('[report]', e);
+      state.report = null;
       renderError(e);
       setStatus('生成失败：' + (e.message || e), 'stale');
     } finally {

@@ -87,8 +87,8 @@ const FLOW_SPECS={
         steps:[["数据读取","选择内置或用户导入数据"],["标准化处理","统一坐标、单位及样本口径"],["格网统计","计算米制格网租金中位数"],["核密度分析","分析租金价值空间分布"],["热点识别","计算格级Gi*及显著性"],["空间自相关","计算全局Moran指数"],["质量核查","检查样本守恒及模型结果"],["成果导出","生成地图、图表及分析数据"]],
         help:"方法：选择内置标准化租金数据或用户导入数据；统一坐标、单位与样本口径；计算 500 米米制格网租金中位数；以租金百分位加权核密度反映价值分布；计算格级 Gi* 与双侧显著性并作 BH 多重检验校正；计算全局 Moran 指数；核查样本守恒后导出。\n空间权重：KNN k=15，包含自身的 15 个近邻，二元权重并按行标准化；并列距离处理与统一研究代码一致。\nGi* 含义：局部统计量 z 反映某格及其邻域租金相对全局均值的偏离；q<0.05 且 z>0 为显著热点，q<0.05 且 z<0 为显著冷点。\nMoran 含义：全局空间自相关，KNN k=15 不含自身，9999 次置换检验。\nKDE：格网中位租金的类型内百分位加权，商铺、办公带宽 1020 米，住宅 800 米；结果为相对密度，无量纲，不代表样本数或热点强度。\n静态说明：这里描述研究方法，不代表任务进度；实际进度以下方实时执行状态为准。"},
     "group-v7-full":{title:"全流程研究",purpose:"组织完整的城市空间研究过程。",
-        steps:[["研究准备","检查数据及公共研究参数"],["历史空间分析","计算建设空间变化"],["土地市场分析","识别市场发展阶段"],["租金热点分析","调用公共租金工作流"],["成果核查","检查各项分析结果"],["综合分析交接","整理空间关系分析所需数据"]],
-        help:"方法：先检查数据与公共研究参数，再依次完成历史空间变化、土地市场阶段、租金热点分析，核查各项结果后，整理综合空间关系分析所需的输入。\n租金环节调用公共租金工作流，不维护第二套计算逻辑；口径与单独租金分析完全一致。\n综合空间关系分析由独立模块负责；本研究仅生成可交接输入，不重新计算综合关系或人口模型。\n局限：参数采用统一正式口径，不随表单高级参数变化。"},
+        steps:[["研究准备","检查数据及公共研究参数"],["历史空间分析","计算建设空间变化"],["土地市场分析","识别市场发展阶段"],["租金热点分析","调用公共租金工作流"],["成果核查","检查各项分析结果"],["综合分析交接","整理空间关系分析所需数据，完成后可生成本次综合报告"]],
+        help:"方法：先检查数据与公共研究参数，再依次完成历史空间变化、土地市场阶段、租金热点分析，核查各项结果后，整理综合空间关系分析所需的输入。\n租金环节调用公共租金工作流，不维护第二套计算逻辑；口径与单独租金分析完全一致。\n全流程先生成历史、市场与租金成果；执行完成后可进入综合分析，使用本次成果复算跨类型关系及历史背景关联。人口模型未纳入本次计算。\n局限：参数采用统一正式口径，不随表单高级参数变化。"},
     "__transfer__":{title:"迁移复用",purpose:"复用已有研究方法，更换研究条件并重新计算。",
         steps:[["选择基准","选择成功的研究运行"],["选择目标","更换研究对象或区域"],["参数检查","核对模型参数及数据条件"],["确认方案","确认迁移范围及参数差异"],["重新计算","调用原研究工作流"],["结果对照","比较基准与迁移成果"]],
         help:"流程：选择一次成功的研究运行作为基准，更换研究对象或区域，核对模型参数与数据条件，确认迁移范围，调用原工作流重新计算，最后对照基准与迁移成果。\n口径记录：迁移保持原模型参数；若更换格网尺度，属于尺度敏感性分析，并非完全相同参数的迁移；KDE 实际带宽变化会在参数对照中明确记录。\n局限：单类租金迁移与用户导入数据仅用于探索性分析。"}
@@ -122,18 +122,9 @@ function nextStepHTML(kind,ctx){
     }else if(kind==="group-v7-market"){
         prompt="是否进一步识别城市功能价值的空间集聚？";
         actions=goWorkflow("rent-hotspots-v1","继续租金热点分析")+skip;
-    }else if(kind==="rent-hotspots-v1"){
-        const single=Array.isArray(c.datasets)&&c.datasets.length===1;
-        if(single){
-            prompt="当前仅完成单类租金分析；建议补齐其他租金类型后再进入综合分析。";
-            actions=goWorkflow("rent-hotspots-v1","补齐其他租金类型")+skip;
-        }else if(Array.isArray(c.datasets)&&c.datasets.length>=3){
-            prompt="是否进一步分析不同城市功能热点的空间关系？";
-            actions=goComposite()+skip;
-        }else{
-            prompt="是否继续完善租金研究，或进入综合分析？";
-            actions=goWorkflow("rent-hotspots-v1","继续租金热点分析")+goComposite()+skip;
-        }
+    }else if(kind==="group-v7-full" && /^[a-f0-9]{32}$/.test(run)){
+        prompt="全流程已完成。使用本次历史、市场与租金成果生成综合分析报告。";
+        actions=goComposite()+skip;
     }
     if(!prompt)return "";
     return `<section class="next-step"><div class="next-step-title">下一步研究</div><p>${esc(prompt)}</p><div class="row">${actions}</div></section>`;
@@ -146,8 +137,8 @@ function bindNextStep(root,ctx){
         const {run,target,from}=btn.dataset;
         if(run){try{sessionStorage.setItem("research.prior",JSON.stringify({from:from||"",target:act==="composite"?"composite":target,run_id:run,at:Date.now()}))}catch(_){}}
         if(act==="composite"){
-            if(typeof setMode==="function")setMode("composite");
-            if(typeof toast==="function")toast("综合空间关系分析由独立模块负责；已进入成果页，未自动执行新任务",true);
+            if(!/^[a-f0-9]{32}$/.test(run||"")){toast("运行编号无效");return;}
+            window.location.assign("/composite-report.html?run_id="+encodeURIComponent(run));
             return;
         }
         if(typeof workflowKind!=="undefined"&&target)workflowKind=target;
@@ -2479,16 +2470,18 @@ function rentGalleryHTML(pub,s){
         return `<figure class="rent-thumb" data-full="${esc(publishedUrl(pub,n))}" data-title="${esc(key||name)}" data-png="${esc(publishedUrl(pub,n))}" data-svg="${esc(svg||"")}"><img loading="lazy" src="${esc(publishedUrl(pub,n))}" alt="${esc(key||name)}"><figcaption>${esc(key||name)}</figcaption></figure>`;
     }).join("")}</div><p class="rent-dash-note">图件均来自当前选定发布版本；点击缩略图放大预览，可下载 PNG / SVG。</p>`;
 }
-function rentLightbox(figure){
+function openFigureLightbox({title,url,png,svg}){
     removeRentLightbox();
     const el=document.createElement("div");el.id="rent-lightbox";
-    el.innerHTML=`<div class="rent-lightbox-card"><header><strong>${esc(figure.dataset.title)}</strong><button type="button" id="rent-lightbox-close" aria-label="关闭预览">×</button></header><img src="${esc(figure.dataset.full)}" alt="${esc(figure.dataset.title)}"><div class="links"><a href="${esc(figure.dataset.png)}" download>PNG 下载</a>${figure.dataset.svg?`<a href="${esc(figure.dataset.svg)}" download>SVG 矢量下载</a>`:""}</div></div>`;
+    const label=title||"成果图预览",downloadPng=png||url;
+    el.innerHTML=`<div class="rent-lightbox-card"><header><strong>${esc(label)}</strong><button type="button" id="rent-lightbox-close" aria-label="关闭预览">×</button></header><img src="${esc(url)}" alt="${esc(label)}"><div class="links"><a href="${esc(downloadPng)}" download>PNG 下载</a>${svg?`<a href="${esc(svg)}" download>SVG 矢量下载</a>`:""}</div></div>`;
     el.onclick=e=>{if(e.target===el||e.target.id==="rent-lightbox-close")removeRentLightbox()};
     document.body.appendChild(el);rentLightboxEl=el;
-    const onKey=e=>{if(e.key==="Escape"){removeRentLightbox();document.removeEventListener("keydown",onKey)}};
-    document.addEventListener("keydown",onKey);
+    document.addEventListener("keydown",rentLightboxKey);
 }
-function removeRentLightbox(){if(rentLightboxEl){rentLightboxEl.remove();rentLightboxEl=null}}
+function rentLightboxKey(e){if(e.key==="Escape")removeRentLightbox()}
+function rentLightbox(figure){openFigureLightbox({title:figure?.dataset?.title,url:figure?.dataset?.full,png:figure?.dataset?.png,svg:figure?.dataset?.svg})}
+function removeRentLightbox(){if(rentLightboxEl){rentLightboxEl.remove();rentLightboxEl=null;document.removeEventListener("keydown",rentLightboxKey)}}
 let rentLightboxEl=null;
 function rentFindingsHTML(s,cov,counts){
     const {hot,cold,testable}=rentGiCounts(counts),items=[];

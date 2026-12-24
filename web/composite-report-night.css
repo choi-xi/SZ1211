@@ -1,0 +1,27 @@
+/* Screen-only presentation; original paper print rules remain untouched. */
+@media screen {
+body {background:#07171e;color:#eff2e9}
+.rpt-wrap {max-width:1560px;padding-inline:clamp(18px,4.7vw,72px)}
+.rpt-paper {--ink:#eff2e9;--ink2:#b7c9c9;--ink3:#8aa1a4;--line:rgba(198,224,226,.14);--line2:rgba(198,224,226,.085);--paper:#07171e;--paper2:#0c242e;--teal:#67c8b5;--gold:#ecbd7d;--gold2:#ecbd7d;--serif:var(--sans);background:transparent;color:var(--ink);box-shadow:none;border-radius:0;padding:clamp(20px,3vw,48px) 0;}
+.rpt-paper:before {display:none}
+.rpt-doc-head {padding-bottom:32px}
+.rpt-doc-brand {color:#ecbd7d;font-size:13px;letter-spacing:2px}
+.rpt-doc-title {font-size:clamp(32px,4.4vw,68px);font-weight:800;line-height:1.16;color:#eff2e9;max-width:24em}
+.rpt-doc-sub {font-size:16px;line-height:1.8}
+.rpt-question,.rpt-abstract,.rpt-sm,.rpt-data details {background:#0c242e;border-color:rgba(198,224,226,.14);border-radius:14px}
+.rpt-question {border-left:3px solid #ecbd7d}
+.rpt-question p,.rpt-abstract li,.rpt-sec-lead,.rpt-sec p.rpt-p,.rpt-limits,.rpt-data,.rpt-ask-more,.rpt-data p,.rpt-data summary {color:#b7c9c9}
+.rpt-meta span,.rpt-meta span.lead {background:#0f2b35;border-color:#29464c;color:#b7c9c9;font-size:12px}
+.rpt-abstract {padding:24px}.rpt-abstract h2 {font-size:20px;color:#ecbd7d}.rpt-abstract li {font-size:15px}
+.rpt-kpi {padding:22px 16px}.rpt-kpi small,.rpt-sm small {font-size:13px}.rpt-kpi strong {font-size:clamp(24px,3vw,44px);color:#f6d5a3;font-family:Bahnschrift,Arial,var(--sans);font-variant-numeric:tabular-nums}
+.rpt-toc {gap:14px}.rpt-toc a {font-size:13px;color:#ecbd7d;border-color:#456068}
+.rpt-sec {margin-top:64px;padding-top:32px;scroll-margin-top:90px}
+.rpt-sec h2 {font-size:clamp(25px,3vw,40px);color:#eff2e9;font-weight:750}.rpt-sec-no {font-size:24px;color:#ecbd7d}.rpt-sec-kicker {font-size:12px}
+.rpt-sec-lead,.rpt-sec p.rpt-p {font-size:16px;line-height:1.9;max-width:90ch;text-align:start}
+.rpt-sec-metrics {gap:12px}.rpt-sm {flex:1 1 160px;padding:18px}.rpt-sm strong {font-size:26px;color:#f6d5a3}
+.rpt-table-wrap {border:1px solid #29464c;border-radius:12px;padding:12px;background:#0b222b}.rpt-table-cap {color:#ecbd7d;font-size:14px}.rpt-table-wrap table {font-size:13px}.rpt-table-wrap th {background:#15343e;color:#eff2e9;border-color:#36545c}.rpt-table-wrap td,.rpt-table-wrap tr:last-child td {color:#b7c9c9;border-color:#29464c}.rpt-table-wrap tr:nth-child(even) td {background:#102a32}.rpt-table-note {font-size:12px}
+.rpt-fig {background:#0b222b;border:1px solid #29464c;border-radius:16px}.rpt-fig img {background:#0b222b}.rpt-fig figcaption {color:#b7c9c9;border-color:#29464c;font-size:13px}.rpt-figs:has(> :only-child) {grid-template-columns:1fr}
+.rpt-limits h2,.rpt-data h2,.rpt-ask-more h2 {font-size:24px;color:#eff2e9}.rpt-limits,.rpt-data,.rpt-ask-more {font-size:14px}.rpt-data p,.rpt-data summary {font-size:13px}.rpt-fq button {background:#0f2b35;color:#ecbd7d;border-color:#456068}.rpt-fq button:hover {background:#183b45;color:#f6d5a3}.rpt-error {background:#342521;color:#f4c5ad;border-color:#99634e}
+/* Motion timing stays owned by composite-report.css so the verified
+   850/750/800/1100/1000/1000/850/700 ms checklist remains authoritative. */
+}

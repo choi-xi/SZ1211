@@ -73,6 +73,7 @@ button,select,textarea{font:inherit}
 .rpt-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .rpt-tools .rpt-btn{padding:6px 10px;font-size:10.5px}
 .rpt-auto{display:flex;align-items:center;gap:5px;font-size:10px;color:#9cb7b2;margin-right:4px;cursor:pointer}
+.rpt-auto[hidden]{display:none!important}
 .rpt-auto input{accent-color:#d9b375}
 .rpt-paper{background:var(--paper);margin-top:24px;border-radius:4px;box-shadow:0 20px 54px rgba(0,0,0,.4);padding:52px 64px 44px;position:relative;background-image:radial-gradient(circle at 20% 0%,rgba(196,168,113,.09),transparent 45%)}
 .rpt-paper:before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:linear-gradient(90deg,#0c5e6e 0%,#579a91 38%,#c3a167 100%)}
@@ -229,4 +230,78 @@ button,select,textarea{font:inherit}
 #reportPaper .rpt-motion-item:focus-within {opacity:1!important;animation:none!important;transform:none!important}
 @media print, (prefers-reduced-motion:reduce) {
  #reportPaper .rpt-motion-item,#reportPaper .rpt-motion-item * {opacity:1!important;transform:none!important;animation:none!important;clip-path:none!important}
+}
+
+/* Collapsible configuration: all original IDs and handlers stay intact. */
+.rpt-config{margin-top:14px;border:1px solid rgba(200,176,131,.2);border-radius:9px;background:rgba(8,24,30,.42)}
+.rpt-config>summary{cursor:pointer;padding:8px 12px;font-size:11px;color:#e2cb9f;letter-spacing:.4px;display:flex;align-items:center;gap:8px;list-style:none}
+.rpt-config>summary::-webkit-details-marker{display:none}
+.rpt-config>summary::before{content:"▸";font-size:10px;color:#d9b57b;transition:transform .17s}
+.rpt-config[open]>summary::before{transform:rotate(90deg)}
+.rpt-config-hint{color:#9cb7b2;font-size:10px;letter-spacing:0}
+.rpt-config[open] .rpt-form{margin-top:0;padding:0 12px 12px}
+.rpt-ask [hidden]{display:none!important}
+/* Compact header for specified-run mode so the two-column hero fits the first viewport. */
+.rpt-ask.rpt-ask-compact{padding:14px 22px 10px;border-radius:14px}
+.rpt-ask.rpt-ask-compact .rpt-ask-head{align-items:center;gap:20px}
+.rpt-ask.rpt-ask-compact .rpt-kicker{font-size:9px;margin-bottom:4px}
+.rpt-ask.rpt-ask-compact h1{font-size:18px;line-height:1.35}
+.rpt-ask.rpt-ask-compact .rpt-ask-lead{max-width:460px;font-size:10.5px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpt-ask.rpt-ask-compact .rpt-source{margin-top:9px;gap:5px}
+.rpt-ask.rpt-ask-compact .rpt-run-note{display:none}
+.rpt-ask.rpt-ask-compact .rpt-run-params{padding:4px 9px;font-size:10px}
+.rpt-ask.rpt-ask-compact .rpt-statusbar{margin-top:8px;padding-top:8px}
+.rpt-ask-compact~.rpt-paper{margin-top:14px}
+
+/* Run-report two-column narrative hero, mirroring composite.html hero-grid layout
+   while using only the selected run's own abstract, title, figures and metrics. */
+.rpt-hero{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(24px,4vw,58px);align-items:center;padding:8px 0 26px}
+.rpt-hero-copy{min-width:0}
+.rpt-hero-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#b4863d;font-weight:600;margin:0 0 14px}
+.rpt-hero-eyebrow::before{content:"";width:18px;height:1px;background:currentColor;display:inline-block}
+.rpt-hero h1{font-family:var(--serif);font-size:clamp(28px,3.4vw,48px);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px;font-weight:700;color:#18272a}
+.rpt-hero-thesis{margin:0;font-size:14px;line-height:1.9;color:#3d5050}
+.rpt-hero-thesis ul{margin:0;padding-left:18px}
+.rpt-hero-thesis li{margin:6px 0}
+.rpt-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:22px}
+.rpt-hero-btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:1px solid #b4863d;background:#b4863d;color:#fff;padding:9px 17px;border-radius:9px;font-size:12px;font-weight:700}
+.rpt-hero-btn:hover{filter:brightness(1.06)}
+.rpt-hero-figure{margin:0;padding:12px;border:1px solid #d8d2c2;border-radius:16px;background:#f5f1e7;min-width:0}
+.rpt-hero-figure-top{display:flex;align-items:center;gap:9px;padding:2px 4px 9px;font-size:11.5px;color:#3d5050}
+.rpt-hero-fig-tag{flex:none;font-family:ui-monospace,Consolas,monospace;font-size:10px;letter-spacing:.08em;color:#b4863d;border:1px solid rgba(180,134,61,.35);border-radius:999px;padding:2px 7px}
+.rpt-hero-fig-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpt-hero-fig-period{margin-left:auto;font-size:10.5px;color:#687a78;white-space:nowrap}
+.rpt-hero-map-wrap{border-radius:11px;overflow:hidden;border:1px solid #e9e4d8;background:#f7f3e8}
+.rpt-hero-map-wrap img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+.rpt-hero-figure figcaption{padding:9px 4px 2px;font-size:11px;color:#687a78;line-height:1.6}
+.rpt-hero-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.rpt-hero-metric{border:1px solid #d8d2c2;border-radius:11px;background:#f5f1e7;padding:14px 16px}
+.rpt-hero-metric small{display:block;font-size:10.5px;color:#687a78;margin-bottom:6px}
+.rpt-hero-metric strong{display:block;font-family:var(--serif);font-size:22px;color:#15363a;line-height:1.3;overflow-wrap:anywhere}
+.rpt-doc-head.rpt-hero-head{border-bottom:0;padding-bottom:0}
+.rpt-doc-head.rpt-hero-head .rpt-doc-brand{margin-bottom:12px}
+@media screen{
+  .rpt-hero h1{color:#eff2e9}
+  .rpt-hero-eyebrow{color:#ecbd7d}
+  .rpt-hero-thesis{color:#b7c9c9}
+  .rpt-hero-thesis li::marker{color:#ecbd7d}
+  .rpt-hero-btn{background:linear-gradient(135deg,#f3d39c,#dcae68);color:#24281f;border-color:#ecbd7d}
+  .rpt-hero-figure{border-color:rgba(198,224,226,.14);border-radius:24px;background:linear-gradient(158deg,rgba(19,50,60,.8),rgba(6,21,28,.9));box-shadow:0 34px 90px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
+  .rpt-hero-figure-top{color:#b7c9c9}
+  .rpt-hero-fig-tag{color:#ecbd7d;border-color:rgba(236,189,125,.32)}
+  .rpt-hero-fig-period{color:#8aa1a4}
+  .rpt-hero-map-wrap{border-color:rgba(198,224,226,.085);background:#081c23}
+  .rpt-hero-figure figcaption{color:#8aa1a4}
+  .rpt-hero-metric{border-color:rgba(198,224,226,.14);background:#0c242e}
+  .rpt-hero-metric small{color:#8aa1a4}
+  .rpt-hero-metric strong{color:#f6d5a3;font-family:Bahnschrift,Arial,var(--sans)}
+  .rpt-doc-head.rpt-hero-head .rpt-doc-brand{color:#ecbd7d}
+}
+@media (max-width:980px){
+  .rpt-hero{grid-template-columns:1fr;gap:22px;padding-bottom:14px}
+}
+@media print{
+  .rpt-hero{grid-template-columns:1fr 1fr;gap:18px;padding:0 0 14px}
+  .rpt-hero-map-wrap img{max-height:120mm}
+  .rpt-hero-btn{display:none}
 }

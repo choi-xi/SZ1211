@@ -6,6 +6,7 @@
 <title>平台分析报告 · 智析鹏城</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/composite-report.css?motion=2">
+<link rel="stylesheet" href="/composite-report-night.css">
 </head>
 <body>
 <header class="rpt-bar">
@@ -53,20 +54,23 @@
       <p class="rpt-run-note" id="reportRunNote" hidden></p>
     </div>
 
-    <form id="reportForm" class="rpt-form">
-      <label class="rpt-q-label" for="reportQuestion">你的问题</label>
-      <div class="rpt-q-row">
-        <textarea id="reportQuestion" rows="2" maxlength="600" placeholder="例如：手机信令在一天中哪个时段最活跃？"></textarea>
-        <button class="rpt-btn rpt-btn-gold" id="generateBtn" type="submit">生成分析报告</button>
-      </div>
-      <div class="rpt-chips" id="suggestChips" aria-label="示例问题"></div>
-      <div class="rpt-opts">
-        <label><span>分析主题</span><select id="reportTopic"><option value="auto">自动识别问题</option></select></label>
-        <label><span>区域</span><select id="reportArea"><option value="">深圳全市</option></select></label>
-        <label><span>样本门槛 n</span><select id="reportN"><option value="1">n ≥ 1（默认）</option><option value="2">n ≥ 2</option><option value="3">n ≥ 3</option><option value="4">n ≥ 4</option><option value="5">n ≥ 5</option></select></label>
-        <label><span>租金类型</span><select id="reportRent"><option value="">三类一起看</option><option value="commercial">商铺</option><option value="office">办公</option><option value="residential">住宅</option></select></label>
-      </div>
-    </form>
+    <details class="rpt-config" id="reportConfig">
+      <summary>配置问题与条件 <span class="rpt-config-hint">提问、主题、区域、样本门槛与租金类型</span></summary>
+      <form id="reportForm" class="rpt-form">
+        <label class="rpt-q-label" for="reportQuestion">你的问题</label>
+        <div class="rpt-q-row">
+          <textarea id="reportQuestion" rows="2" maxlength="600" placeholder="例如：手机信令在一天中哪个时段最活跃？"></textarea>
+          <button class="rpt-btn rpt-btn-gold" id="generateBtn" type="submit">生成分析报告</button>
+        </div>
+        <div class="rpt-chips" id="suggestChips" aria-label="示例问题"></div>
+        <div class="rpt-opts">
+          <label><span>分析主题</span><select id="reportTopic"><option value="auto">自动识别问题</option></select></label>
+          <label><span>区域</span><select id="reportArea"><option value="">深圳全市</option></select></label>
+          <label><span>样本门槛 n</span><select id="reportN"><option value="1">n ≥ 1（默认）</option><option value="2">n ≥ 2</option><option value="3">n ≥ 3</option><option value="4">n ≥ 4</option><option value="5">n ≥ 5</option></select></label>
+          <label><span>租金类型</span><select id="reportRent"><option value="">三类一起看</option><option value="commercial">商铺</option><option value="office">办公</option><option value="residential">住宅</option></select></label>
+        </div>
+      </form>
+    </details>
 
     <div class="rpt-statusbar">
       <div class="rpt-status" id="reportStatus" role="status" aria-live="polite"><span class="rpt-dot" aria-hidden="true"></span><span id="reportStatusText">正在连接平台数据…</span></div>

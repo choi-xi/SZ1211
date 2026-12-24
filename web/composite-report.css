@@ -201,22 +201,32 @@ button,select,textarea{font:inherit}
   html{scroll-behavior:auto}
 }
 
-/* Report scroll reveal: additive only. */
-#reportPaper .rpt-motion-item {
-  --motion-duration:550ms; --motion-distance:22px; --motion-delay:0ms;
-  transition:opacity var(--motion-duration) ease-out, transform var(--motion-duration) cubic-bezier(.22,1,.36,1);
-  transition-delay:var(--motion-delay);
-}
-#reportPaper.rpt-motion-ready .rpt-motion-pending {opacity:0;transform:translateY(var(--motion-distance))}
-#reportPaper .rpt-kpi,#reportPaper .rpt-sm {--motion-duration:450ms;--motion-distance:14px}
-#reportPaper .rpt-sec-head,#reportPaper .rpt-abstract {--motion-distance:24px}
-#reportPaper .rpt-fig,#reportPaper .rpt-table-wrap {--motion-duration:600ms;--motion-distance:18px}
-#reportPaper .rpt-p,#reportPaper .rpt-sec-lead {--motion-duration:450ms;--motion-distance:12px}
-#reportPaper .rpt-motion-instant,#reportPaper .rpt-motion-item:focus-within,#reportPaper .rpt-sec:target .rpt-motion-item {opacity:1!important;transform:none!important;transition:none!important}
-@media print {
-  #reportPaper .rpt-motion-item {opacity:1!important;transform:none!important;transition:none!important}
-}
-@media (prefers-reduced-motion:reduce) {
-  html {scroll-behavior:auto}
-  #reportPaper .rpt-motion-item {opacity:1!important;transform:none!important;transition:none!important}
+
+/* Report narrative motion: no layout or palette changes. */
+#reportPaper .rpt-motion-item {--motion-distance:42px;--motion-duration:700ms;--motion-delay:0ms}
+#reportPaper .rpt-motion-pending {opacity:0}
+#reportPaper .rpt-motion-play {animation:rpt-rise var(--motion-duration) cubic-bezier(.22,1,.36,1) var(--motion-delay) both}
+#reportPaper .rpt-sec-head {--motion-distance:64px;--motion-duration:850ms}
+#reportPaper .rpt-abstract li,#reportPaper .rpt-limits li {--motion-duration:750ms}
+#reportPaper .rpt-kpi.rpt-motion-play,#reportPaper .rpt-sm.rpt-motion-play {animation-name:rpt-card;--motion-duration:800ms}
+#reportPaper .rpt-kpi strong,#reportPaper .rpt-sm strong {font-variant-numeric:tabular-nums}
+#reportPaper .rpt-fig {--motion-distance:56px;--motion-duration:1000ms}
+#reportPaper .rpt-fig.rpt-motion-play img {animation:rpt-image 1000ms cubic-bezier(.22,1,.36,1) var(--motion-delay) both}
+#reportPaper .rpt-table-wrap {--motion-duration:850ms;--motion-distance:48px}
+#reportPaper .rpt-table-wrap.rpt-motion-play tbody tr:nth-child(-n+8) {animation:rpt-row 650ms ease-out calc(var(--motion-delay) + 180ms + var(--row-delay,0ms)) both}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(1){--row-delay:0ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(2){--row-delay:65ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(3){--row-delay:130ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(4){--row-delay:195ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(5){--row-delay:260ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(6){--row-delay:325ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(7){--row-delay:390ms}
+#reportPaper .rpt-table-wrap tbody tr:nth-child(8){--row-delay:455ms}
+@keyframes rpt-rise {from{opacity:0;transform:translateY(var(--motion-distance))}to{opacity:1;transform:none}}
+@keyframes rpt-card {from{opacity:0;transform:translateY(48px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes rpt-image {from{opacity:.2;clip-path:inset(100% 0 0 0);transform:scale(.975)}to{opacity:1;clip-path:inset(0);transform:none}}
+@keyframes rpt-row {from{opacity:0}to{opacity:1}}
+#reportPaper .rpt-motion-item:focus-within {opacity:1!important;animation:none!important;transform:none!important}
+@media print, (prefers-reduced-motion:reduce) {
+ #reportPaper .rpt-motion-item,#reportPaper .rpt-motion-item * {opacity:1!important;transform:none!important;animation:none!important;clip-path:none!important}
 }

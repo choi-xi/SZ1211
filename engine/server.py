@@ -15,6 +15,7 @@ import research as r
 import advanced_research as ar
 import group_results as gr
 import composite_report as creport
+import composite_run_report as crun
 import workflows
 import task_service
 import transfer_plan
@@ -200,14 +201,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(ar.centroid_trajectory()["geojson"])
             if path=="/api/composite/report/meta":
                 return self.respond(creport.meta())
+            if path=="/api/composite/report/runs":
+                return self.respond(crun.list_runs())
             if path=="/api/composite/report":
                 qs=parse_qs(urlparse(self.path).query)
+                rid=(qs.get("run_id") or [""])[0].strip()
                 try:
+                    if rid:
+                        return self.respond(crun.build(rid, question=(qs.get("q") or [""])[0]))
                     return self.respond(creport.build(
                         question=(qs.get("q") or [""])[0], topic=(qs.get("topic") or ["auto"])[0],
                         area=(qs.get("area") or [""])[0],
                         n=(qs.get("n") or ["1"])[0],
                         rent_type=(qs.get("rent") or [""])[0]))
+                except (ValueError, KeyError, FileNotFoundError, OSError) as e:
+                    return self.respond({"ok":False,"error":f"指定运行报告生成失败：{e}"},400)
                 except Exception as e:
                     traceback.print_exc()
                     return self.respond({"ok":False,"error":f"报告生成失败：{e}"},500)

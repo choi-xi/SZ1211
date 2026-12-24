@@ -1,6 +1,6 @@
 /* Shared local import UI, mounted outside the workflow parameter form. */
 function mountRentImport(form,transfer,refreshTargets){
-    const box=document.createElement('details');box.className='plan';
+    const box=document.createElement('details');box.className='plan';box.id='rent-import-box';
     const summary=document.createElement('summary');summary.textContent='导入数据（CSV / XLSX / GeoJSON）';box.append(summary);
     const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.csv,.xlsx,.geojson';box.append(input);
     const hint=document.createElement('p');hint.textContent='多个文件分别注册；用户数据仅限探索性分析。';box.append(hint);
@@ -38,8 +38,10 @@ function mountRentImport(form,transfer,refreshTargets){
                     const result=await post('/api/rent/import/register',{upload_id:uploadId,mapping,metadata,sheet});
                     status.textContent='已注册 '+result.dataset_id+' · 有效 '+result.quality.valid_count+' / '+result.quality.input_count+' 条';content.replaceChildren();
                     if(!form.isConnected)return;
+                    const oldPlan=rentPlan?.plan_id;
                     rentConfig.datasets=await request('/api/rent/datasets');rentPlan=null;$("rent-plan").replaceChildren();
-                    if(transfer){form.elements.kind.value='dataset';refreshTargets();form.elements.target.value=result.dataset_id;}
+                    if(oldPlan)fetch('/api/plans/reject',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:oldPlan,reason:'用户注册新数据'})}).catch(()=>{});
+                    if(transfer){form.elements.kind.value='dataset';refreshTargets();form.elements.target.value=result.dataset_id;form.elements.target.onchange?.();}
                     else {const select=form.elements.dataset;const selected=[...select.selectedOptions].map(o=>o.value).filter(v=>v!=='all');select.innerHTML=rentOptions([...rentDatasetOptions(),['all','三类批量执行']]);for(const o of select.options)o.selected=selected.includes(o.value)||o.value===result.dataset_id;}
                 }catch(e){status.textContent=e.message;btn.disabled=false;}};
             }

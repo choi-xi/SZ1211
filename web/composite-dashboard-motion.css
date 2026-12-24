@@ -1,0 +1,8 @@
+/* Motion only. Legacy reveal styles are neutralized; no global timeout. */
+.js #main .reveal { opacity:1; transform:none; transition:none; }
+.js #main .cdm-pending, .js #main .reveal.cdm-pending { opacity:.10; }
+.js #main .cdm-pending:focus-within, .js #main .reveal.cdm-pending:focus-within { opacity:1; }
+#main .cdm-chart-pending { opacity:.18; }
+@media print, (prefers-reduced-motion: reduce) {
+  #main .cdm-pending, #main .cdm-chart-pending { opacity:1!important; transform:none!important; }
+}

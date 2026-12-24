@@ -1567,18 +1567,9 @@
   }
 
   function initReveal() {
-    const els = $$('.reveal');
-    if (!els.length) return;
-    const showAll = () => els.forEach((el) => el.classList.add('is-in'));
-    if (reduceMotion.matches || !('IntersectionObserver' in window)) { showAll(); return; }
-    const io = new IntersectionObserver((entries) => {
-      for (const en of entries) {
-        if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
-      }
-    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.05 });
-    els.forEach((el) => io.observe(el));
-    // Safety: never leave content hidden for long or in print/automation.
-    window.setTimeout(showAll, 3600);
+    // Legacy reveal must not pre-reveal offscreen chapters after 3.6 seconds.
+    if (window.CompositeDashboardMotion) window.CompositeDashboardMotion.init();
+    else $$('.reveal').forEach(el => el.classList.add('is-in'));
   }
 
   /* ------------------------------------------------------------------------

@@ -89,7 +89,7 @@ const FLOW_SPECS={
     "group-v7-full":{title:"全流程研究",purpose:"组织完整的城市空间研究过程。",
         steps:[["研究准备","检查数据及公共研究参数"],["历史空间分析","计算建设空间变化"],["土地市场分析","识别市场发展阶段"],["租金热点分析","调用公共租金工作流"],["成果核查","检查各项分析结果"],["综合分析交接","整理空间关系分析所需数据"]],
         help:"方法：先检查数据与公共研究参数，再依次完成历史空间变化、土地市场阶段、租金热点分析，核查各项结果后，整理综合空间关系分析所需的输入。\n租金环节调用公共租金工作流，不维护第二套计算逻辑；口径与单独租金分析完全一致。\n综合空间关系分析由独立模块负责；本研究仅生成可交接输入，不重新计算综合关系或人口模型。\n局限：参数采用统一正式口径，不随表单高级参数变化。"},
-    "__transfer__":{title:"迁移复用",purpose:"把已有研究结论迁移到新的对象或区域。",
+    "__transfer__":{title:"迁移复用",purpose:"复用已有研究方法，更换研究条件并重新计算。",
         steps:[["选择基准","选择成功的研究运行"],["选择目标","更换研究对象或区域"],["参数检查","核对模型参数及数据条件"],["确认方案","确认迁移范围及参数差异"],["重新计算","调用原研究工作流"],["结果对照","比较基准与迁移成果"]],
         help:"流程：选择一次成功的研究运行作为基准，更换研究对象或区域，核对模型参数与数据条件，确认迁移范围，调用原工作流重新计算，最后对照基准与迁移成果。\n口径记录：迁移保持原模型参数；若更换格网尺度，属于尺度敏感性分析，并非完全相同参数的迁移；KDE 实际带宽变化会在参数对照中明确记录。\n局限：单类租金迁移与用户导入数据仅用于探索性分析。"}
 };
@@ -171,7 +171,7 @@ const PLAN_EXPECT={
         outputs:["三类格网/热点/KDE 图（深色+白底）","unified_grid.csv / grid500_gi.csv / kde_relative.csv","validation.json 核查"],
         checks:["与参考 Gi*/Moran/KDE 逐格一致","样本平衡","格网 ID 与中位数一致"]},
     "group-v7-full":{objective:"依次完成历史空间变化、土地市场阶段与租金热点分析，并整理综合分析交接输入。",
-        outputs:["历史变化地图与统计","市场趋势与阶段统计","三类租金图层与统计","member1_handoff.json 交接清单"],
+        outputs:["历史变化地图与统计","市场趋势与阶段统计","三类租金图层与统计","综合分析交接清单 JSON"],
         checks:["各子任务自身质量核查","交接文件字段完整"]}
 };
 function planParamRows(kind,plan){
@@ -190,7 +190,7 @@ function planSampleRows(kind,plan){
         return (plan.sources||[]).map(s=>[s.metadata?.label||s.metadata?.dataset||"数据集",(s.metadata?.period||"")+(s.metadata?.crs?" · "+s.metadata.crs:"")+(s.quality?.valid_count!=null?" · 有效 "+s.quality.valid_count+" 条":"")]);
     if(kind==="land-change-v1")return [["土地利用栅格（dataset "+esc(catalog?.dataset_id||"—")+"）","实际观测期 "+(catalog?.years||[]).filter(y=>y>=(plan.start_year??0)&&y<=(plan.end_year??9999)).join("、")+"，逐期整格估计"]];
     if(kind==="group-v7-market")return [["年度土地市场与经济统计","data/economy/land_grant_annual.csv · city_annual.csv（年度连续，缺年即失败）"]];
-    if(kind&&kind.startsWith("group-v7"))return [["统一位置点位（商铺/办公/住宅）","member1_v7_harmonised_points · WGS84 → UTM50N · 500 米格网"]];
+    if(kind&&kind.startsWith("group-v7"))return [["统一位置点位（商铺/办公/住宅）","统一标准化点位 · WGS84 → UTM50N · 500 米格网"]];
     return [];
 }
 function planValueText(v){
@@ -212,9 +212,16 @@ function planOriginText(plan){
 function planMigrationHTML(plan){
     const m=plan?.migration;if(!m)return "";
     const labels={dataset:"租金对象",region:"研究区域",region_id:"研究区域",scale_m:"格网尺度（米）",kde_bandwidth_m:"KDE 带宽（米）"};
+    const regionName=id=>typeof rentRegionLabel==="function"?rentRegionLabel(id):(catalog?.regions||[]).find(r=>r.id===id)?.label||id||"—";
     const row=(a,b)=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
-    const diffs=Object.entries(m.differences||{}).map(([k,v])=>row(labels[k]||k,planValueText(v))).join("");
-    const resolved=Object.entries(m.resolved_parameters||{}).map(([k,v])=>row(k,planValueText(v))).join("");
+    const val=(k,v)=>["region","region_id"].includes(k)?regionName(v):planValueText(v);
+    const diffs=Object.entries(m.differences||{}).map(([k,v])=>row(labels[k]||k,
+        v&&typeof v==="object"&&"before" in v&&"after" in v?`${val(k,v.before)} → ${val(k,v.after)}${v.unit?" "+v.unit:""}`:val(k,v))).join("");
+    const resolvedRows=Object.entries(m.resolved_parameters||{});
+    const resolved=resolvedRows.map(([k,v])=>row(k,val(k,v))).join("");
+    const src=(plan.sources||[])[0]?.metadata||{};
+    const dataRows=[["数据来源",src.source||src.label||"—"],["观测时期",src.period||src.year||"—"],
+        ["研究区域",regionName(m.resolved_parameters?.region??plan.parameters?.region)],["数据版本",src.version?String(src.version).slice(0,12):"未记录"]];
     const comp=Object.entries(m.compatibility||{}).map(([k,v])=>{
         if(v&&typeof v==="object"&&typeof v.ok==="boolean")return row(k,(v.ok?"✓ 通过":"✗ 未通过")+(v.detail?" · "+v.detail:""));
         if(v&&typeof v==="object"&&v.available===false)return row(k,"不可用 · "+(v.reason||""));
@@ -224,11 +231,13 @@ function planMigrationHTML(plan){
     const base=m.baseline||{};
     return `<section class="plan-migration">
       ${diffs?`<h4>迁移参数差异</h4><table class="transfer-table"><tbody>${diffs}</tbody></table>`:""}
-      ${resolved?`<details><summary>实际生效参数（resolved_parameters）</summary><table class="transfer-table"><tbody>${resolved}</tbody></table></details>`:""}
-      ${comp?`<h4>兼容与基准检查</h4><table class="transfer-table"><tbody>${comp}</tbody></table>`:""}
+      ${dataRows.length?`<h4>数据版本与区域</h4><table class="transfer-table"><tbody>${dataRows.map(([a,b])=>row(a,b)).join("")}</tbody></table>`:""}
+      ${resolved?`<details><summary>实际生效参数（服务端返回）</summary><table class="transfer-table"><tbody>${resolved}</tbody></table></details>`:""}
+      ${comp?`<details open><summary>兼容与基准检查</summary><table class="transfer-table"><tbody>${comp}</tbody></table></details>`:""}
       ${limits}
-      ${base.run_id?`<p class="muted">基准运行 ${esc(String(base.run_id).slice(0,12))} · 引擎 ${esc(base.engine_signature||"—")} · 迁移维度 ${esc(m.kind||"—")}${m.mode?" · 模式 "+esc(m.mode):""}</p>`:""}
+      ${base.run_id?`<p class="muted">基准运行 ${esc(String(base.run_id).slice(0,12))} · 迁移维度 ${esc(m.kind||"—")}${m.mode?" · 模式 "+esc(m.mode):""}</p>`:""}
       ${(m.notes||[]).map(note).join("")}
+      <p class="muted">最终执行参数以服务端校验通过的研究计划为准；不同年份或对象仅作描述性对照，不作增长率或因果解释。</p>
     </section>`;
 }
 function planPreviewHTML(plan,kind,opts={}){
@@ -1565,7 +1574,14 @@ function showTransfer(){
         return;
     }
     const s=sourceJob.result;const defaultTarget=s.region.id==='east'?'west':'east';
-    $('panel-content').innerHTML=`<div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p>分析引擎：${esc(s.engine_signature)}</p><p class="muted">基准运行ID：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(transferPlan?.migration?.differences?.region_id?.after||targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><details class="rent-advanced" ${transferPlan?.origin?.startsWith('deepseek')?'open':''}><summary>AI 迁移建议（可选，只建议目标区域）</summary><textarea id="transfer-ai-question" rows="2" placeholder="例如：把西部样区的方案迁移到东部样区对比"></textarea><button type="button" id="transfer-ai-suggest" class="mini-action">生成迁移建议</button><p class="muted">AI 只建议目标区域，不会确认或执行；建议仍由真实迁移计划校验。</p></details><button id="transfer-run" class="primary">核对迁移方案</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。确认前先核对计划与参数差异。')}<div id="transfer-plan" aria-live="polite"></div><div id="transfer-result" aria-live="polite"></div>`;
+    $('panel-content').innerHTML=`<p class="muted">① 选择基准 → ② 调整条件 → ③ 核对计划 → ④ 执行复算</p><div class="plan"><small>基准任务 / 已完成</small><p>${esc(s.region.label)} · ${s.years.join('—')}</p><p class="muted">基准运行编号：${esc(sourceJob.run_id.slice(0,10))}</p></div><div class="form"><label>目标研究区域<select id="target-region">${regionOpts(transferPlan?.migration?.differences?.region_id?.after||targetJob?.plan?.region_id||defaultTarget,s.region.id)}</select></label><div id="land-transfer-preview" aria-live="polite"></div><details class="rent-advanced" ${transferPlan?.origin?.startsWith('deepseek')?'open':''}><summary>AI 迁移建议（可选，只建议目标区域）</summary><textarea id="transfer-ai-question" rows="2" placeholder="例如：把西部样区的方案迁移到东部样区对比"></textarea><button type="button" id="transfer-ai-suggest" class="mini-action">生成迁移建议</button><p class="muted">AI 只建议目标区域，不会确认或执行；建议仍由真实迁移计划校验。</p></details><button id="transfer-run" class="primary">核对迁移方案</button></div>${note('规则样区不是现行行政区。保留原任务年份、数据集、建设用地编码与核心引擎，仅改变区域掩膜。确认前先核对计划与参数差异。')}<div id="transfer-plan" aria-live="polite"></div><div id="transfer-result" aria-live="polite"></div>`;
+    const updateLandPreview=()=>{
+        const trg=catalog.regions.find(r=>r.id===$('target-region')?.value);
+        const box=$('land-transfer-preview');if(!box||!trg)return;
+        box.innerHTML=`<section class="plan"><strong>迁移条件预览</strong><table class="transfer-table"><tbody><tr><td>研究区域</td><td>${esc(s.region.label)} → <strong>${esc(trg.label)}</strong></td></tr><tr><td>观测年份</td><td>${esc(s.years.join('—'))}（保持）</td></tr><tr><td>研究条件</td><td>仅更换区域掩膜，其他参数保持一致</td></tr></tbody></table></section>`;
+    };
+    $('target-region').onchange=()=>{if(targetJob&&targetJob.transfer_from!==sourceJob.run_id)$('transfer-result').innerHTML=note(`下方成果仍属于此前运行 ${targetJob.run_id.slice(0,8)}，本次条件修改尚未生成新结果。`);updateLandPreview()};
+    updateLandPreview();
     workflowSelector();$('transfer-run').onclick=prepareTransferPlan;
     const aiBtn=$('transfer-ai-suggest');if(aiBtn){aiBtn.disabled=!catalog.ai_available;aiBtn.title=catalog.ai_available?'':'未配置模型 Key，使用本地迁移计划';aiBtn.onclick=()=>suggestTransfer();}
     if(transferPlan)renderTransferPlan(transferPlan);

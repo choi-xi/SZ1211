@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>平台分析报告 · 智析鹏城</title>
-<link rel="stylesheet" href="/composite-report.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/composite-report.css?motion=2">
 </head>
 <body>
 <header class="rpt-bar">
@@ -27,8 +28,29 @@
       <div>
         <span class="rpt-kicker">ASK THE DATA <span>/</span> 从数据出发</span>
         <h1 id="askTitle">问平台一个问题，<br>让数据给出回答。</h1>
+        <h1 id="askTitleRun" hidden>指定运行成果，<br>按本次真实参数生成。</h1>
       </div>
-      <p class="rpt-ask-lead">报告由平台<b>当前数据</b>即时读取、计算并整理。你可以换问题、换范围、换样本门槛；数据更新后会自动重新分析。</p>
+      <p class="rpt-ask-lead" id="reportAskLead">报告由平台<b>当前数据</b>即时读取、计算并整理。你可以换问题、换范围、换样本门槛；数据更新后会自动重新分析。</p>
+    </div>
+
+    <div class="rpt-source" id="reportSourceBar">
+      <div class="rpt-source-row">
+        <label class="rpt-source-label" for="reportSource">数据来源</label>
+        <select id="reportSource">
+          <option value="official">平台正式研究成果</option>
+          <option value="run">指定工作流运行成果</option>
+        </select>
+        <div class="rpt-run-pick" id="reportRunPick" hidden>
+          <select id="reportRunSelect" aria-label="选择运行成果"></select>
+          <button class="rpt-btn rpt-btn-ghost" id="pinRunBtn" type="button">固定保留本次成果</button>
+          <button class="rpt-btn rpt-btn-ghost" id="backOfficialBtn" type="button">返回平台正式研究成果</button>
+        </div>
+      </div>
+      <details class="rpt-run-params" id="reportRunParams" hidden>
+        <summary>本次运行真实参数与保留状态</summary>
+        <div id="reportRunParamsBody"></div>
+      </details>
+      <p class="rpt-run-note" id="reportRunNote" hidden></p>
     </div>
 
     <form id="reportForm" class="rpt-form">
@@ -66,6 +88,7 @@
     <a href="/composite.html">返回综合分析大屏 ↑</a>
   </footer>
 </main>
+<script src="/composite-report-motion.js?motion=2"></script>
 <script src="/composite-report.js"></script>
 </body>
 </html>

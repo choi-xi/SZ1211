@@ -32,7 +32,7 @@ async function renderRunsManage(){
         body.innerHTML=rows.map(r=>{
             const label=(catalog.workflows.find(w=>w.id===r.pipeline)?.label)||r.pipeline||"—";
             const time=r.finished_at?new Date(r.finished_at*1000).toLocaleString("zh-CN",{hour12:false}):"—";
-            const reportLink=r.state==="success"&&r.pipeline==="rent-hotspots-v1"?`<a class="mini-action" href="/composite-report.html?run_id=${r.run_id}">生成综合分析报告</a>`:"";
+            const reportLink=r.state==="success"&&r.pipeline==="group-v7-full"?`<a class="mini-action" href="/composite-report.html?run_id=${r.run_id}">进入综合分析</a>`:"";
             const ops=`<span class="runs-ops"><button class="mini-action" data-pin="${r.run_id}" data-pin-to="${r.pinned?"0":"1"}">${r.pinned?"取消固定":"固定保留"}</button>${deletable.has(r.run_id)?`<button class="mini-action" data-del="${r.run_id}">删除</button>`:""}<a class="mini-action" href="/runs/${r.run_id}/archive.zip" download>下载</a>${reportLink}</span>`;
             return `<div class="runs-row${r.protected?" protected":""}"><code title="${r.run_id}">${r.run_id.slice(0,8)}</code><span>${esc(label)}</span><b class="${r.state}">${RUNS_STATE[r.state]||esc(r.state)}</b><span class="muted">${time}</span>${r.protected?`<small class="muted">已保护 · ${esc(r.reason)}</small>`:""}${ops}</div>`;
         }).join("")+(m.auto_cleanup_enabled?"":'<p class="muted">自动清理未启用：删除需逐次确认；固定、已发布、导入数据、Agent 记录与被引用成果不会被删除。</p>');
@@ -359,7 +359,7 @@ function rentScrollIfNew(slot,previous,target=slot,update){
 function renderRentJob(job,transfer,follow=false){
     const slot=$("rent-run"), previous=slot.innerHTML, latest=new Map(job.events.map(event=>[event.dataset+"/"+event.step,event]));
     const outcomes={running:"执行中",success:"完成",error:"失败"};
-    const reportBtn=job.state==="success"&&job.result&&Object.keys(job.result.datasets||{}).length?`<a class="mini-btn" href="/composite-report.html?run_id=${job.run_id}">生成综合分析报告</a>`:"";
+    const reportBtn=""; // 单独租金分析不提供综合报告入口
     const role=job.transfer_from?"迁移成果":"租金运行成果";
     slot.innerHTML=`<div id="rent-publish-top" aria-live="polite"></div><div class="run-head"><h3>${esc(role)} · ${esc(job.run_id.slice(0,8))}</h3><span class="runs-ops"><a class="mini-btn" href="${rentArtifact(job.run_id,"plan.json")}" download="plan.json">下载任务配置文件</a>${reportBtn}</span></div><p>${esc(outcomes[job.state]||job.state)}${job.transfer_from?" · 基准 "+esc(job.transfer_from.slice(0,8)):""}</p><div class="steps">${job.plan.datasets.map(dataset=>
         rentDatasetBar(job,dataset,latest)).join("")}</div>${job.message?note(job.message):""}`;
@@ -378,7 +378,7 @@ function renderRentJob(job,transfer,follow=false){
             <h3>${esc(s.metadata.label)} · ${rentRegionShort(s.parameters.region??job.plan.parameters.region)} · ${s.parameters.scale_m} 米 · 来源 ${esc(job.run_id.slice(0,8))}${qmText(s.coverage.map(a=>a.scale_m+" 米："+a.occupied+" 有样本 / "+a.testable+" 可检验").join("\n"),"覆盖评估")}</h3>
             <div class="metric-grid rent-metrics">${metric("有效样本",rentNum(s.statistics?.n),"条")}${metric("点位租金中位数",rentNum(s.statistics?.median),"元/㎡·月")}${metric("有样本格",rentNum(cov.occupied),"格")}${metric("可检验格",rentNum(testable),"格")}</div>
             <div class="metric-grid rent-metrics rent-metrics-signif">${metric("显著热点",rentNum(counts.hot),"格")}${metric("显著冷点",rentNum(counts.cold),"格")}${metric("不显著",rentNum(counts.not_significant),"格")}</div>
-            <div class="rent-map-actions"><button data-rent-map="gi_star">Gi* 地图</button><button data-rent-map="grid">格网中位租金</button>${kdepng?`<a class="mini-btn" href="${rentArtifact(job.run_id,dataset+"/kde_map.png")}" target="_blank" rel="noopener noreferrer">KDE 图件预览（PNG）</a><a class="mini-btn" href="${rentArtifact(job.run_id,dataset+"/kde_map.png")}" download>KDE 图件下载</a>`:""}</div>
+            <div class="rent-map-actions"><button data-rent-map="gi_star">Gi* 地图</button><button data-rent-map="grid">格网中位租金</button>${kdepng?`<a class="mini-btn" href="${rentArtifact(job.run_id,dataset+"/kde_map.png")}" download>KDE 图件下载（PNG）</a>`:""}</div>
             <div class="row plan-foot"><details><summary>核查与成果下载（${esc(job.run_id.slice(0,8))}）</summary><div class="links">${value.artifacts.map(linkFor).join("")}</div></details><a class="mini-btn" href="${rentArtifact(job.run_id,dataset+"/archive.zip")}" download="${esc(dataset)}_${job.run_id.slice(0,8)}.zip">下载压缩包</a></div></section>`);
         slot.lastElementChild.querySelectorAll("[data-rent-map]").forEach(button=>{
             button.onclick=()=>showRentJobMap(job,dataset,button.dataset.rentMap,role);
@@ -394,11 +394,7 @@ function renderRentJob(job,transfer,follow=false){
         slot.insertAdjacentHTML("beforeend",'<button id="rent-to-transfer" class="primary full">复用本次基准运行</button>');
         $("rent-to-transfer").onclick=()=>setMode("transfer");
     }
-    if(!transfer&&job.state==="success"&&typeof nextStepHTML==="function"){
-        const ds=job.plan.datasets;
-        slot.insertAdjacentHTML("beforeend",nextStepHTML("rent-hotspots-v1",{run_id:job.run_id,datasets:ds}));
-        bindNextStep(slot.lastElementChild,{run_id:job.run_id,datasets:ds});
-    }
+    // 综合报告入口仅在全流程研究成功后显示。
     if(transfer&&job.transfer_from){
         slot.insertAdjacentHTML("beforeend",'<details open><summary>基准与迁移对照</summary><div data-rent-compare></div></details>');
         const container=slot.querySelector("[data-rent-compare]");

@@ -16,6 +16,7 @@ import advanced_research as ar
 import group_results as gr
 import composite_report as creport
 import composite_run_report as crun
+import composite_full_report as cfull
 import workflows
 import task_service
 import transfer_plan
@@ -166,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
         data=path.read_bytes()
         ct={"geojson":"application/geo+json","js":"text/javascript","wasm":"application/wasm","css":"text/css"}.get(path.suffix[1:],mimetypes.guess_type(path.name)[0] or "application/octet-stream")
         self.send_response(200);self.send_header("Content-Type",ct);self.send_header("Content-Length",str(len(data)))
+        if path.suffix[1:].lower() in ("html","js","css"):
+            self.send_header("Cache-Control","no-store")
         self.end_headers();self.wfile.write(data)
     def send_run_archive(self,tail):
         """打包某次运行（可指定子目录如 commercial）为 zip 下载。不依赖内存 JOBS，重启后旧运行仍可下载。"""
@@ -202,13 +205,13 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/composite/report/meta":
                 return self.respond(creport.meta())
             if path=="/api/composite/report/runs":
-                return self.respond(crun.list_runs())
+                return self.respond(cfull.list_runs())
             if path=="/api/composite/report":
-                qs=parse_qs(urlparse(self.path).query)
+                qs=parse_qs(urlparse(self.path).query, keep_blank_values=True)
                 rid=(qs.get("run_id") or [""])[0].strip()
                 try:
-                    if rid:
-                        return self.respond(crun.build(rid, question=(qs.get("q") or [""])[0]))
+                    if "run_id" in qs:
+                        return self.respond(cfull.build(rid))
                     return self.respond(creport.build(
                         question=(qs.get("q") or [""])[0], topic=(qs.get("topic") or ["auto"])[0],
                         area=(qs.get("area") or [""])[0],

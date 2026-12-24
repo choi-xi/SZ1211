@@ -36,6 +36,67 @@ function showGroupV7(){
   $('v7-ai-plan-btn').onclick=()=>preparePlan(true);
   if(v7Job?.plan?.pipeline===kind)renderGroupV7(v7Job);
 }
+/* 全流程研究成果：本次运行的格网/Gi* 矢量直接叠加主地图，与租金格局模块同一交互口径 */
+const V7_GRID_BREAKS=[41,56.5,75,109];
+const V7_GRID_LEGEND=[
+  {label:"<41",color:"#4285d4"},{label:"41–<56.5",color:"#36bfc5"},
+  {label:"56.5–<75",color:"#f2ce65"},{label:"75–<109",color:"#f28f59"},{label:"≥109",color:"#e84c80"}
+];
+const V7_GI_LEGEND=[
+  {label:"显著热点",color:"#f28f59"},{label:"显著冷点",color:"#73c9d8"},
+  {label:"不显著",color:"#92abbf"},{label:"样本不足",color:"#71899e"},
+  {label:"不可检验",color:"#b39bd6"},{label:"无样本",color:"#34465a"}
+];
+const V7_GI_CLASS={
+  hot:{color:"#f28f59",hotspot_class:"hot"},
+  cold:{color:"#73c9d8",hotspot_class:"cold"},
+  not_sig:{color:"#92abbf",hotspot_class:"not_sig"},
+  insufficient_n:{color:"#71899e",hotspot_class:"insufficient_n"},
+  untestable:{color:"#b39bd6",hotspot_class:"not_sig"},
+  no_samples:{color:"#34465a",hotspot_class:"not_sig"}
+};
+let v7MapBlobUrl=null;
+async function showV7RentMap(job,dataset,layer){
+  const prevLegend=groupLegend,prevLegendTitle=groupLegendTitle,prevKind=lastMap?.kind;
+  const prevTitle=[$("map-kicker").textContent,$("map-title").textContent,$("map-badge").textContent];
+  const callToken=mapToken+1;
+  const label={commercial:"商铺",office:"办公",residential:"住宅"}[dataset]||dataset;
+  const layerName=layer==="gi_star"?"Gi* 热点与冷点":"格网中位租金";
+  try{
+    const fc=await geo(rentArtifact(job.run_id,"rent/"+dataset+"/grid_gi.geojson"));
+    if(!fc?.features?.length)throw Error("本次运行没有可叠加的格网矢量成果");
+    const styled={...fc,features:fc.features.map(f=>{
+      const p=f.properties||{},next={...p};
+      if(layer==="gi_star"){
+        const m=V7_GI_CLASS[p.gi_class]||V7_GI_CLASS.not_sig;
+        next.color=m.color;next.hotspot_class=m.hotspot_class;
+      }else{
+        const v=Number(p.median),i=V7_GRID_BREAKS.findIndex(b=>v<b);
+        next.color=V7_GRID_LEGEND[i<0?V7_GRID_LEGEND.length-1:i].color;
+      }
+      return {...f,properties:next};
+    })};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(styled)],{type:"application/geo+json"}));
+    groupLegend=layer==="gi_star"?V7_GI_LEGEND:V7_GRID_LEGEND;
+    groupLegendTitle=layerName+" · "+label+" · 来源 "+job.run_id.slice(0,8);
+    const ok=await renderMap("maps/boundary.geojson","group",url,true);
+    if(!ok||mapToken!==callToken){
+      URL.revokeObjectURL(url);
+      if(mapToken===callToken){
+        groupLegend=prevLegend;groupLegendTitle=prevLegendTitle;
+        legend(prevKind==="group"?"group":(prevKind||"landuse"));
+        mapTitle(...prevTitle);
+        toast("运行图层未完成加载，已保留上一幅地图");
+      }
+      return false;
+    }
+    if(v7MapBlobUrl)URL.revokeObjectURL(v7MapBlobUrl);
+    v7MapBlobUrl=url;
+    mapTitle("全流程研究成果",label+" · "+layerName,"来源 "+job.run_id.slice(0,8)+" · 500 米格网");
+    $("map-state").textContent="主地图叠加 · "+label+" · "+layerName+" · 来源 "+job.run_id.slice(0,8);
+    return true;
+  }catch(e){toast(errorHint(e));return false}
+}
 function renderGroupV7(job,follow=false){
   const slot=$('v7-result');if(!slot)return;const s=job.result?.results?.rent?.summary;
   const previous=slot.innerHTML;
@@ -54,7 +115,8 @@ function renderGroupV7(job,follow=false){
     }
     return;
   }
-  slot.innerHTML=`<h3>真实执行 · ${esc(job.run_id.slice(0,10))}</h3><div class="steps">${bars}</div>${job.state==='error'?note(job.message||'运行失败'):''}${s?Object.entries(s).map(([k,v])=>`<div class="plan"><h3>${esc({commercial:'商铺',office:'办公',residential:'住宅'}[k])}</h3><p>${v.locations} 个位置 · ${v.cells} 格 · ${v.hot} 热点 · ${v.cold} 冷点</p><p>Moran I = ${v.moran_I.toFixed(3)}</p><a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_grid.png" target="_blank">格网图</a>　<a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_gi.png" target="_blank">热点图</a></div>`).join(''):''}${job.state==='success'?`<a href="/runs/${job.run_id}/archive.zip">下载完整研究成果包</a><p class="muted">综合空间关系分析由独立模块负责；成果清单与版本参数随成果导出。</p>`:''}`;
+  slot.innerHTML=`<h3>真实执行 · ${esc(job.run_id.slice(0,10))}</h3><div class="steps">${bars}</div>${job.state==='error'?note(job.message||'运行失败'):''}${s?Object.entries(s).map(([k,v])=>`<div class="plan"><h3>${esc({commercial:'商铺',office:'办公',residential:'住宅'}[k])}</h3><p>${v.locations} 个位置 · ${v.cells} 格 · ${v.hot} 热点 · ${v.cold} 冷点</p><p>Moran I = ${v.moran_I.toFixed(3)}</p><div class="row"><button type="button" class="mini-btn" data-v7-map="grid" data-v7-dataset="${k}">格网图</button><button type="button" class="mini-btn" data-v7-map="gi_star" data-v7-dataset="${k}">热点图</button></div><div class="links"><a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_grid.png" download>下载格网图 PNG</a><a href="/runs/${job.run_id}/rent/${job.plan.theme}/${k}_gi.png" download>下载热点图 PNG</a></div></div>`).join(''):''}${job.state==='success'?`<a href="/runs/${job.run_id}/archive.zip">下载完整研究成果包</a><p class="muted">${job.plan.pipeline==='group-v7-full'?'可使用本次运行成果生成综合分析报告。':'成果清单与参数随成果导出。'}</p>`:''}`;
+  slot.querySelectorAll('[data-v7-map]').forEach(btn=>btn.onclick=()=>showV7RentMap(job,btn.dataset.v7Dataset,btn.dataset.v7Map));
   if(job.state==='success')slot.insertAdjacentHTML('beforeend',aiInterpretButtonHTML(job));
   if(job.state==='success'&&job.plan.pipeline==='group-v7-market'&&typeof nextStepHTML==='function'){
     slot.insertAdjacentHTML('beforeend',nextStepHTML('group-v7-market',{run_id:job.run_id}));

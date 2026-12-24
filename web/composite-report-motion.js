@@ -68,10 +68,11 @@
       });
     } catch(e) {destroy();console.warn('报告动效初始化失败',e);}
   }
-  window.addEventListener('beforeprint',revealAll);
+  // Only settle in-flight counters before printing; print CSS restores static
+  // final values without exhausting scroll-triggered reveals.
+  window.addEventListener('beforeprint',()=>{[...active.keys()].forEach(finish);});
   window.addEventListener('pagehide',destroy);
   window.addEventListener('pageshow',e=>{if(e.persisted)init();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)revealAll();});
   document.addEventListener('focusin',e=>{const el=e.target.closest?.('.rpt-motion-pending');if(el)reveal(el,true);});
   document.addEventListener('click',e=>{const a=e.target.closest?.('#reportPaper .rpt-toc a[href^="#"]');if(a){const target=document.getElementById(a.getAttribute('href').slice(1));target?.querySelectorAll('.rpt-motion-pending').forEach(el=>reveal(el,true));}});
   const change=()=>pref.matches?destroy():init();

@@ -2497,7 +2497,7 @@ function rentFindingsHTML(s,cov,counts){
 function rentSourceSelector(pub,id,tip){
     if(id==="composite")return "";
     return `<div class="form"><label><span class="layer-label-row">成果来源${tip?qmText(tip,"成果来源说明"):""}</span><select id="rent-source">
-        ${pub?`<option value="unified" ${rentSource[id]!=="member"?"selected":""}>统一工作流成果（${pub.parameters.scale_m} m · ${esc(String(pub.published_at).slice(0,10))} 发布）</option>`:""}
+        ${pub?`<option value="unified" ${rentSource[id]!=="member"?"selected":""}>统一工作流成果</option>`:""}
         <option value="member" ${!pub||rentSource[id]==="member"?"selected":""}>原始专题成果</option>
     </select></label></div>`;
 }

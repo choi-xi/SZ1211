@@ -23,7 +23,7 @@ const TC={
     raf:0,holdTimer:0,cid:0,viewMode:"closeup",userMoved:false,
     bounds:null,ds:null,entities:null,polys:null,svgG:null,svgEls:null,
     _records:null,_pts:null,_stableBoxes:[],reduced:false,
-    _moveHandler:null,_leaveHandler:null
+    _moveHandler:null,_prevMoveAction:null,_leaveHandler:null
 };
 const bridge=()=>window.TrajectoryApp||{};
 function yearList(){return catalog?.years||[]}
@@ -146,7 +146,10 @@ function ensureCesium(){
             tip.textContent=info;tip.hidden=false;positionCommercialPoint(tip,movement.endPosition.x,movement.endPosition.y);
         }else if(tip&&tip.hidden===false){tip.hidden=true}
     };
-    v.screenSpaceEventHandler.setInputAction(TC._moveHandler,Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+    // setInputAction 会覆盖同一事件类型的既有 handler；先保存，退出专题时恢复。
+    const moveType=Cesium.ScreenSpaceEventType.MOUSE_MOVE;
+    TC._prevMoveAction=v.screenSpaceEventHandler.getInputAction(moveType)||null;
+    v.screenSpaceEventHandler.setInputAction(TC._moveHandler,moveType);
 }
 function ensureSvg(){
     if(!svgView||TC.svgG)return;
@@ -184,17 +187,25 @@ function ensureSvg(){
 }
 function clearLayers(){
     const c=cesiumReadyObj();
-    if(TC.ds&&c){
-        if(TC._moveHandler)c.v.screenSpaceEventHandler?.removeInputAction(c.Cesium.ScreenSpaceEventType.MOUSE_MOVE,TC._moveHandler);
-        c.v.dataSources.remove(TC.ds,true);
+    if(c){
+        // Cesium 1.147: removeInputAction(type, modifier)，第二参数是修饰键而非 handler。
+        // 不传第二参数删除 MOUSE_MOVE，再恢复进入专题前保存的 handler，避免其它模块失去鼠标交互。
+        const handler=c.v.screenSpaceEventHandler,moveType=c.Cesium.ScreenSpaceEventType.MOUSE_MOVE;
+        if(TC._moveHandler||TC._prevMoveAction){
+            handler?.removeInputAction(moveType);
+            if(TC._prevMoveAction)handler?.setInputAction(TC._prevMoveAction,moveType);
+        }
+        c.v.camera?.cancelFlight();
     }
+    if(TC.ds&&c)c.v.dataSources.remove(TC.ds,true);
     if(TC.polys&&c){c.v.scene.primitives.remove(TC.polys);TC.polys=null}
     if(TC.svgG){
         TC.svgG.remove();
         if(svgView&&TC._leaveHandler)svgView.svg.removeEventListener("pointerleave",TC._leaveHandler);
     }
     const tip=$("commercial-point-tooltip");if(tip)tip.hidden=true;
-    TC.ds=null;TC.entities=null;TC.polys=null;TC.svgG=null;TC.svgEls=null;TC._moveHandler=null;TC._leaveHandler=null;
+    TC.ds=null;TC.entities=null;TC.polys=null;TC.svgG=null;TC.svgEls=null;
+    TC._moveHandler=null;TC._prevMoveAction=null;TC._leaveHandler=null;TC._stableBoxes=[];
 }
 function ensureLayers(){ensureCesium();ensureSvg()}
 
